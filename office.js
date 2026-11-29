@@ -468,7 +468,10 @@ function renderInspector(sel) {
     if (state.connected) {
       var members = (state.board && state.board.members) || [];
       if (members.length) {
-        html += '<div class="ins-sec"><h3>팀원 상태</h3><div class="rows">' + members.map(workerRow).join('') + '</div></div>';
+        html += '<div class="ins-sec"><h3>팀원 상태</h3><div class="rows">' + members.map(function (m) {
+          // 상태 근거 시각을 함께 보여 줍니다(비서실 현황판과 같은 방식).
+          return workerRow({ name: m.name, role: (m.role || '') + (m.last ? '  ·  마지막 ' + m.last : ''), label: m.label });
+        }).join('') + '</div></div>';
       }
       html += '<div class="ins-sec"><h3>회의실 방</h3>' + roomRows() + '</div>';
       if (state.board && state.board.notice) {

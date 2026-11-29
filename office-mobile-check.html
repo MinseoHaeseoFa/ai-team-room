@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>3D 오피스 화면 확인 (임시)</title>
+<style>
+  html,body{margin:0;background:#20242b;color:#c9d1db;font:13px/1.45 "Malgun Gothic","Noto Sans KR",sans-serif}
+  .wrap{display:flex;gap:20px;align-items:flex-start;padding:14px;flex-wrap:wrap}
+  .col p{margin:0 0 6px;font-weight:700;color:#eae3d8}
+  iframe{display:block;border:0;background:#fffef9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col"><p id="lblA">A · 연결됨</p><iframe id="frameA" title="연결됨"></iframe></div>
+  <div class="col"><p id="lblB">B · 연결 전</p><iframe id="frameB" sandbox="allow-scripts" title="연결 전"></iframe></div>
+</div>
+<script>
+  var p = new URLSearchParams(location.search);
+  var w = parseInt(p.get('w') || '390', 10);
+  var h = parseInt(p.get('h') || '844', 10);
+  var key = p.get('key') || '';
+
+  function size(el) { el.style.width = w + 'px'; el.style.height = h + 'px'; }
+  // A: 일반 iframe — 저장된 입장 비밀번호를 그대로 씁니다(있으면 연결됨).
+  // B: sandbox(allow-scripts) — 저장소가 차단되어 비밀번호가 없는 '연결 전' 상태가 됩니다.
+  var a = document.getElementById('frameA');
+  var b = document.getElementById('frameB');
+  size(a); size(b);
+  a.src = '/office' + (key ? '?key=' + encodeURIComponent(key) : '');
+  b.src = '/office';
+  document.getElementById('lblA').textContent = 'A · ' + w + '×' + h + ' · 연결됨' + (key ? ' (key 전달)' : ' (저장된 비밀번호)');
+  document.getElementById('lblB').textContent = 'B · ' + w + '×' + h + ' · 연결 전';
+</script>
+</body>
+</html>

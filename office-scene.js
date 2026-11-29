@@ -31,7 +31,7 @@ const PEOPLE = [
   { key: 'kkobung', name: '꼬붕이', emoji: '🐣', color: '#f6b45c', hair: '#3b2f24', screen: 'cool', tag: '@iseohaeseopa2', desk: { x: -7.7, z: -4.9, rotY: 0.2 } },
   { key: 'muse', name: '뮤즈', emoji: '🎨', color: '#a78bfa', hair: '#2b2a3a', screen: 'violet', desk: { x: 4.9, z: -4.9, rotY: -0.2 } },
   { key: 'gemini', name: '제미나이', emoji: '💎', color: '#6fc3ff', hair: '#25313f', screen: 'cool', desk: { x: 7.7, z: -4.9, rotY: -0.2 } },
-  { key: 'claude', name: '클로드', emoji: '🧠', color: '#5ed6a8', hair: '#26302c', tag: '채용 중', desk: { x: 9.2, z: -3.1, rotY: -0.6 }, empty: true },
+  { key: 'claude', name: '클로드', emoji: '🧠', color: '#5ed6a8', hair: '#26302c', desk: { x: 9.2, z: -3.1, rotY: -0.6 }, empty: true },
 ];
 
 const SLOT = { x: -4.9, z: -4.9, rotY: 0.2 };   // 신규 피클 합류 슬롯 (비서실 · 꼬붕이 옆)
@@ -1047,10 +1047,14 @@ export function createOffice(mount, options) {
     picks.push(label);
   });
 
-  // 클로드 자리는 빈 의자 + '채용 중' 팻말로 보이게 합니다.
+  // 클로드는 지금 표기하지 않습니다(2026-11-29 대표님 지시). 빈 데스크만 남기고 이름표·팻말은 숨깁니다.
   if (people.claude) {
     people.claude.person.group.visible = false;
-    people.claude.label.visible = true;
+    people.claude.label.visible = false;
+    for (let i = picks.length - 1; i >= 0; i--) {
+      const pk = picks[i].userData && picks[i].userData.pick;
+      if (pk && pk.kind === 'person' && pk.key === 'claude') picks.splice(i, 1);
+    }
   }
 
   /* ---------- 회의 전화 (김팀장 중앙석) ---------- */
@@ -1309,7 +1313,7 @@ export function createOffice(mount, options) {
       ctx.fillText('회의실 연결 대기', 44, 208);
       ctx.font = '27px "Malgun Gothic","Noto Sans KR",sans-serif';
       ctx.fillStyle = '#68727f';
-      const lines = wrapChars(ctx, '입장 비밀번호를 넣으면 이 보드에 방별 메시지 수와 최근 #general 공지가 실시간으로 표시됩니다.', 860, 3);
+      const lines = wrapChars(ctx, '연결 전이라 상태를 표시하지 않습니다. 아래 [회의실 연결]을 누르고 입장 비밀번호를 넣으면 이 보드에 방별 메시지 수와 최근 #general 공지가 실시간으로 표시됩니다.', 860, 3);
       lines.forEach(function (ln, i) { ctx.fillText(ln, 44, 258 + i * 38); });
       ctx.fillStyle = '#3d8f7a';
       ctx.font = 'bold 28px "Malgun Gothic","Noto Sans KR",sans-serif';
@@ -1326,28 +1330,70 @@ export function createOffice(mount, options) {
 
     const rooms = (data && data.rooms) || [];
     const maxCount = rooms.reduce(function (m, r) { return Math.max(m, r.count || 0); }, 1);
+    const memberStyle = {
+      active: ['#d8f5e3', '#1c6b43'],
+      recent: ['#ffefcd', '#8a5a12'],
+      idle: ['#eceff3', '#5d6773'],
+      hiring: ['#ffefcd', '#8a5a12'],
+      planned: ['#eef1f6', '#5d6773'],
+    };
 
-    // 왼쪽: 방별 메시지 수
+    // 왼쪽 위: 팀원 상태 (뮤즈·제미나이)
+    const members = (data && data.members) || [];
     ctx.textAlign = 'left';
     ctx.fillStyle = '#7b8492';
     ctx.font = 'bold 24px "Malgun Gothic","Noto Sans KR",sans-serif';
-    ctx.fillText('회의실 방 · 메시지 수', 44, 176);
-    rooms.slice(0, 4).forEach(function (r, i) {
-      const y = 236 + i * 74;
-      ctx.fillStyle = '#3f4a57';
+    ctx.fillText('팀원 상태', 44, 176);
+
+    if (!members.length) {
+      ctx.fillStyle = '#8d97a4';
+      ctx.font = '26px "Malgun Gothic","Noto Sans KR",sans-serif';
+      ctx.fillText('표시할 팀원이 없습니다.', 44, 226);
+    }
+    members.slice(0, 2).forEach(function (mm, i) {
+      const y = 242 + i * 76;
+      const st = memberStyle[mm.code] || memberStyle.idle;
+      ctx.fillStyle = st[1];
+      ctx.beginPath(); ctx.arc(60, y - 11, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2f3742';
       ctx.font = 'bold 32px "Malgun Gothic","Noto Sans KR",sans-serif';
+      ctx.fillText(mm.name || '', 86, y);
+      ctx.fillStyle = '#8d97a4';
+      ctx.font = '20px "Malgun Gothic","Noto Sans KR",sans-serif';
+      ctx.fillText((mm.role || '') + (mm.last ? '  ·  마지막 ' + mm.last : ''), 86, y + 28);
+      const bw = 190;
+      ctx.fillStyle = st[0];
+      roundRect(ctx, 660 - bw, y - 30, bw, 38, 19);
+      ctx.fill();
+      ctx.fillStyle = st[1];
+      ctx.font = 'bold 21px "Malgun Gothic","Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mm.label || '대기', 660 - bw / 2, y - 11);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    });
+
+    // 왼쪽 아래: 방별 메시지 수 (간단 표)
+    ctx.fillStyle = '#7b8492';
+    ctx.font = 'bold 24px "Malgun Gothic","Noto Sans KR",sans-serif';
+    ctx.fillText('회의실 방 · 메시지 수', 44, 418);
+    rooms.slice(0, 4).forEach(function (r, i) {
+      const y = 462 + i * 54;
+      ctx.fillStyle = '#3f4a57';
+      ctx.font = 'bold 24px "Malgun Gothic","Noto Sans KR",sans-serif';
       ctx.fillText('#' + r.name, 44, y);
       const ratio = maxCount ? Math.max(0.04, (r.count || 0) / maxCount) : 0.04;
       ctx.fillStyle = 'rgba(120,140,160,.16)';
-      roundRect(ctx, 300, y - 24, 290, 18, 9);
+      roundRect(ctx, 260, y - 20, 320, 14, 7);
       ctx.fill();
       ctx.fillStyle = i === 0 ? '#d94861' : '#5c9e8c';
-      roundRect(ctx, 300, y - 24, Math.max(22, 290 * ratio), 18, 9);
+      roundRect(ctx, 260, y - 20, Math.max(18, 320 * ratio), 14, 7);
       ctx.fill();
       ctx.fillStyle = '#5c6673';
-      ctx.font = 'bold 28px "Malgun Gothic","Noto Sans KR",sans-serif';
+      ctx.font = 'bold 22px "Malgun Gothic","Noto Sans KR",sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText((r.count || 0) + '건', 690, y);
+      ctx.fillText((r.count || 0) + '건', 660, y);
       ctx.textAlign = 'left';
     });
 
@@ -1424,7 +1470,7 @@ export function createOffice(mount, options) {
       ctx.fillText('회의실 연결 대기', 44, 208);
       ctx.font = '27px "Malgun Gothic","Noto Sans KR",sans-serif';
       ctx.fillStyle = '#68727f';
-      const lines = wrapChars(ctx, '입장 비밀번호를 넣으면 픽클 워커의 상태와 최근 지시·보고가 이 보드에 실시간으로 표시됩니다.', 860, 3);
+      const lines = wrapChars(ctx, '연결 전이라 상태를 표시하지 않습니다. 아래 [회의실 연결]을 누르고 입장 비밀번호를 넣으면 픽클 워커의 상태와 최근 지시·보고가 이 보드에 실시간으로 표시됩니다.', 860, 3);
       lines.forEach(function (ln, i) { ctx.fillText(ln, 44, 258 + i * 38); });
       ctx.fillStyle = '#c9535f';
       ctx.font = 'bold 28px "Malgun Gothic","Noto Sans KR",sans-serif';
@@ -1466,7 +1512,7 @@ export function createOffice(mount, options) {
       const meta = (w.role || '') + (w.last ? '  ·  최근 ' + w.last : '');
       ctx.fillText(meta, 86, y + 32);
       // 상태 배지
-      const bw = 150;
+      const bw = 190;
       ctx.fillStyle = st[0];
       roundRect(ctx, 630 - bw, y - 32, bw, 40, 20);
       ctx.fill();

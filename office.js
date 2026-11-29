@@ -13,8 +13,13 @@ import { createOffice } from './office-scene.js';
 
 var KST = 'Asia/Seoul';
 var POLL_MS = 20000;
+var FETCH_LIMIT = 50; // 현황판이 읽는 #general 최근 글 수 (30 → 50, 2026-11-29 대표님 1단계 승인)
 var KEY_STORAGE = 'ai_team_room_key'; // 회의실(index.html)과 같은 저장소를 씁니다.
 var NOTICE_ROOM = 'general';
+var REPORTERS = ['김팀장', '김비서'];          // 보고 칸에 세울 사람
+var WORKER_SENDERS = ['꼬붕이'];               // 비서실 워커(보고·회신도 보고 칸에 포함)
+var DIRECT_SENDERS = ['쿠사리', '김팀장', '김비서']; // 지시·공지 칸
+var POLY_MEMBERS = ['muse', 'gemini'];         // 폴리코드팀 현황판에 세울 팀원 (클로드는 표기 제외)
 
 /* 사람 정보 — 장면(office-scene.js)의 key 와 맞춰야 합니다. */
 var PEOPLE = {
@@ -174,7 +179,7 @@ function loadData() {
       state.rooms = raw.map(function (r) {
         return { slug: r.slug, name: r.name, description: r.description, count: r.message_count || 0, lastId: r.last_id || 0 };
       });
-      return getJson('/api/rooms/' + encodeURIComponent(NOTICE_ROOM) + '/messages?limit=30', state.key);
+      return getJson('/api/rooms/' + encodeURIComponent(NOTICE_ROOM) + '/messages?limit=' + FETCH_LIMIT, state.key);
     })
     .then(function (msgData) {
       state.messages = (msgData && msgData.messages) || [];
@@ -224,7 +229,7 @@ function statusOfLast(last) {
   if (!isFinite(mins)) return { code: 'idle', label: '대기' };
   if (mins < 25) return { code: 'active', label: '작업 중' };
   if (mins < 180) return { code: 'recent', label: '최근 활동' };
-  return { code: 'idle', label: '대기' };
+  return { code: 'idle', label: '3시간+ 글 없음' };
 }
 
 function lastMessageFor(key) {
@@ -271,6 +276,19 @@ function rebuildModel() {
     connected: true,
     updated: kstStamp(state.updatedAt || new Date()) + ' KST',
     rooms: state.rooms.map(function (r) { return { name: r.name, count: r.count }; }),
+    members: POLY_MEMBERS.map(function (key) {
+      var p = PEOPLE[key] || {};
+      var st = state.statuses[key] || { code: 'idle', label: '대기' };
+      var last = lastMessageFor(key);
+      return {
+        name: p.name || key,
+        emoji: p.emoji || '',
+        role: p.role || '',
+        code: st.code,
+        label: st.label,
+        last: last ? kstTime(last.created_at) : '',
+      };
+    }),
     notice: notice ? {
       who: notice.emoji ? notice.emoji + ' ' + notice.sender : notice.sender,
       time: kstTime(notice.created_at),
@@ -282,7 +300,7 @@ function rebuildModel() {
   var directs = [];
   for (var d = state.messages.length - 1; d >= 0 && directs.length < 2; d--) {
     var dm = state.messages[d];
-    if (dm.sender === '쿠사리') {
+    if (DIRECT_SENDERS.indexOf(dm.sender) !== -1) {
       directs.push({
         who: dm.sender,
         time: kstTime(dm.created_at),
@@ -292,7 +310,8 @@ function rebuildModel() {
   }
   var reportMsg = null;
   for (var r = state.messages.length - 1; r >= 0; r--) {
-    if (state.messages[r].sender === '김팀장' || state.messages[r].sender === '김비서') { reportMsg = state.messages[r]; break; }
+    var rs = state.messages[r].sender;
+    if (REPORTERS.indexOf(rs) !== -1 || WORKER_SENDERS.indexOf(rs) !== -1) { reportMsg = state.messages[r]; break; }
   }
 
   state.secBoard = state.connected ? {
@@ -385,8 +404,8 @@ function renderInspector(sel) {
   if (sel.kind === 'person') {
     var p = PEOPLE[sel.key];
     if (!p) return;
-    var st = state.statuses[sel.key] || { code: 'idle', label: '대기' };
-    last = lastMessageFor(sel.key);
+    var st = state.connected ? (state.statuses[sel.key] || { code: 'idle', label: '대기' }) : { code: 'idle', label: '연결 전' };
+    last = state.connected ? lastMessageFor(sel.key) : null;
     html += '<div class="ins-head">' +
       '<div class="ins-avatar" style="background:' + esc(p.color) + '22;border-color:' + esc(p.color) + '66">' + p.emoji + '</div>' +
       '<div class="ins-title"><h2>' + esc(p.name) + ' ' + stateBadge(st.code, st.label) + '</h2>' +
@@ -396,13 +415,19 @@ function renderInspector(sel) {
     html += '<div class="ins-sec"><h3>하는 일</h3><p>' + esc(p.about) + '</p>' +
       '<div class="meta-line"><span>🪑 ' + esc(p.seat) + '</span></div></div>';
 
+    if (!state.connected) {
+      html += '<div class="ins-sec"><h3>상태</h3><p>연결 전이라 상태를 표시하지 않습니다. 회의실 비밀번호를 넣으면 마지막 글 시각을 기준으로 상태가 계산됩니다.</p></div>';
+    } else if (last) {
+      html += '<div class="ins-sec"><h3>상태 근거</h3><p>' +
+        '마지막 #general 글 <b>' + esc(kstTime(last.created_at)) + ' (' + esc(relTime(last.created_at)) + ')</b> 기준으로 <b>' + esc(st.label) + '</b>입니다.</p></div>';
+    }
     if (last) {
       html += '<div class="ins-sec"><h3>회의실 최근 발언 · #general</h3>' +
         '<blockquote class="quote"><span class="who">' + esc(last.emoji ? last.emoji + ' ' + last.sender : last.sender) +
         ' · ' + esc(kstTime(last.created_at)) + ' (' + esc(relTime(last.created_at)) + ')</span>' +
         esc(stripMd(last.content).slice(0, 420)) + '</blockquote></div>';
     } else if (state.connected) {
-      html += '<div class="ins-sec"><h3>회의실 최근 발언 · #general</h3><p>최근 30개 메시지에 이 사람의 발언이 없습니다.</p></div>';
+      html += '<div class="ins-sec"><h3>회의실 최근 발언 · #general</h3><p>최근 ' + FETCH_LIMIT + '개 메시지에 이 사람의 발언이 없습니다.</p></div>';
     } else {
       html += connectBlock();
     }
@@ -437,9 +462,13 @@ function renderInspector(sel) {
     html += '<div class="ins-head">' +
       '<div class="ins-avatar">🧑‍💻</div>' +
       '<div class="ins-title"><h2>폴리코드팀 현황판 ' + (state.connected ? '<span class="state planned">실시간</span>' : '') + '</h2>' +
-      '<p>방별 메시지 수와 최근 #general 공지</p></div>' +
+      '<p>팀원 상태 · 방별 메시지 수 · 최근 #general 공지</p></div>' +
       '<button class="ins-close" type="button" data-act="close" aria-label="닫기">×</button></div>';
     if (state.connected) {
+      var members = (state.board && state.board.members) || [];
+      if (members.length) {
+        html += '<div class="ins-sec"><h3>팀원 상태</h3><div class="rows">' + members.map(workerRow).join('') + '</div></div>';
+      }
       html += '<div class="ins-sec"><h3>회의실 방</h3>' + roomRows() + '</div>';
       if (state.board && state.board.notice) {
         html += '<div class="ins-sec"><h3>최근 공지</h3><blockquote class="quote">' +

@@ -52,13 +52,14 @@ var PEOPLE = {
     about: '조사와 실행을 맡습니다. 회의실에서는 리서치·교차검증을 담당합니다.',
     sends: ['제미나이'],
   },
+  // 클로드는 지금 표기하지 않습니다(2026-11-29 대표님 지시 #422).
+  // 장면에서 빈 데스크로만 남고, 이름표·팻말·명부·현황판 어디에도 올리지 않습니다.
   claude: {
     name: '클로드', emoji: '🧠', color: '#5ed6a8',
-    role: '개발·아키텍처 · 채용중',
+    role: '개발·아키텍처',
     seat: '폴리코드팀 · 빈 자리',
-    about: '개발·아키텍처 자리입니다. 지금은 채용 공고 중이라 책상만 놓여 있습니다.',
+    about: '합류하면 이 자리를 씁니다.',
     sends: ['클로드'],
-    hiring: true,
   },
 };
 
@@ -229,7 +230,7 @@ function statusOfLast(last) {
   if (!isFinite(mins)) return { code: 'idle', label: '대기' };
   if (mins < 25) return { code: 'active', label: '작업 중' };
   if (mins < 180) return { code: 'recent', label: '최근 활동' };
-  return { code: 'idle', label: '3시간+ 글 없음' };
+  return { code: 'idle', label: '최근 3시간 내 글 없음' };
 }
 
 function lastMessageFor(key) {
@@ -416,7 +417,7 @@ function renderInspector(sel) {
       '<div class="meta-line"><span>🪑 ' + esc(p.seat) + '</span></div></div>';
 
     if (!state.connected) {
-      html += '<div class="ins-sec"><h3>상태</h3><p>연결 전이라 상태를 표시하지 않습니다. 회의실 비밀번호를 넣으면 마지막 글 시각을 기준으로 상태가 계산됩니다.</p></div>';
+      html += '<div class="ins-sec"><h3>상태</h3><p>연결 전이라 상태를 판정할 수 없음. 회의실 비밀번호를 넣으면 마지막 #general 글 시각을 근거로 상태가 계산됩니다.</p></div>';
     } else if (last) {
       html += '<div class="ins-sec"><h3>상태 근거</h3><p>' +
         '마지막 #general 글 <b>' + esc(kstTime(last.created_at)) + ' (' + esc(relTime(last.created_at)) + ')</b> 기준으로 <b>' + esc(st.label) + '</b>입니다.</p></div>';
@@ -515,7 +516,6 @@ function bubbleTextFor(kind, key) {
   if (kind === 'person') {
     var p = PEOPLE[key] || {};
     var st = state.statuses[key] || { label: '대기' };
-    if (p.hiring) return '채용 중인 자리입니다. 곧 새 팀원이 앉을 거예요.';
     if (!state.connected) return p.name + ' · ' + (p.role || '') + ' (회의실을 연결하면 활동 상태가 보입니다)';
     var last = lastMessageFor(key);
     if (last) return st.label + ' · ' + relTime(last.created_at) + '에 #general에 글을 남겼습니다.';

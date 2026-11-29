@@ -244,16 +244,17 @@ function screenTexture(variant) {
     ctx.beginPath(); ctx.arc(10 + i * 11, 8, 3.2, 0, Math.PI * 2); ctx.fill();
   }
   if (variant === 'empty') {
+    // 빈 데스크 화면 — 클로드 표기 제외(2026-11-29 대표님 지시 #422)로 글자를 넣지 않습니다.
     ctx.strokeStyle = 'rgba(255,255,255,.22)';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 6]);
     roundRect(ctx, 52, 52, 152, 62, 8);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,255,255,.62)';
-    ctx.font = 'bold 20px "Malgun Gothic","Noto Sans KR",sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('채용 중', 128, 90);
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.beginPath();
+    ctx.arc(128, 83, 7, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     const color = variant === 'warm' ? '#ffb4c8' : variant === 'violet' ? '#c4b5fd' : '#8fd3ff';
     const lines = [0.62, 0.4, 0.78, 0.5, 0.68, 0.34, 0.56];
@@ -954,24 +955,27 @@ export function createOffice(mount, options) {
     addBox(g, 0.3, 0.012, 0.22, stdMat('#fdf8ef', 0.9), 0.28, 0.795, -0.28, false);
     addBox(g, 0.26, 0.012, 0.19, stdMat('#f4ecdd', 0.9), 0.3, 0.808, -0.27, false);
 
-    const plaqueCanvas = canvas2d(384, 128);
-    const pctx = plaqueCanvas.getContext('2d');
-    pctx.fillStyle = cfg.empty ? '#efe9dd' : '#fffaf0';
-    roundRect(pctx, 4, 4, 376, 120, 14);
-    pctx.fill();
-    pctx.strokeStyle = 'rgba(150,120,90,.35)';
-    pctx.lineWidth = 4; pctx.stroke();
-    pctx.fillStyle = '#3a332b';
-    pctx.font = 'bold 52px "Malgun Gothic","Noto Sans KR",sans-serif';
-    pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
-    pctx.fillText(cfg.name, 192, 66);
-    const plaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.4, 0.133),
-      new THREE.MeshBasicMaterial({ map: canvasTexture(plaqueCanvas), toneMapped: false })
-    );
-    plaque.position.set(-0.62, 0.83, 0.42);
-    plaque.rotation.x = -0.22;
-    g.add(plaque);
+    // 빈 데스크(cfg.empty)는 이름 명패를 만들지 않습니다 — 클로드 표기 제외(2026-11-29 대표님 지시 #422).
+    if (!cfg.empty) {
+      const plaqueCanvas = canvas2d(384, 128);
+      const pctx = plaqueCanvas.getContext('2d');
+      pctx.fillStyle = '#fffaf0';
+      roundRect(pctx, 4, 4, 376, 120, 14);
+      pctx.fill();
+      pctx.strokeStyle = 'rgba(150,120,90,.35)';
+      pctx.lineWidth = 4; pctx.stroke();
+      pctx.fillStyle = '#3a332b';
+      pctx.font = 'bold 52px "Malgun Gothic","Noto Sans KR",sans-serif';
+      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+      pctx.fillText(cfg.name, 192, 66);
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.4, 0.133),
+        new THREE.MeshBasicMaterial({ map: canvasTexture(plaqueCanvas), toneMapped: false })
+      );
+      plaque.position.set(-0.62, 0.83, 0.42);
+      plaque.rotation.x = -0.22;
+      g.add(plaque);
+    }
     addBox(g, 0.44, 0.02, 0.06, woodDark, -0.62, 0.79, 0.4, false);
 
     // 의자 · 사람
@@ -1361,15 +1365,22 @@ export function createOffice(mount, options) {
       ctx.fillStyle = '#8d97a4';
       ctx.font = '20px "Malgun Gothic","Noto Sans KR",sans-serif';
       ctx.fillText((mm.role || '') + (mm.last ? '  ·  마지막 ' + mm.last : ''), 86, y + 28);
-      const bw = 190;
+      const bw = 230;
       ctx.fillStyle = st[0];
       roundRect(ctx, 660 - bw, y - 30, bw, 38, 19);
       ctx.fill();
       ctx.fillStyle = st[1];
-      ctx.font = 'bold 21px "Malgun Gothic","Noto Sans KR",sans-serif';
+      // 긴 상태 문구('최근 3시간 내 글 없음')도 배지 안에 들어오도록 글자 크기를 맞춥니다.
+      const plabel = mm.label || '대기';
+      let pfs = 21;
+      ctx.font = 'bold ' + pfs + 'px "Malgun Gothic","Noto Sans KR",sans-serif';
+      while (pfs > 15 && ctx.measureText(plabel).width > bw - 22) {
+        pfs -= 1;
+        ctx.font = 'bold ' + pfs + 'px "Malgun Gothic","Noto Sans KR",sans-serif';
+      }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(mm.label || '대기', 660 - bw / 2, y - 11);
+      ctx.fillText(plabel, 660 - bw / 2, y - 11);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
     });
@@ -1512,15 +1523,21 @@ export function createOffice(mount, options) {
       const meta = (w.role || '') + (w.last ? '  ·  최근 ' + w.last : '');
       ctx.fillText(meta, 86, y + 32);
       // 상태 배지
-      const bw = 190;
+      const bw = 230;
       ctx.fillStyle = st[0];
       roundRect(ctx, 630 - bw, y - 32, bw, 40, 20);
       ctx.fill();
       ctx.fillStyle = st[1];
-      ctx.font = 'bold 22px "Malgun Gothic","Noto Sans KR",sans-serif';
+      const wlabel = w.label || '대기';
+      let wfs = 22;
+      ctx.font = 'bold ' + wfs + 'px "Malgun Gothic","Noto Sans KR",sans-serif';
+      while (wfs > 15 && ctx.measureText(wlabel).width > bw - 22) {
+        wfs -= 1;
+        ctx.font = 'bold ' + wfs + 'px "Malgun Gothic","Noto Sans KR",sans-serif';
+      }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(w.label || '대기', 630 - bw / 2, y - 11);
+      ctx.fillText(wlabel, 630 - bw / 2, y - 11);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
     });

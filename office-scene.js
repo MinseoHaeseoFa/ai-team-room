@@ -473,15 +473,19 @@ export function createOffice(mount, options) {
   let statuses = {};
   let selected = null;
 
+  const SHORT_STATUS = { active: '작업 중', recent: '최근 활동', idle: '대기', vacation: '휴가 중', hiring: '채용 중' };
+
   function applyData(data) {
     const d = data || {};
     statuses = d.statuses || {};
     labels.forEach(function (l) {
       const st = statuses[l.cfg.key] || { code: 'idle', label: '대기' };
-      const code = st.code || 'idle';
+      let code = st.code || 'idle';
+      let text = SHORT_STATUS[code] || st.label || '대기';
+      if (!d.connected && code !== 'vacation') { code = 'idle'; text = '연결 전'; }
       l.el.setAttribute('data-code', code);
-      l.st.textContent = st.label || '';
-      l.el.title = l.cfg.name + ' · ' + (st.label || '대기');
+      l.st.textContent = text;
+      l.el.title = l.cfg.name + ' · ' + text;
     });
     dirty = true;
   }

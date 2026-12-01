@@ -173,9 +173,6 @@ export function createOffice(mount, options) {
   clock.setAttribute('role', 'img');
   clock.setAttribute('aria-label', '한국 시간 실시간 벽시계');
   clock.innerHTML = clockMarkup();
-  const tag = el('span', 'sy-clock-tag');
-  tag.textContent = 'KST';
-  clock.appendChild(tag);
   tiltBox.appendChild(clock);
 
   const handH = clock.querySelector('.sy-hand-h');

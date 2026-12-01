@@ -425,14 +425,18 @@ export function createOffice(mount, options) {
       const inside = p.x > -80 && p.x < vw + 80 && p.y > -40 && p.y < vh + 60;
       l.wrap.style.display = inside ? '' : 'none';
       if (!inside) return;
-      l.wrap.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + (p.y - 4).toFixed(1) + 'px,0)';
+      const half = (l.el.offsetWidth || 60) / 2 + 6;
+      const lx = clamp(p.x, half, vw - half);
+      l.wrap.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + (p.y - 4).toFixed(1) + 'px,0)';
       if (compact !== l.el.classList.contains('is-compact')) l.el.classList.toggle('is-compact', compact);
     });
     const lp = projectPoint(LOUNGE.anchor[0], LOUNGE.anchor[1]);
     const lInside = lp.x > -80 && lp.x < vw + 80 && lp.y > -40 && lp.y < vh + 60;
     loungeLabelWrap.style.display = lInside ? '' : 'none';
     if (lInside) {
-      loungeLabelWrap.style.transform = 'translate3d(' + lp.x.toFixed(1) + 'px,' + lp.y.toFixed(1) + 'px,0)';
+      const lhalf = (loungeLabel.offsetWidth || 120) / 2 + 6;
+      const lx2 = clamp(lp.x, lhalf, vw - lhalf);
+      loungeLabelWrap.style.transform = 'translate3d(' + lx2.toFixed(1) + 'px,' + lp.y.toFixed(1) + 'px,0)';
       loungeLabel.classList.toggle('is-compact', compact);
     }
     SIGNS.forEach(function (s) {

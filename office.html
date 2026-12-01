@@ -441,6 +441,9 @@
     .inspector.show{transform:none}
     .ins-title h2{font-size:15px}
     .bubble{max-width:232px;font-size:12px;padding:8px 11px}
+    /* 세로 화면: 무대 밖 여백은 어둡게 가라앉혀 그림이 또렷하게 보이도록 */
+    .sy-bg{filter:blur(28px) brightness(.78) saturate(.95)}
+    .sy-bg:after{background:radial-gradient(120% 68% at 50% 40%, rgba(255,240,215,.06), rgba(44,26,10,.58))}
     .sy-label{font-size:11.5px;min-height:30px;padding:4px 9px 4px 8px}
 
     .sy-sign{width:15.5%}

@@ -11,3 +11,6 @@ node_modules/
 .DS_Store
 *.log
 __pycache__/
+
+# 검수용 캡처 (배포·저장소에 넣지 않음)
+preview-sylvanian-*.png

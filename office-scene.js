@@ -342,8 +342,8 @@ export function createOffice(mount, options) {
     vw = vwNow; vh = vhNow;
     const contain = Math.min(vw / IMG.w, vh / IMG.h);
     const cover = Math.max(vw / IMG.w, vh / IMG.h);
-    // 세로로 긴 화면에서는 조금 더 채우되 좌우 6%까지만 잘라 냅니다.
-    base = Math.min(cover, contain * 1.12);
+    // 세로로 긴 화면에서도 좌우 가장자리(꼬붕이·제미나이)가 잘리지 않게 3%까지만 채웁니다.
+    base = Math.min(cover, contain * 1.06);
     const bw = IMG.w * base;
     const bh = IMG.h * base;
     world.style.width = bw.toFixed(2) + 'px';

@@ -373,7 +373,7 @@ export function createOffice(mount, options) {
     const r = cfg.rect;
     const k = Math.min(vw / (r[2] * IMG.w), vh / (r[3] * IMG.h)) * 0.98;
     let s = k / base;
-    s = clamp(s, cfg.min || 1.15, 3.4);
+    s = clamp(s, cfg.min || 1.15, 2.1);
     const cx = (r[0] + r[2] / 2) * IMG.w;
     const cy = (r[1] + r[3] / 2) * IMG.h;
     const v = { s: s, tx: vw / 2 - s * base * cx, ty: vh / 2 - s * base * cy };
@@ -582,7 +582,7 @@ export function createOffice(mount, options) {
 
   function zoomAt(factor, cx, cy) {
     const s0 = view.s;
-    const s1 = clamp(s0 * factor, 1, 3.6);
+    const s1 = clamp(s0 * factor, 1, 2.6);
     if (Math.abs(s1 - s0) < 0.0005) return;
     view.tx = cx - (cx - view.tx) * (s1 / s0);
     view.ty = cy - (cy - view.ty) * (s1 / s0);
@@ -623,7 +623,7 @@ export function createOffice(mount, options) {
       const pts = Array.from(pointers.values());
       const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-      const s1 = clamp(pinch.s0 * (d / pinch.d0), 1, 3.6);
+      const s1 = clamp(pinch.s0 * (d / pinch.d0), 1, 2.6);
       const ratio = s1 / pinch.s0;
       view.s = s1;
       view.tx = mid.x - ratio * (pinch.mid.x - pinch.tx0);

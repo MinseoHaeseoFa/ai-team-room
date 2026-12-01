@@ -338,7 +338,6 @@ export function createOffice(mount, options) {
   const tilt = { x: 0, y: 0 };
   const tiltTo = { x: 0, y: 0 };
   let tiltSpring = false;       // 손을 뗀 뒤 0으로 복귀
-  let hoverParallax = false;
 
   function layoutBase() {
     const vwNow = window.innerWidth || 1;
@@ -603,16 +602,7 @@ export function createOffice(mount, options) {
   });
 
   arena.addEventListener('pointermove', function (e) {
-    if (!pointers.has(e.pointerId)) {
-      // 데스크톱: 마우스를 움직이면 은은하게 따라 기웁니다.
-      if (e.pointerType === 'mouse' && !drag) {
-        hoverParallax = true;
-        const p = localPoint(e);
-        tiltTo.y = clamp(((p.x / vw) - 0.5) * 2 * (MAX_TILT_Y * 0.26), -MAX_TILT_Y * 0.26, MAX_TILT_Y * 0.26);
-        tiltTo.x = clamp(((p.y / vh) - 0.5) * 2 * -(MAX_TILT_X * 0.26), -MAX_TILT_X * 0.26, MAX_TILT_X * 0.26);
-      }
-      return;
-    }
+    if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, localPoint(e));
 
     if (pinch && pointers.size >= 2) {
@@ -636,7 +626,6 @@ export function createOffice(mount, options) {
     const dx = p.x - drag.x0;
     const dy = p.y - drag.y0;
     drag.used = Math.max(drag.used, Math.hypot(dx, dy));
-    if (drag.used > 6) hoverParallax = false;
     tiltTo.y = clamp(dx / TILT_RANGE * MAX_TILT_Y, -MAX_TILT_Y, MAX_TILT_Y);
     tiltTo.x = clamp(-dy / TILT_RANGE * MAX_TILT_X, -MAX_TILT_X, MAX_TILT_X);
   });
@@ -661,7 +650,6 @@ export function createOffice(mount, options) {
   arena.addEventListener('pointercancel', endPointer);
   arena.addEventListener('pointerleave', function (e) {
     if (e.pointerType === 'mouse' && !drag) {
-      hoverParallax = false;
       tiltTo.x = 0; tiltTo.y = 0;
     }
   });

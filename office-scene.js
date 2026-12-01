@@ -420,15 +420,27 @@ export function createOffice(mount, options) {
   function updateLabels() {
     const k = view.s * base;
     const compact = k * IMG.w < 780;
+    const placed = [];
     labels.forEach(function (l) {
       const p = projectPoint(l.cfg.anchor[0], l.cfg.anchor[1]);
       const inside = p.x > -80 && p.x < vw + 80 && p.y > -40 && p.y < vh + 60;
       l.wrap.style.display = inside ? '' : 'none';
       if (!inside) return;
-      const half = (l.el.offsetWidth || 60) / 2 + 6;
-      const lx = clamp(p.x, half, vw - half);
-      l.wrap.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + (p.y - 4).toFixed(1) + 'px,0)';
       if (compact !== l.el.classList.contains('is-compact')) l.el.classList.toggle('is-compact', compact);
+      const w = l.el.offsetWidth || 60;
+      const half = w / 2 + 6;
+      const lx = clamp(p.x, half, vw - half);
+      let ly = p.y - 4;
+      // 이름표끼리 겹치면 한 칸씩 위로 올립니다 (좁은 화면 대응)
+      for (let guard = 0; guard < 3; guard++) {
+        const hit = placed.filter(function (q) {
+          return Math.abs(q.x - lx) < (q.w + w) / 2 + 2 && Math.abs(q.y - ly) < 34;
+        })[0];
+        if (!hit) break;
+        ly = hit.y - 34;
+      }
+      placed.push({ x: lx, y: ly, w: w });
+      l.wrap.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0)';
     });
     const lp = projectPoint(LOUNGE.anchor[0], LOUNGE.anchor[1]);
     const lInside = lp.x > -80 && lp.x < vw + 80 && lp.y > -40 && lp.y < vh + 60;

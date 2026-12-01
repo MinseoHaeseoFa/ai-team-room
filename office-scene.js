@@ -152,14 +152,13 @@ export function createOffice(mount, options) {
   plate.draggable = false;
   plate.srcset = IMG.srcSmall + ' 1280w, ' + IMG.src + ' 1536w';
   plate.sizes = '100vw';
-  plate.src = IMG.src;
-  plate.addEventListener('load', function () {
-    plate.classList.add('is-ready');
-  });
+  plate.addEventListener('load', function () { plate.classList.add('is-ready'); });
   plate.addEventListener('error', function () {
     const n = document.getElementById('noimg');
     if (n) n.classList.add('show');
   });
+  plate.src = IMG.src;
+  if (plate.complete && plate.naturalWidth) plate.classList.add('is-ready');
   tiltBox.appendChild(plate);
 
   const shade = el('div', 'sy-shade');
@@ -316,7 +315,8 @@ export function createOffice(mount, options) {
   SIGNS.forEach(function (s) {
     const pad = el('button', 'sy-pad');
     pad.type = 'button';
-    pad.setAttribute('aria-label', s.label);
+    pad.tabIndex = -1;
+    pad.setAttribute('aria-hidden', 'true');
     pad.style.display = 'none';
     pad.addEventListener('click', function (e) {
       e.preventDefault();
@@ -348,7 +348,11 @@ export function createOffice(mount, options) {
     const cover = Math.max(vw / IMG.w, vh / IMG.h);
     // 세로로 긴 화면에서는 조금 더 채우되 좌우 6%까지만 잘라 냅니다.
     base = Math.min(cover, contain * 1.12);
-    world.style.fontSize = (base * IMG.w / 100).toFixed(4) + 'px'; // 1em = 이미지 폭 1%
+    const bw = IMG.w * base;
+    const bh = IMG.h * base;
+    world.style.width = bw.toFixed(2) + 'px';
+    world.style.height = bh.toFixed(2) + 'px';
+    world.style.fontSize = (bw / 100).toFixed(4) + 'px'; // 1em = 이미지 폭 1%
   }
 
   function clampView(v) {

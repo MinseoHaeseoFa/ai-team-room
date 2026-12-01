@@ -450,8 +450,15 @@ window.addEventListener('unhandledrejection', function (e) {
     .ins-title h2{font-size:15px}
     .bubble{max-width:232px;font-size:12px;padding:8px 11px}
     .sy-label{font-size:11.5px;min-height:30px;padding:4px 9px 4px 8px}
+
     .sy-sign{width:15.5%}
     .sy-sign-sub{display:none}
+  }
+  @media (max-width:480px){
+    .sy-label{font-size:10.5px;min-height:28px;padding:3px 8px 3px 7px;gap:.34em}
+    .sy-label .sy-dot{width:8px;height:8px}
+    .sy-label:before{inset:-8px -6px}
+    .presets button{padding:8px 8px;font-size:11.5px}
   }
   @media (prefers-reduced-motion:reduce){
     .inspector{transition:none}

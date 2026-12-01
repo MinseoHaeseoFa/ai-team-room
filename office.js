@@ -1,10 +1,10 @@
 /**
- * 3D 오피스 — 화면과 회의실 데이터
+ * 실바니안 오피스 — 화면과 회의실 데이터
  *
- * - 3D 장면은 office-scene.js 가 그립니다.
+ * - 무대 그림은 office-scene.js 가 그립니다.
  *   (가운데 김팀장 총괄석 · 왼쪽 비서실 · 오른쪽 폴리코드팀 · 앞쪽 회의·휴게공간)
  * - 이 파일은 회의실 API(/api/rooms, /api/rooms/general/messages)에서 읽어
- *   캐릭터 상태(작업 중/대기)와 두 현황판(비서실 · 폴리코드팀) 내용을 만들고,
+ *   캐릭터 상태(작업 중/대기/휴가 중)와 두 현황판(비서실 · 폴리코드팀) 내용을 만들고,
  *   클릭하면 정보 패널을 엽니다.
  * - 읽기 전용입니다. 글을 쓰지 않습니다.
  */
@@ -13,11 +13,11 @@ import { createOffice } from './office-scene.js';
 
 var KST = 'Asia/Seoul';
 var POLL_MS = 20000;
-var FETCH_LIMIT = 50; // 현황판이 읽는 #general 최근 글 수 (30 → 50, 2026-11-29 대표님 1단계 승인)
+var FETCH_LIMIT = 50; // 현황판이 읽는 #general 최근 글 수
 var KEY_STORAGE = 'ai_team_room_key'; // 회의실(index.html)과 같은 저장소를 씁니다.
 var NOTICE_ROOM = 'general';
 var REPORTERS = ['김팀장', '김비서'];          // 보고 칸에 세울 사람
-var WORKER_SENDERS = ['꼬붕이'];               // 비서실 워커(보고·회신도 보고 칸에 포함)
+var WORKER_SENDERS = ['꼬붕이', '똑순이'];     // 비서실 워커
 var DIRECT_SENDERS = ['쿠사리', '김팀장', '김비서']; // 지시·공지 칸
 var POLY_MEMBERS = ['muse', 'gemini'];         // 폴리코드팀 현황판에 세울 팀원 (클로드는 표기 제외)
 
@@ -33,47 +33,42 @@ var PEOPLE = {
   kkobung: {
     name: '꼬붕이', emoji: '🐣', color: '#f6b45c',
     role: '조사·실행 워커',
-    seat: '비서실 · 실행 데스크',
+    seat: '비서실 · 실행 데스크 (노란 후드)',
     handle: '@iseohaeseopa2',
     about: '자료 조사와 실행을 도맡는 비서실 워커입니다. 김팀장의 지시를 받아 빠르게 확인하고 처리합니다.',
     sends: ['꼬붕이'],
   },
+  ttoksuni: {
+    name: '똑순이', emoji: '🐱', color: '#c3b3e8',
+    role: '비서실 워커',
+    seat: '비서실 · 연보라 가디건 자리',
+    fixedStatus: { code: 'vacation', label: '휴가 중' },
+    about: '비서실에서 함께 일하는 워커입니다. 지금은 휴가 중이라 회의실 활동이 잠시 멈춰 있습니다.',
+    sends: ['똑순이'],
+  },
   muse: {
     name: '뮤즈', emoji: '🎨', color: '#a78bfa',
     role: '전략·기획',
-    seat: '폴리코드팀 · 기획 데스크',
+    seat: '폴리코드팀 · 기획 데스크 (보라 스웨터)',
     about: '전략과 기획을 맡습니다. 신중하게 따져 보고 안을 세웁니다.',
     sends: ['뮤즈'],
   },
   gemini: {
     name: '제미나이', emoji: '💎', color: '#6fc3ff',
     role: '조사·실행',
-    seat: '폴리코드팀 · 리서치 데스크',
+    seat: '폴리코드팀 · 리서치 데스크 (하늘색 셔츠)',
     about: '조사와 실행을 맡습니다. 회의실에서는 리서치·교차검증을 담당합니다.',
     sends: ['제미나이'],
   },
   // 클로드는 지금 표기하지 않습니다(2026-11-29 대표님 지시 #422).
-  // 장면에서 빈 데스크로만 남고, 이름표·팻말·명부·현황판 어디에도 올리지 않습니다.
-  claude: {
-    name: '클로드', emoji: '🧠', color: '#5ed6a8',
-    role: '개발·아키텍처',
-    seat: '폴리코드팀 · 빈 자리',
-    about: '합류하면 이 자리를 씁니다.',
-    sends: ['클로드'],
-  },
-};
-
-var SLOT_INFO = {
-  name: '신규 피클 자리', emoji: '➕',
-  role: '새 동료가 앉을 비서실 자리',
-  about: '새 피클 친구가 합류하면 비서실의 이 책상을 쓰게 됩니다. 꼬붕이 옆, 김팀장 바로 왼쪽에 비워 두었습니다.',
+  // 무대·이름표·현판·현황판 어디에도 올리지 않습니다.
 };
 
 /* 비서실 현황판에 세울 워커 목록 */
 var SEC_WORKERS = [
   { key: 'kim', name: '김팀장', role: '총괄 · 조율' },
   { key: 'kkobung', name: '꼬붕이', role: '실행 워커' },
-  { key: 'slot', name: '신규', role: '합류 대기' },
+  { key: 'ttoksuni', name: '똑순이', role: '비서실 워커' },
 ];
 
 /* ---------- 작은 도우미 ---------- */
@@ -256,13 +251,12 @@ function rebuildModel() {
   var statuses = {};
   Object.keys(PEOPLE).forEach(function (key) {
     var p = PEOPLE[key];
-    if (p.hiring) {
-      statuses[key] = { code: 'hiring', label: '채용중' };
+    if (p.fixedStatus) {
+      statuses[key] = { code: p.fixedStatus.code, label: p.fixedStatus.label };
       return;
     }
     statuses[key] = statusOfLast(lastMessageFor(key));
   });
-  statuses.slot = { code: 'planned', label: '새 자리' };
   state.statuses = statuses;
 
   // 폴리코드팀 현황판: 방별 건수 + 최근 #general 공지(김팀장 우선, 없으면 최신 글)
@@ -297,7 +291,7 @@ function rebuildModel() {
     } : null,
   } : { connected: false };
 
-  // 비서실 현황판: 픽클 워커 상태 + 최근 지시/보고
+  // 비서실 현황판: 워커 상태 + 최근 지시/보고
   var directs = [];
   for (var d = state.messages.length - 1; d >= 0 && directs.length < 2; d--) {
     var dm = state.messages[d];
@@ -320,7 +314,7 @@ function rebuildModel() {
     updated: kstStamp(state.updatedAt || new Date()) + ' KST',
     workers: SEC_WORKERS.map(function (w) {
       var st = state.statuses[w.key] || { code: 'idle', label: '대기' };
-      var last = w.key === 'slot' ? null : lastMessageFor(w.key);
+      var last = lastMessageFor(w.key);
       return {
         name: w.name,
         role: w.role,
@@ -357,6 +351,7 @@ function closeInspector() {
   ins.classList.remove('show');
   ins.setAttribute('aria-hidden', 'true');
   api.hideBubble();
+  api.setSelection(null, null);
 }
 
 function openInspector(kind, key) {
@@ -364,6 +359,7 @@ function openInspector(kind, key) {
   var ins = $('inspector');
   ins.classList.add('show');
   ins.setAttribute('aria-hidden', 'false');
+  api.setSelection(kind, key);
   renderInspector(state.selection);
 }
 
@@ -390,7 +386,7 @@ function connectBlock() {
     '</div>';
 }
 
-/* 비서실 워커 한 줄 */
+/* 워커 한 줄 */
 function workerRow(w) {
   return '<div class="row">' +
     '<span class="nm">' + esc(w.name) + ' <span class="role">' + esc(w.role) + '</span></span>' +
@@ -416,7 +412,9 @@ function renderInspector(sel) {
     html += '<div class="ins-sec"><h3>하는 일</h3><p>' + esc(p.about) + '</p>' +
       '<div class="meta-line"><span>🪑 ' + esc(p.seat) + '</span></div></div>';
 
-    if (!state.connected) {
+    if (p.fixedStatus) {
+      html += '<div class="ins-sec"><h3>상태</h3><p>지금은 <b>' + esc(p.fixedStatus.label) + '</b>입니다. 복귀하면 #general 마지막 글 시각을 기준으로 상태가 다시 계산됩니다.</p></div>';
+    } else if (!state.connected) {
       html += '<div class="ins-sec"><h3>상태</h3><p>연결 전이라 상태를 판정할 수 없음. 회의실 비밀번호를 넣으면 마지막 #general 글 시각을 근거로 상태가 계산됩니다.</p></div>';
     } else if (last) {
       html += '<div class="ins-sec"><h3>상태 근거</h3><p>' +
@@ -427,9 +425,9 @@ function renderInspector(sel) {
         '<blockquote class="quote"><span class="who">' + esc(last.emoji ? last.emoji + ' ' + last.sender : last.sender) +
         ' · ' + esc(kstTime(last.created_at)) + ' (' + esc(relTime(last.created_at)) + ')</span>' +
         esc(stripMd(last.content).slice(0, 420)) + '</blockquote></div>';
-    } else if (state.connected) {
+    } else if (state.connected && !p.fixedStatus) {
       html += '<div class="ins-sec"><h3>회의실 최근 발언 · #general</h3><p>최근 ' + FETCH_LIMIT + '개 메시지에 이 사람의 발언이 없습니다.</p></div>';
-    } else {
+    } else if (!state.connected) {
       html += connectBlock();
     }
     html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 회의실에서 대화하기</a></div>';
@@ -483,33 +481,16 @@ function renderInspector(sel) {
     } else {
       html += connectBlock() + '<div class="ins-sec"><a class="btn ghost" href="/" target="_blank" rel="noopener">💬 회의실로 이동</a></div>';
     }
-  } else if (sel.kind === 'phone') {
+  } else if (sel.kind === 'lounge') {
     html += '<div class="ins-head">' +
-      '<div class="ins-avatar">☎️</div>' +
-      '<div class="ins-title"><h2>회의 전화</h2><p>김팀장 중앙석 · 회의 소집 · 방 전환</p></div>' +
+      '<div class="ins-avatar">☕</div>' +
+      '<div class="ins-title"><h2>회의·휴게공간</h2><p>앞쪽 중앙 · 원형 찻상 · 크림 소파 라운지</p></div>' +
       '<button class="ins-close" type="button" data-act="close" aria-label="닫기">×</button></div>';
-    html += '<div class="ins-sec"><h3>바로 걸기</h3><p>방을 고르면 회의실이 새 창으로 열립니다. 비밀번호는 이미 기억된 상태면 다시 묻지 않습니다.</p></div>';
+    html += '<div class="ins-sec"><h3>이렇게 씁니다</h3><p>여럿이 모여 정할 안건은 둥근 회의 테이블에서, 잠깐 쉴 때는 라운지 소파에서. 회의는 아래 버튼으로 회의실 #general에서 바로 엽니다.</p></div>';
     if (state.connected) {
-      html += '<div class="ins-sec">' + roomRows() + '</div>';
-      html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">☎️ 전체 회의 소집</a></div>';
-    } else {
-      html += connectBlock();
+      html += '<div class="ins-sec"><h3>회의실 방</h3>' + roomRows() + '</div>';
     }
-  } else if (sel.kind === 'slot') {
-    html += '<div class="ins-head">' +
-      '<div class="ins-avatar">➕</div>' +
-      '<div class="ins-title"><h2>신규 피클 자리 <span class="state planned">새 자리</span></h2>' +
-      '<p>' + esc(SLOT_INFO.role) + '</p></div>' +
-      '<button class="ins-close" type="button" data-act="close" aria-label="닫기">×</button></div>';
-    html += '<div class="ins-sec"><h3>설명</h3><p>' + esc(SLOT_INFO.about) + '</p></div>';
-    html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 합류 안내를 회의실에 남기기</a></div>';
-  } else if (sel.kind === 'common') {
-    html += '<div class="ins-head">' +
-      '<div class="ins-avatar">🛋️</div>' +
-      '<div class="ins-title"><h2>회의·휴게공간</h2><p>앞쪽 공용 공간 · 회의 테이블 · 빈백 라운지</p></div>' +
-      '<button class="ins-close" type="button" data-act="close" aria-label="닫기">×</button></div>';
-    html += '<div class="ins-sec"><h3>이렇게 씁니다</h3><p>여럿이 모여 정할 안건은 둥근 회의 테이블에서, 잠깐 쉴 때는 빈백 라운지에서. 회의 소집은 김팀장 책상의 ☎로 걸면 됩니다.</p></div>';
-    html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 회의실 열기</a></div>';
+    html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 #general 회의 열기</a></div>';
   }
   ins.innerHTML = html;
 }
@@ -518,6 +499,7 @@ function renderInspector(sel) {
 function bubbleTextFor(kind, key) {
   if (kind === 'person') {
     var p = PEOPLE[key] || {};
+    if (p.fixedStatus) return p.fixedStatus.label + ' · 회의실 활동이 잠시 멈춰 있습니다.';
     var st = state.statuses[key] || { label: '대기' };
     if (!state.connected) return p.name + ' · ' + (p.role || '') + ' (회의실을 연결하면 활동 상태가 보입니다)';
     var last = lastMessageFor(key);
@@ -526,20 +508,18 @@ function bubbleTextFor(kind, key) {
   }
   if (kind === 'board') {
     if (key === 'secretariat') {
-      if (!state.connected) return '회의실을 연결하면 픽클 워커 상태와 최근 지시가 이 보드에 뜹니다.';
+      if (!state.connected) return '회의실을 연결하면 워커 상태와 최근 지시가 이 현판에 뜹니다.';
       var sec = state.secBoard || {};
       var busy = 0;
       (sec.workers || []).forEach(function (w) { if (w.code === 'active') busy += 1; });
       return '픽클 워커 ' + (sec.workers || []).length + '명 · 작업 중 ' + busy + '명 · 최근 지시 ' +
         (sec.directs && sec.directs.length ? sec.directs[0].time : '없음');
     }
-    if (!state.connected) return '회의실을 연결하면 방별 현황과 최근 공지가 이 보드에 뜹니다.';
+    if (!state.connected) return '회의실을 연결하면 방별 현황과 최근 공지가 이 현판에 뜹니다.';
     var total = state.rooms.reduce(function (a, r) { return a + r.count; }, 0);
     return state.rooms.length + '개 방 · 메시지 ' + total + '건 · ' + (state.board && state.board.notice ? '최근 공지 ' + state.board.notice.time : '공지 없음');
   }
-  if (kind === 'phone') return state.connected ? '회의 소집 · 방을 골라 바로 들어갑니다.' : '회의실 비밀번호를 넣으면 방 목록이 열립니다.';
-  if (kind === 'slot') return '새 피클이 앉을 자리 · 꼬붕이 옆, 김팀장 왼쪽에 비워 두었습니다.';
-  if (kind === 'common') return '회의 테이블과 빈백 라운지 · 회의 소집은 ☎로.';
+  if (kind === 'lounge') return state.connected ? '회의·휴게공간 · 회의실 #general로 바로 갈 수 있습니다.' : '회의·휴게공간 · 회의실 비밀번호를 넣으면 방 목록이 열립니다.';
   return '';
 }
 
@@ -549,7 +529,7 @@ function onPick(kind, key) {
   if (t) api.say(key, t);
 }
 
-/* ---------- 카메라 프리셋 ---------- */
+/* ---------- 시점 프리셋 ---------- */
 function setPreset(name) {
   var btns = document.querySelectorAll('#presets button');
   Array.prototype.forEach.call(btns, function (b) {
@@ -591,8 +571,8 @@ function boot() {
       bubbleLayer: $('bubbleLayer'),
     });
   } catch (err) {
-    $('loader').innerHTML = '<div class="box"><b>3D 장면을 열 수 없습니다</b>' +
-      '<span>이 브라우저에서 WebGL 을 쓸 수 없어요. 회의실은 그대로 쓸 수 있습니다.</span><br><br>' +
+    $('loader').innerHTML = '<div class="box"><b>무대를 열 수 없습니다</b>' +
+      '<span>이 브라우저에서 장면을 그리지 못했어요. 회의실은 그대로 쓸 수 있습니다.</span><br><br>' +
       '<a href="/" style="color:#a34d2a;font-weight:700">💬 회의실로 이동</a></div>';
     return;
   }
@@ -631,6 +611,7 @@ function boot() {
   if (k) { state.key = k; saveKey(k); }
   else state.key = storedKey();
 
+  api.applyData({ connected: false, statuses: {} });
   loadData().then(function () {
     var loader = $('loader');
     loader.classList.add('hide');
@@ -647,21 +628,6 @@ function boot() {
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && state.key) loadData();
   });
-
-  // 벽시계는 30초마다 KST 로
-  setInterval(function () {
-    if (api && state.statuses) {
-      api.applyData({
-        connected: state.connected,
-        statuses: state.statuses,
-        board: state.board,
-        secBoard: state.secBoard,
-        devBoard: state.board,
-        rooms: state.board && state.board.rooms,
-        clock: kstClock(new Date()),
-      });
-    }
-  }, 30000);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

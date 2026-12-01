@@ -268,6 +268,23 @@ export function createOffice(mount, options) {
   labelLayer.setAttribute('aria-hidden', 'false');
   mount.appendChild(labelLayer);
 
+
+  /* 현판이 화면에서 작아졌을 때를 위한 44px 손잡이 (보이지 않음) */
+  const signPads = {};
+  SIGNS.forEach(function (s) {
+    const pad = el('button', 'sy-pad');
+    pad.type = 'button';
+    pad.tabIndex = -1;
+    pad.setAttribute('aria-hidden', 'true');
+    pad.style.display = 'none';
+    pad.addEventListener('click', function (e) {
+      e.preventDefault();
+      pickHandler('board', s.key);
+    });
+    labelLayer.appendChild(pad);
+    signPads[s.key] = pad;
+  });
+
   const labels = [];
   PEOPLE.forEach(function (p) {
     const wrap = el('div', 'sy-labelwrap');
@@ -306,22 +323,6 @@ export function createOffice(mount, options) {
   });
   loungeLabelWrap.appendChild(loungeLabel);
   labelLayer.appendChild(loungeLabelWrap);
-
-  /* 현판이 화면에서 작아졌을 때를 위한 44px 손잡이 (보이지 않음) */
-  const signPads = {};
-  SIGNS.forEach(function (s) {
-    const pad = el('button', 'sy-pad');
-    pad.type = 'button';
-    pad.tabIndex = -1;
-    pad.setAttribute('aria-hidden', 'true');
-    pad.style.display = 'none';
-    pad.addEventListener('click', function (e) {
-      e.preventDefault();
-      pickHandler('board', s.key);
-    });
-    labelLayer.appendChild(pad);
-    signPads[s.key] = pad;
-  });
 
   /* ---------- 시점 상태 ---------- */
   let vw = 1, vh = 1;

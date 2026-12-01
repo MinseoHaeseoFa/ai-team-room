@@ -401,7 +401,9 @@ function renderInspector(sel) {
   if (sel.kind === 'person') {
     var p = PEOPLE[sel.key];
     if (!p) return;
-    var st = state.connected ? (state.statuses[sel.key] || { code: 'idle', label: '대기' }) : { code: 'idle', label: '연결 전' };
+    var st = p.fixedStatus
+      ? { code: p.fixedStatus.code, label: p.fixedStatus.label }
+      : (state.connected ? (state.statuses[sel.key] || { code: 'idle', label: '대기' }) : { code: 'idle', label: '연결 전' });
     last = state.connected ? lastMessageFor(sel.key) : null;
     html += '<div class="ins-head">' +
       '<div class="ins-avatar" style="background:' + esc(p.color) + '22;border-color:' + esc(p.color) + '66">' + p.emoji + '</div>' +
@@ -535,6 +537,7 @@ function setPreset(name) {
   Array.prototype.forEach.call(btns, function (b) {
     b.setAttribute('aria-pressed', b.getAttribute('data-view') === name ? 'true' : 'false');
   });
+  if (state.selection) closeInspector();
   api.setView(name);
 }
 

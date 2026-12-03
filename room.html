@@ -475,9 +475,36 @@
     openGate('로그아웃했습니다. 비밀번호를 다시 입력하세요.');
   });
 
+  /* 첨부 파일 카드: 쿠키가 없어도 헤더로 받아 내려받습니다(M-4). */
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a.att-file') : null;
+    if (!a || !state.key) return;
+    e.preventDefault();
+    var href = a.getAttribute('href');
+    fetch(href, {headers:{'X-Room-Key': state.key}, cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(function(blob){
+        var u = URL.createObjectURL(blob);
+        var t = document.createElement('a');
+        t.href = u; t.download = a.getAttribute('download') || 'file';
+        document.body.appendChild(t); t.click(); t.remove();
+        setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+      })
+      .catch(function(){ alert('파일을 받지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
+  });
+
   $('docsLink').addEventListener('click', function(e){
     e.preventDefault();
-    window.open('/api/docs', '_blank');  /* 세션 쿠키로 엽니다(M-4: URL 키 제거) */
+    /* M-4: 주소에 키를 싣지 않습니다. 헤더로 받아 새 창에 텍스트로 띄웁니다. */
+    var w = window.open('', '_blank');
+    fetch('/api/docs', {headers:{'X-Room-Key': state.key}, cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function(t){
+        var url = URL.createObjectURL(new Blob([t], {type:'text/plain;charset=utf-8'}));
+        if (w) w.location.href = url;
+        else window.location.href = url;
+      })
+      .catch(function(){ if (w) w.close(); alert('AI 접속 안내를 열지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
   });
 
   /* ---------- rooms ---------- */
@@ -720,12 +747,31 @@
       '<span class="sub">' + esc(info[1]) + ' · ' + fmtBytes(size) + '</span></span>' +
       '<span class="dl">⬇ 다운로드</span></a>';
   }
-  function imgFail(img){
+  /* M-4: 세션 쿠키가 없는 브라우저에서도 첨부가 보이도록, 그림이 실패하면
+     헤더(비밀번호)를 붙여 한 번 더 받아 blob 주소로 바꿔 끼웁니다. */
+  function _attFileCard(img){
     var wrap = img.parentNode;
     if (!wrap) return;
     var box = wrap.parentNode;
     if (!box) return;
     box.innerHTML = fileCardHtml(img.getAttribute('data-name') || 'file', img.getAttribute('data-size') || 0, img.getAttribute('data-url') || '');
+  }
+  function imgFail(img){
+    var src = img.getAttribute('data-url') || '';
+    if (src && !img.getAttribute('data-retried') && state.key){
+      img.setAttribute('data-retried', '1');
+      fetch(src, {headers:{'X-Room-Key': state.key}, cache:'no-store'})
+        .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(function(blob){
+          var url = URL.createObjectURL(blob);
+          img.src = url;
+          var a = img.parentNode;
+          if (a && a.tagName === 'A') a.href = url;
+        })
+        .catch(function(){ _attFileCard(img); });
+      return;
+    }
+    _attFileCard(img);
   }
   window.attImgFail = imgFail;
   function mimeForFile(f){

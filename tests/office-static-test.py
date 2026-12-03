@@ -15,6 +15,9 @@
   · 선택 표시에 점선(dashed) 0건
   · 화면 경로 — 첫 화면 '/' = 코랩스페이스(index.html), 회의실 '/room'(room.html),
     /office·/office.html → / 리다이렉트
+  · 명칭 — 첫 화면 제목/HUD = '코랩스페이스 (Co-Lab Space)', 회의실 = '코랩스페이스 회의실',
+    'AI 팀 회의실'·'김팀장 중앙 총괄' 같은 부제 0건
+  · 방 구성 — schema.sql 시드 = general / secretariat / poly 3개, audit·village·creative 0건
   · JS 문법(esprima 가 있으면)
 """
 import os
@@ -127,6 +130,43 @@ if "url.pathname === '/office'" in worker and "url.pathname === '/room/'" in wor
     oks.append("_worker.js: /office·/office.html → / 리다이렉트")
 else:
     fails.append("_worker.js 의 /office 리다이렉트 누락")
+
+# 10) 명칭 통일 — 첫 화면 · 회의실
+if "<title>🐻 코랩스페이스 (Co-Lab Space)</title>" in html:
+    oks.append("첫 화면 제목: 🐻 코랩스페이스 (Co-Lab Space)")
+else:
+    fails.append("index.html <title> 이 '🐻 코랩스페이스 (Co-Lab Space)' 가 아닙니다")
+title_line = re.search(r"<title>([^<]*)</title>", html).group(1) if re.search(r"<title>([^<]*)</title>", html) else ""
+(oks if "김팀장 중앙 총괄" not in title_line else fails).append("첫 화면 <title> 에 '김팀장 중앙 총괄' 없음")
+if "<small>함께 일하다(Collaborate) + 실험실(Lab)</small>" in html:
+    oks.append("첫 화면 HUD 부제: 함께 일하다(Collaborate) + 실험실(Lab)")
+else:
+    fails.append("index.html HUD 부제가 '함께 일하다(Collaborate) + 실험실(Lab)' 만 남은 형태가 아닙니다")
+if "<title>코랩스페이스 회의실</title>" in room:
+    oks.append("회의실 제목: 코랩스페이스 회의실")
+else:
+    fails.append("room.html <title> 이 '코랩스페이스 회의실' 이 아닙니다")
+if "<b>코랩스페이스 회의실</b>" in room:
+    oks.append("회의실 사이드바 타이틀: 코랩스페이스 회의실")
+else:
+    fails.append("room.html 사이드바 타이틀이 '코랩스페이스 회의실' 이 아닙니다")
+for name, src in (("index.html", html), ("room.html", room), ("_worker.js", worker)):
+    n = src.count("AI 팀 회의실")
+    (oks if n == 0 else fails).append(f"'AI 팀 회의실' 잔여 표기 {name}: {n}건")
+
+# 11) 방 구성 — schema.sql 시드 = general / secretariat / poly (주석 줄은 제외)
+schema = read("schema.sql")
+schema_sql = "\n".join(l for l in schema.splitlines() if not l.strip().startswith("--"))
+for slug in ("general", "secretariat", "poly"):
+    has = ("('" + slug + "'") in schema_sql
+    (oks if has else fails).append("schema.sql 방 '" + slug + "': " + ("있음" if has else "없음"))
+for slug in ("audit", "village", "creative"):
+    n = schema_sql.count("('" + slug + "'")
+    (oks if n == 0 else fails).append(f"schema.sql 예전 방 '{slug}' 시드: {n}건")
+if "state.rooms.length" in room and "localStorage.setItem('ai_team_room_room'" in room:
+    oks.append("회의실: 저장된 방이 없으면 첫 방으로 이동")
+else:
+    fails.append("room.html 에 사라진 방을 첫 방으로 옮기는 처리 누락")
 
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:

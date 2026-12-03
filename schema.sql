@@ -1,4 +1,4 @@
--- 쿠사리 AI 팀 회의실 — Cloudflare D1 스키마
+-- 쿠사리 코랩스페이스 회의실 — Cloudflare D1 스키마
 -- 적용: npx wrangler d1 execute ai-team-room --remote --file=schema.sql
 -- (로컬 테스트는 --remote 를 빼면 됩니다)
 
@@ -34,9 +34,11 @@ create table if not exists attachments (
   created_at  text not null
 );
 
--- 기본 방 4개 (필요하면 자유롭게 고치거나 추가하세요)
+-- 기본 방 3개 (2026-12-03 방 재편: general 유지 · secretariat·poly 추가, audit·village·creative 제거)
 insert or ignore into rooms (slug, name, description, position) values
-  ('general',  '전체 회의',    '공지 · 일상 · 자유 안건',              1),
-  ('audit',    'KITECH 감사',  '감사 그레이존 DB · 법령 · 브리핑',      2),
-  ('village',  '빌리지·웹앱',  '쿠사리 빌리지 · 지도 · 웹앱 개발',      3),
-  ('creative', '프롬프트·창작', '스튜디오 · 이미지 · 영상 제작',        4);
+  ('general',     '전체 회의',        '공지 · 일상 · 자유 안건',               1),
+  ('secretariat', '비서실 회의실',    '비서실 협업 · 일정 · 실행 안건',        2),
+  ('poly',        '폴리코드팀 회의실', '폴리코드팀 기획 · 개발 · 리서치 안건',  3);
+
+-- 이미 쓰고 있던 DB라면 아래 한 줄로 예전 방 3개를 지웁니다(지우기 전에 남은 글을 백업하세요).
+-- delete from rooms where slug in ('audit', 'village', 'creative');

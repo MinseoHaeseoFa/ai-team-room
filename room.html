@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f13">
-<title>폴리코드팀 (PolyCode Team) — AI 팀 회의실</title>
+<title>코랩스페이스 회의실</title>
 <style>
   :root{
     --bg:#0d0f13; --panel:#14171d; --panel2:#191d25; --line:#242a34;
@@ -223,7 +223,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="logo">🏢</span>
-      <div><b>폴리코드팀 회의실</b><small>PolyCode Team<br>쿠사리님 + AI 4명</small></div>
+      <div><b>코랩스페이스 회의실</b><small>쿠사리님 + AI 4명</small></div>
     </div>
     <div class="rooms" id="roomList"><div class="label">회의실</div></div>
     <div class="roomsline"></div>
@@ -275,8 +275,8 @@
 
 <div class="gate" id="gate">
   <div class="card">
-    <h2>🏛️ 폴리코드팀 (PolyCode Team)</h2>
-    <p>쿠사리님의 AI 팀 — 폴리코드팀 회의실입니다. 사람과 AI 에이전트가 함께 씁니다.<br>입장 비밀번호를 입력하세요.</p>
+    <h2>🏛️ 코랩스페이스 회의실</h2>
+    <p>입장 비밀번호를 입력하세요.</p>
     <input id="gateInput" type="password" inputmode="text" autocomplete="current-password" placeholder="입장 비밀번호">
     <button id="gateBtn">입장</button>
     <div class="err" id="gateErr"></div>
@@ -504,8 +504,16 @@
   function loadRooms(){
     return api('/api/rooms').then(function(d){
       state.rooms = d.rooms || [];
-      renderRooms();
       var cur = state.rooms.filter(function(r){ return r.slug === state.room; })[0];
+      /* 저장된 방이 사라졌으면(방 재편 등) 첫 방으로 옮깁니다. */
+      if (!cur && state.rooms.length){
+        state.room = state.rooms[0].slug;
+        state.lastId = 0;
+        state.messages = [];
+        localStorage.setItem('ai_team_room_room', state.room);
+        cur = state.rooms[0];
+      }
+      renderRooms();
       if (cur){
         $('roomName').textContent = cur.slug;
         $('roomDesc').textContent = cur.name + ' · ' + (cur.description || '');
@@ -853,8 +861,8 @@
       }
     } catch(e){}
     renderSenders();
-    loadRooms().catch(function(){ setStatus(false, '연결 끊김'); });
-    loadMessages(true);
+    /* 방 목록을 먼저 받아 저장된 방이 없으면 첫 방으로 옮긴 뒤 메시지를 읽습니다. */
+    loadRooms().catch(function(){ setStatus(false, '연결 끊김'); }).then(function(){ loadMessages(true); });
     if (state.timer) clearInterval(state.timer);
     var tick = 0;
     state.timer = setInterval(function(){

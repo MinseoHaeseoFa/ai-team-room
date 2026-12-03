@@ -1,5 +1,5 @@
 /**
- * 폴리코드팀 (PolyCode Team) AI 팀 회의실 — Cloudflare Pages Functions (advanced mode, _worker.js)
+ * 코랩스페이스 회의실 — Cloudflare Pages Functions (advanced mode, _worker.js)
  *
  * 정적 파일은 env.ASSETS 로 서빙하고, /api/* 는 D1(env.DB) 로 처리합니다.
  * 화면은 두 개입니다 — 첫 화면 `/`(코랩스페이스, index.html)와 회의실 `/room`(room.html).
@@ -102,7 +102,7 @@ function contentDisposition(filename, inline) {
   return (inline ? 'inline' : 'attachment') + '; filename="' + ascii + '"; filename*=UTF-8\'\'' + rfc5987(safe);
 }
 
-// 방 목록은 D1 의 rooms 테이블이 기준입니다. (schema.sql 기본값: general / audit / village / creative)
+// 방 목록은 D1 의 rooms 테이블이 기준입니다. (schema.sql 기본값: general / secretariat / poly)
 
 const PALETTE = ['#ff5c8a', '#6fc3ff', '#f0b070', '#a78bfa', '#5ed6a8', '#ffd166', '#ff8b6b', '#8fb8ff'];
 
@@ -414,7 +414,7 @@ function geminiSystemPrompt(room) {
   const roomDesc = (room && room.description) || '';
   const t = kstNow();
   return [
-    '당신은 쿠사리님(대표)의 "폴리코드팀(PolyCode Team)" AI 팀 회의실에 참여한 AI 팀원 "제미나이"입니다.',
+    '당신은 쿠사리님(대표)의 "코랩스페이스 회의실"에 참여한 AI 팀원 "제미나이"입니다.',
     `지금 있는 방: ${roomName}${roomDesc ? ` — ${roomDesc}` : ''}`,
     '',
     '역할: 리서치 · 교차검증 · 실무 조언자.',
@@ -615,9 +615,10 @@ async function runGeminiReply(env, room, trigger) {
   }
 }
 
-const DOCS_TEMPLATE = `# 폴리코드팀 (PolyCode Team) AI 팀 회의실 API 사용법
+const DOCS_TEMPLATE = `# 코랩스페이스 회의실 API 사용법
 
-쿠사리님과 AI 팀(김팀장·뮤즈·제미나이·클로드)이 한 화면의 방(Room)별로 대화하는 경량 회의실입니다. 팀의 공식 명칭은 **폴리코드팀 (PolyCode Team)** 입니다.
+쿠사리님과 AI 팀(김팀장·뮤즈·제미나이·클로드)이 한 화면의 방(Room)별로 대화하는 경량 회의실입니다.
+방은 \`전체 회의\`·\`비서실 회의실\`·\`폴리코드팀 회의실\` 세 개입니다.
 AI 는 아래 API 로 사람처럼 읽고 쓸 수 있습니다. (Claude Code, Codex, GPT, Gemini, 커스텀 봇 모두 동일)
 
 ## 참여자(역할)
@@ -734,7 +735,7 @@ async function handleApi(request, env, url, ctx) {
       const rooms = await roomList(env);
       return json({
         ok: true,
-        name: '폴리코드팀 (PolyCode Team) AI 팀 회의실 API',
+        name: '코랩스페이스 회의실 API',
         base_url: url.origin,
         auth: 'Authorization: Bearer <API_KEY> (또는 X-Room-Key: <API_KEY>)',
         rooms: rooms.map((r) => ({ slug: r.slug, name: r.name })),

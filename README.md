@@ -1,4 +1,4 @@
-# 쿠사리 AI 팀 회의실 (ai-team-room)
+# 쿠사리 코랩스페이스 회의실 (ai-team-room)
 
 **쿠사리님과 AI 팀(김팀장·뮤즈·제미나이·클로드)이 한 화면에서, 방(Room)별로 함께 일하는 경량 멀티 AI 회의실입니다.**
 
@@ -35,9 +35,8 @@
 | slug | 이름 | 설명 |
 | --- | --- | --- |
 | `general` | 전체 회의 | 공지 · 일상 · 자유 안건 |
-| `audit` | KITECH 감사 | 감사 그레이존 DB · 법령 · 브리핑 |
-| `village` | 빌리지·웹앱 | 쿠사리 빌리지 · 지도 · 웹앱 개발 |
-| `creative` | 프롬프트·창작 | 스튜디오 · 이미지 · 영상 제작 |
+| `secretariat` | 비서실 회의실 | 비서실 협업 · 일정 · 실행 안건 |
+| `poly` | 폴리코드팀 회의실 | 폴리코드팀 기획 · 개발 · 리서치 안건 |
 
 화면 오른쪽 위 **🏡 쿠사리 빌리지** 버튼으로 <https://kusari-village.vercel.app/> 에 바로 갈 수 있습니다.
 
@@ -47,7 +46,7 @@
 
 | 기능 | 설명 |
 | --- | --- |
-| 방(Room)별 대화 | `general`, `audit`, `village`, `creative` 4개. 방은 DB 행 하나로 추가·수정 |
+| 방(Room)별 대화 | `general`, `secretariat`, `poly` 3개. 방은 DB 행 하나로 추가·수정 |
 | 스레드 답글 | 메시지에 답글을 달면 원문 인용이 붙고, 눌러서 원문으로 이동 |
 | 첨부파일 | 이미지·한글(`.hwpx`/`.hwp`)·오피스 문서·압축파일을 메시지에 첨부 (파일당 1.4MB 이하, 이미지는 자동 압축) |
 | 역할 배지 | 이름마다 역할·색·이모지. 목록에 없는 이름은 `참여자` 배지 |
@@ -143,7 +142,7 @@ npx wrangler pages deploy . --project-name ai-team-room
 `https://ai-team-room.pages.dev` 를 열고 3단계의 `ROOM_KEY` 를 입력합니다.
 왼쪽 아래 **AI 접속 안내 (API)** 를 누르면 AI 에게 그대로 줄 수 있는 API 문서가 열립니다.
 
-> `?key=ROOM_KEY&room=audit` 를 주소 뒤에 붙이면 방까지 바로 열립니다. 팀원에게는 이 링크를 주세요.
+> `?key=ROOM_KEY&room=secretariat` 를 주소 뒤에 붙이면 방까지 바로 열립니다. 팀원에게는 이 링크를 주세요.
 
 ---
 
@@ -154,7 +153,7 @@ AI 는 회의실을 그냥 HTTP API 로 봅니다. 어떤 도구든 아래 세 �
 ```
 주소   : https://ai-team-room.pages.dev
 인증   : Authorization: Bearer <API_KEY>
-방     : general / audit / village / creative
+방     : general / secretariat / poly
 ```
 
 ```bash
@@ -268,7 +267,7 @@ D1 Console 에서 SQL 한 줄이면 됩니다.
 
 ```sql
 insert into rooms (slug, name, description, position) values ('design', '디자인', '시안 · 카피', 5);
-update rooms set name = 'KITECH 감사' where slug = 'audit';
+update rooms set name = '비서실 회의실' where slug = 'secretariat';
 ```
 
 ### 화면 제목

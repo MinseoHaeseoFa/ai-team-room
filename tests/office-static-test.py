@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-실바니안 오피스 정적 검사 (office.html / office.js / office-scene.js)
+코랩스페이스 (Co-Lab Space) 정적 검사 (office.html / office.js / office-scene.js)
 
     python3 tests/office-static-test.py
 
@@ -11,6 +11,8 @@
   · 시점 프리셋 5개(전체·김팀장 중앙석·비서실·폴리코드팀·회의·휴게공간)
   · Three.js 의존 없음 (importmap / three 모듈)
   · 무대 그림(webp) 존재
+  · 오피스 명칭 '코랩스페이스 (Co-Lab Space)' 통일, '실바니안 오피스' 표기 0건
+  · 선택 표시에 점선(dashed) 0건
   · JS 문법(esprima 가 있으면)
 """
 import os
@@ -91,7 +93,24 @@ try:
 except ImportError:
     oks.append("문법 검사: esprima 없음(건너뜀)")
 
-print("── 실바니안 오피스 정적 검사 ──")
+# 8) 명칭 통일 · 선택 표시 점선 없음
+if "코랩스페이스 (Co-Lab Space)" in html and "<b>코랩스페이스 <span class=\"en\">(Co-Lab Space)</span></b>" in html:
+    oks.append("명칭: 제목·HUD 타이틀 = 코랩스페이스 (Co-Lab Space)")
+else:
+    fails.append("코랩스페이스 (Co-Lab Space) 명칭이 office.html 제목/HUD에 없습니다")
+for name, src in (("office.html", html), ("office.js", js), ("office-scene.js", scene)):
+    left = src.count("실바니안")
+    (oks if left == 0 else fails).append(f"'실바니안' 잔여 표기 {name}: {left}건")
+if "dashed" in html:
+    fails.append("선택 표시에 dashed(점선)가 남아 있습니다")
+else:
+    oks.append("점선(dashed) 0건")
+if "signFont" in scene:
+    oks.append("현판 글자 크기: 화면 기준 보정(signFont)")
+else:
+    fails.append("현판 글자 크기 보정(signFont) 누락")
+
+print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)
 for f in fails:

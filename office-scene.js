@@ -1,5 +1,6 @@
 /**
- * 실바니안 2.5D 오피스 — 김팀장 중앙 총괄석
+ * 코랩스페이스 (Co-Lab Space) 2.5D 무대 — 김팀장 중앙 총괄석
+ *   이름: '함께 일하다(Collaborate)' + '실험실(Lab)'
  *
  * 미니어처 사무실 사진(office-sylvanian.webp) 한 장을 무대로 삼아,
  * 그 위에 캐릭터 이름표·상태 점·두 부서 현판·실시간 벽시계·라운지 핫스팟을
@@ -20,7 +21,7 @@ const IMG = {
   h: 1024,
   src: './office-sylvanian.webp',
   srcSmall: './office-sylvanian-1280.webp',
-  alt: '실바니안 미니어처 사무실 — 가운데 김팀장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(뮤즈·제미나이), 앞쪽 회의·휴게공간',
+  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김팀장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(뮤즈·제미나이), 앞쪽 회의·휴게공간',
 };
 
 /** 캐릭터 — key 는 office.js 의 PEOPLE 과 맞춥니다. 좌표는 이미지 대비 비율. */
@@ -418,6 +419,19 @@ export function createOffice(mount, options) {
   function updateLabels() {
     const k = view.s * base;
     const compact = k * IMG.w < 780;
+    /* 현판 글자는 무대 확대·화면 크기와 무관하게 화면에서 같은 크기로 보이게 합니다.
+       (무대는 view.s 로 확대되므로 화면 목표 px 을 view.s 로 나눠 넣습니다) */
+    const signFont = clamp(vw * 0.03, 11.5, 15.5);
+    const signRects = [];
+    SIGNS.forEach(function (s) {
+      const e = signEls[s.key];
+      if (!e) return;
+      e.style.fontSize = (signFont / view.s).toFixed(3) + 'px';
+      const r = e.getBoundingClientRect();
+      if (r.width && r.bottom > 0 && r.top < vh) {
+        signRects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+      }
+    });
     const placed = [];
     labels.forEach(function (l) {
       const p = projectPoint(l.cfg.anchor[0], l.cfg.anchor[1]);
@@ -430,7 +444,12 @@ export function createOffice(mount, options) {
       const lx = clamp(p.x, half, vw - half);
       let ly = p.y - 4;
       // 이름표끼리 겹치면 한 칸씩 위로 올립니다 (좁은 화면 대응)
-      for (let guard = 0; guard < 3; guard++) {
+      // 좁은 화면에서는 벽 현판과 겹치지 않게 현판 위로도 비켜 줍니다.
+      for (let guard = 0; guard < 4; guard++) {
+        const underSign = signRects.filter(function (q) {
+          return lx + w / 2 > q.x - 6 && lx - w / 2 < q.x + q.w + 6 && ly > q.y - 2 && ly - 34 < q.y + q.h;
+        })[0];
+        if (underSign) { ly = underSign.y - 6; continue; }
         const hit = placed.filter(function (q) {
           return Math.abs(q.x - lx) < (q.w + w) / 2 + 2 && Math.abs(q.y - ly) < 34;
         })[0];

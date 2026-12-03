@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e8d5ba">
-<title>🐻 실바니안 오피스 — 김팀장 중앙 총괄 (PolyCode Team)</title>
-<meta name="description" content="쿠사리 대표님의 실바니안 미니어처 오피스 — 김팀장 중앙 총괄석, 비서실, 폴리코드팀, 회의·휴게공간을 한눈에. 실시간 회의실 현황 연동.">
-<meta name="office-build" content="sylvanian-2.5d/2026-12-01">
+<title>🐻 코랩스페이스 (Co-Lab Space) — 김팀장 중앙 총괄 (PolyCode Team)</title>
+<meta name="description" content="쿠사리 대표님의 코랩스페이스 (Co-Lab Space) — '함께 일하다(Collaborate)'와 '실험실(Lab)'의 합성어. 김팀장 중앙 총괄석, 비서실, 폴리코드팀, 회의·휴게공간을 한눈에. 실시간 회의실 현황 연동.">
+<meta name="office-build" content="colabspace-2.5d/2026-12-03">
 <link rel="preload" as="image" href="./office-sylvanian.webp" imagesrcset="./office-sylvanian-1280.webp 1280w, ./office-sylvanian.webp 1536w" imagesizes="100vw">
 <style>
   :root{
@@ -29,7 +29,7 @@
   button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   a{color:inherit}
 
-  /* ================= 2.5D 실바니안 무대 ================= */
+  /* ================= 2.5D 코랩스페이스 무대 ================= */
   #stage{
     position:fixed; inset:0; z-index:1; overflow:hidden; touch-action:none;
     background:#e8d5ba;
@@ -84,90 +84,91 @@
   .sy-pin{fill:#3a2816}
   .sy-pin2{fill:#e9c98f}
   /* ---------- 부서 현판 ---------- */
+  /* 글자 크기는 office-scene.js 가 화면 크기에 맞춰 넣습니다 — 작은 폰에서도 또렷하게. */
   .sy-sign{
     position:absolute; transform:translate(-50%,-50%);
-    width:11.7%; padding:0; border:0; background:none; cursor:pointer;
-    display:block; text-align:left; pointer-events:auto;
-    filter:drop-shadow(0 .42em .5em rgba(64,38,14,.42));
+    width:auto; padding:0; border:0; background:none; cursor:pointer;
+    display:block; text-align:left; pointer-events:auto; white-space:nowrap;
+    font-size:12.8px;
+    filter:drop-shadow(0 .16em .2em rgba(64,38,14,.4)) drop-shadow(0 0 .1em rgba(64,38,14,.3));
     transition:filter .22s ease;
   }
   .sy-sign-board{
-    position:relative; display:block; padding:.26em; border-radius:.5em;
-    background:linear-gradient(170deg,#a06a36,#7c5028 55%,#6a4320);
+    position:relative; display:block; padding:.24em; border-radius:.44em;
+    background:linear-gradient(170deg,#8d5c2d,#6d441f 56%,#5b3818);
     box-shadow:
-      inset 0 1px 0 rgba(255,226,189,.55),
-      inset 0 -2px 3px rgba(44,26,10,.45),
-      0 .12em .18em rgba(52,32,12,.35);
+      inset 0 .06em 0 rgba(255,226,189,.5),
+      inset 0 -.12em .18em rgba(44,26,10,.5),
+      0 .08em .12em rgba(52,32,12,.42);
     transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
   }
-  .sy-sign-board:before{
-    content:""; position:absolute; left:.55em; top:.34em; width:.26em; height:.26em; border-radius:50%;
-    background:radial-gradient(circle at 35% 35%, #ffe7b0, #b98b45 60%, #7d5a26);
-    box-shadow:.02em .02em .05em rgba(0,0,0,.35);
-  }
+  .sy-sign-board:before,
   .sy-sign-board:after{
-    content:""; position:absolute; right:.55em; top:.34em; width:.26em; height:.26em; border-radius:50%;
+    content:""; position:absolute; top:.3em; width:.22em; height:.22em; border-radius:50%;
     background:radial-gradient(circle at 35% 35%, #ffe7b0, #b98b45 60%, #7d5a26);
-    box-shadow:.02em .02em .05em rgba(0,0,0,.35);
+    box-shadow:.02em .02em .05em rgba(0,0,0,.4);
   }
+  .sy-sign-board:before{left:.5em}
+  .sy-sign-board:after{right:.5em}
   .sy-sign-face{
-    display:flex; align-items:center; gap:.42em;
-    padding:.36em .52em .34em .5em; border-radius:.3em;
-    background:linear-gradient(180deg,#fffaf0,#f4e5ca);
-    border:1px solid rgba(120,82,48,.4);
-    box-shadow:inset 0 .08em .16em rgba(120,82,48,.22), inset 0 -.05em .1em rgba(255,255,255,.85);
+    display:flex; align-items:center; gap:.38em;
+    padding:.3em .48em .28em .46em; border-radius:.28em;
+    background:linear-gradient(180deg,#fffdf8,#f7ebd3);
+    border:.06em solid rgba(96,62,32,.55);
+    box-shadow:inset 0 .06em .12em rgba(120,82,48,.18), inset 0 -.04em .08em rgba(255,255,255,.9), 0 .02em .05em rgba(52,32,12,.22);
   }
   .sy-sign-ico{
-    flex:0 0 auto; width:1.32em; height:1.32em; border-radius:.32em;
+    flex:0 0 auto; width:1.3em; height:1.3em; border-radius:.28em;
     display:grid; place-items:center;
-    background:linear-gradient(180deg,#f7e7c8,#eed8b0);
-    border:1px solid rgba(120,82,48,.32);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+    background:linear-gradient(180deg,#f9ecd2,#eed8b0);
+    border:.05em solid rgba(104,68,36,.4);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
   }
   .sy-sign-ico svg{width:.95em; height:.95em; display:block}
   .sy-sign-txt{min-width:0; display:block}
   .sy-sign-nm{
     display:block; font-family:"Apple SD Gothic Neo","Noto Serif KR",Georgia,serif;
-    font-size:1.02em; font-weight:800; letter-spacing:.06em; color:#4a3120; line-height:1.15;
+    font-size:1em; font-weight:900; letter-spacing:.035em; color:#3a2611; line-height:1.14;
+    text-shadow:0 .02em 0 rgba(255,255,255,.7);
   }
   .sy-sign-sub{
-    display:block; font-size:.6em; font-weight:700; letter-spacing:.06em; color:#8a6a48; line-height:1.25; margin-top:.1em;
+    display:block; font-size:.68em; font-weight:800; letter-spacing:.03em; color:#7b5a34; line-height:1.2; margin-top:.1em;
   }
   .sy-sign-tip{
     position:absolute; left:50%; top:calc(100% + .34em); transform:translate(-50%,-.2em);
-    padding:.2em .55em; border-radius:99em; white-space:nowrap;
-    font-size:.62em; font-weight:800; letter-spacing:.02em;
-    color:#3d2a19; background:rgba(255,249,237,.96);
-    border:1px solid rgba(120,82,48,.4);
-    box-shadow:0 .25em .5em rgba(52,32,12,.3);
+    padding:.22em .6em; border-radius:99em; white-space:nowrap;
+    font-size:.66em; font-weight:800; letter-spacing:.02em;
+    color:#33210f; background:rgba(255,251,242,.98);
+    border:.06em solid rgba(96,62,32,.5);
+    box-shadow:0 .2em .44em rgba(52,32,12,.34);
     opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
   }
   .sy-sign:hover .sy-sign-board,
   .sy-sign:focus-visible .sy-sign-board{transform:translateY(-.1em) scale(1.035)}
-  .sy-sign:hover,.sy-sign:focus-visible{filter:drop-shadow(0 .55em .8em rgba(64,38,14,.5)) drop-shadow(0 0 .5em rgba(255,214,140,.55))}
-  .sy-sign.is-sel{filter:drop-shadow(0 .55em .8em rgba(64,38,14,.5)) drop-shadow(0 0 .7em rgba(255,205,120,.75))}
-  .sy-sign.is-sel .sy-sign-board{box-shadow:inset 0 1px 0 rgba(255,226,189,.6), inset 0 -2px 3px rgba(44,26,10,.4), 0 0 0 .12em rgba(255,214,140,.75)}
+  .sy-sign:hover,.sy-sign:focus-visible{filter:drop-shadow(0 .22em .3em rgba(64,38,14,.5)) drop-shadow(0 0 .32em rgba(255,214,140,.6))}
+  .sy-sign.is-sel{filter:drop-shadow(0 .22em .3em rgba(64,38,14,.5)) drop-shadow(0 0 .42em rgba(255,205,120,.8))}
+  .sy-sign.is-sel .sy-sign-board{box-shadow:inset 0 .06em 0 rgba(255,226,189,.55), inset 0 -.12em .18em rgba(44,26,10,.45), 0 0 0 .1em rgba(255,206,128,.85)}
   .sy-sign:hover .sy-sign-tip,.sy-sign:focus-visible .sy-sign-tip{opacity:1; transform:translate(-50%,0)}
-  .sy-sign:focus-visible{outline:2px solid rgba(255,214,120,.9); outline-offset:.2em; border-radius:.5em}
+  .sy-sign:focus-visible{outline:.13em solid rgba(255,214,120,.95); outline-offset:.16em; border-radius:.44em}
 
   /* ---------- 캐릭터 · 라운지 클릭 영역 ---------- */
   .sy-hit{
     position:absolute; padding:0; border:0; background:none; cursor:pointer;
     border-radius:44% 44% 34% 34%;
   }
+  /* 선택·포커스 표시는 점선 없이 부드러운 빛으로만 (드로어·말풍선이 상태를 함께 알려 줍니다) */
   .sy-hit:after{
-    content:""; position:absolute; inset:0; border-radius:inherit;
-    border:2px dashed transparent;
-    transition:border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    content:""; position:absolute; inset:0; border-radius:inherit; border:0;
+    background:radial-gradient(58% 48% at 50% 48%, rgba(255,236,196,0), rgba(255,236,196,0) 68%);
+    transition:background .18s ease, filter .18s ease;
   }
   .sy-hit:hover:after,.sy-hit:focus-visible:after{
-    border-color:rgba(255,247,229,.85);
-    background:radial-gradient(62% 52% at 50% 46%, rgba(255,240,205,.18), rgba(255,240,205,0) 72%);
-    box-shadow:0 0 0 1px rgba(120,82,48,.25) inset;
+    background:radial-gradient(58% 48% at 50% 48%, rgba(255,236,196,.17), rgba(255,236,196,0) 68%);
+    filter:drop-shadow(0 0 .5em rgba(255,226,170,.4));
   }
   .sy-hit.is-sel:after{
-    border-color:rgba(255,208,120,.95);
-    background:radial-gradient(62% 52% at 50% 46%, rgba(255,224,160,.26), rgba(255,224,160,0) 74%);
+    background:radial-gradient(62% 52% at 50% 48%, rgba(255,224,160,.28), rgba(255,224,160,0) 70%);
+    filter:drop-shadow(0 0 .55em rgba(255,205,120,.6));
   }
   .sy-hit:focus-visible{outline:none}
   .sy-lounge:after{border-radius:50%}
@@ -243,6 +244,7 @@
     background:linear-gradient(150deg,#ffc98d,#e9a34f 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);
   }
   .brand b{display:block;font-size:14.5px;letter-spacing:.1px}
+  .brand b .en{font-size:.8em;font-weight:700;color:#d3dbe6;letter-spacing:0;white-space:nowrap}
   .brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px;word-break:keep-all}
 
   .topright{margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -410,9 +412,6 @@
   .noimg.show{display:block}
 
   /* ---------- 좁은 화면 ---------- */
-  @media (max-width:900px){
-    .sy-sign{width:13.4%}
-  }
   @media (max-width:760px){
     .topbar{padding:10px 10px 0;gap:7px}
     .brand{padding:7px 11px 7px 9px;border-radius:12px;gap:7px}
@@ -446,8 +445,12 @@
     .sy-bg:after{background:radial-gradient(120% 68% at 50% 40%, rgba(255,240,215,.06), rgba(44,26,10,.58))}
     .sy-label{font-size:11.5px;min-height:30px;padding:4px 9px 4px 8px}
 
-    .sy-sign{width:15.5%}
     .sy-sign-sub{display:none}
+  }
+  @media (max-width:560px){
+    /* 좌측 상단 이름이 한 줄로는 좁아 두 줄로 — 전체 명칭은 그대로 보입니다 */
+    .brand b .en{display:block;font-size:.86em;color:#c9d2df;letter-spacing:0}
+    .chip span.lbl{max-width:64px}
   }
   @media (max-width:480px){
     .sy-label{font-size:10.5px;min-height:28px;padding:3px 8px 3px 7px;gap:.34em}
@@ -464,15 +467,15 @@
 </style>
 </head>
 <body>
-<div id="stage" aria-label="실바니안 오피스 장면"></div>
+<div id="stage" aria-label="코랩스페이스 (Co-Lab Space) 장면 — 김팀장 중앙 총괄석, 비서실, 폴리코드팀, 회의·휴게공간"></div>
 <div id="bubbleLayer"></div>
 
 <header class="hud topbar">
   <div class="brand">
     <span class="mark" aria-hidden="true">🐻</span>
     <div>
-      <b>실바니안 오피스</b>
-      <small>김팀장 중앙 총괄 · 쿠사리 대표님</small>
+      <b>코랩스페이스 <span class="en">(Co-Lab Space)</span></b>
+      <small>함께 일하다(Collaborate) + 실험실(Lab) · 김팀장 총괄</small>
     </div>
   </div>
   <div class="topright">
@@ -517,8 +520,8 @@
 <div class="loader" id="loader">
   <div class="box">
     <div class="spin" aria-hidden="true"></div>
-    <b>실바니안 오피스를 세우는 중…</b>
-    <span>김팀장 총괄석과 두 부서 현판을 걸고 있어요</span>
+    <b>코랩스페이스 (Co-Lab Space)를 세우는 중…</b>
+    <span>함께 일하는 실험실 — 김팀장 총괄석과 두 부서 현판을 걸고 있어요</span>
   </div>
 </div>
 
@@ -526,7 +529,7 @@
 
 <noscript>
   <div style="position:fixed;inset:0;display:grid;place-items:center;background:#e8d5ba;color:#3f3227;padding:24px;text-align:center">
-    실바니안 오피스는 자바스크립트가 필요합니다. <a href="/">회의실로 이동</a>
+    코랩스페이스 (Co-Lab Space)는 자바스크립트가 필요합니다. <a href="/">회의실로 이동</a>
   </div>
 </noscript>
 

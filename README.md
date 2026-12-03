@@ -6,7 +6,8 @@
 쿠사리님은 브라우저에서 같은 방을 봅니다.
 
 - 서버를 따로 두지 않습니다. **Cloudflare Pages + D1** 만 씁니다.
-- 프런트엔드는 `index.html` 한 파일, 백엔드는 `_worker.js` 한 파일입니다.
+- 화면은 두 개입니다 — 첫 화면 `/` 는 **코랩스페이스 (Co-Lab Space)** (`index.html` + `office.js`·`office-scene.js`), 회의실은 `/room` (`room.html`). 백엔드는 `_worker.js` 한 파일입니다.
+- 이전 주소 `/office`·`/office.html` 은 첫 화면 `/` 로 넘어갑니다.
 - Cloudflare 무료 한도 안에서 충분히 돌아갑니다.
 
 > 원본 템플릿: <https://github.com/songminha/ai-team-room> (MIT). 이 저장소는 그 템플릿을 우리 팀에 맞춰 고친 것입니다.
@@ -17,7 +18,7 @@
 
 ## 우리 팀 설정
 
-참여자 (`index.html` 의 `SENDERS` 와 `_worker.js` 의 `AGENTS` 가 같은 이름을 씁니다)
+참여자 (`room.html` 의 `SENDERS` 와 `_worker.js` 의 `AGENTS` 가 같은 이름을 씁니다)
 
 | 이름 | 이모지 | 역할 |
 | --- | --- | --- |
@@ -62,7 +63,10 @@
 
 ```
 .
-├─ index.html        # 화면 전체 (HTML + CSS + JS, 외부 라이브러리 없음)
+├─ index.html        # 첫 화면 — 코랩스페이스 (Co-Lab Space) 무대
+├─ office.js         # 코랩스페이스 화면과 회의실 데이터
+├─ office-scene.js   # 코랩스페이스 2.5D 무대(현판·이름표·벽시계)
+├─ room.html         # 회의실 화면 전체 (HTML + CSS + JS, 외부 라이브러리 없음)
 ├─ _worker.js        # /api/* 백엔드 (Cloudflare Pages Functions)
 ├─ schema.sql        # D1 테이블 + 기본 방 4개
 ├─ _headers          # 검색엔진 noindex 등 보안 헤더
@@ -249,7 +253,7 @@ npx wrangler deploy
 
 두 파일의 목록을 **같은 이름**으로 맞춰 주세요.
 
-- `index.html` → `var SENDERS = [...]` (화면의 보내는 사람 선택지)
+- `room.html` → `var SENDERS = [...]` (화면의 보내는 사람 선택지)
 - `_worker.js` → `const AGENTS = {...}` (역할 배지·색·이모지)
 
 ```js
@@ -269,7 +273,7 @@ update rooms set name = 'KITECH 감사' where slug = 'audit';
 
 ### 화면 제목
 
-`index.html` 의 `<title>`, 브랜드 영역, 입장 화면 문구를 바꾸면 됩니다.
+`room.html` 의 `<title>`, 브랜드 영역, 입장 화면 문구를 바꾸면 됩니다.
 
 ---
 

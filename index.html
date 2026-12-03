@@ -257,6 +257,7 @@
   .chip.live .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(74,222,128,.18)}
   .chip.offline .dot{background:var(--warn);box-shadow:0 0 0 3px rgba(251,191,36,.16)}
   .chip button{font-size:11.5px;color:#ffd7e5;text-decoration:underline;text-underline-offset:3px;min-height:26px;padding:0 2px}
+  .chip button[hidden]{display:none}
   .hud-link{
     display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;text-decoration:none;
     min-height:40px;padding:8px 13px;border-radius:20px;background:var(--glass);border:1px solid var(--line);
@@ -265,6 +266,10 @@
   }
   .hud-link:hover{background:rgba(58,31,42,.86);border-color:var(--accent)}
   .hud-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* 쿠사리 빌리지 — 회의실 화면(room.html)의 🏡 쿠사리 빌리지 버튼과 같은 톤 */
+  .hud-link.village-link{color:#ffd7e5;background:rgba(58,31,42,.84);border-color:rgba(91,44,62,.9)}
+  .hud-link.village-link:hover{background:rgba(74,38,52,.92);border-color:var(--accent)}
+  .hud-link .short{display:none}
 
   /* ---------- 시점 프리셋 ---------- */
   .presets{
@@ -422,6 +427,9 @@
     .chip span.lbl{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .chip button{min-height:44px;min-width:44px;justify-content:center;margin:-12px 0;padding:12px 4px;display:inline-flex;align-items:center}
     .hud-link{min-height:44px;padding:7px 10px;font-size:11.5px}
+    .topright{gap:6px;min-width:0;flex-wrap:nowrap}
+    .hud-link .full{display:none}
+    .hud-link .short{display:inline}
     .row .go{min-height:36px;display:inline-flex;align-items:center;padding:3px 10px;font-size:11.5px}
     .presets{
       left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom, 0px));transform:none;max-width:none;
@@ -450,13 +458,22 @@
   @media (max-width:560px){
     /* 좌측 상단 이름이 한 줄로는 좁아 두 줄로 — 전체 명칭은 그대로 보입니다 */
     .brand b .en{display:block;font-size:.86em;color:#c9d2df;letter-spacing:0}
-    .chip span.lbl{max-width:64px}
+    .chip span.lbl{max-width:56px}
+    .chip{padding:7px 9px;gap:6px}
+    .hud-link{padding:7px 8px;gap:4px}
+    .topbar{gap:6px}
+    /* 연결이 끊겨 '연결' 버튼까지 보이는 좁은 화면에서만 회의실 글자를 접어 HUD 한 줄 유지 */
+    .topright:has(.chip button:not([hidden])) .hud-link .label{display:none}
   }
   @media (max-width:480px){
     .sy-label{font-size:10.5px;min-height:28px;padding:3px 8px 3px 7px;gap:.34em}
     .sy-label .sy-dot{width:8px;height:8px}
     .sy-label:before{inset:-8px -6px}
     .presets button{padding:8px 8px;font-size:11.5px}
+  }
+  @media (max-width:380px){
+    /* 아주 좁은 화면에서는 🏡 아이콘만 — 이름은 aria-label·title 로 남습니다 */
+    .village-link .short{display:none}
   }
   @media (prefers-reduced-motion:reduce){
     .inspector{transition:none}
@@ -484,7 +501,8 @@
       <span class="lbl" id="connText">연결 확인 중…</span>
       <button type="button" id="connBtn" hidden>연결</button>
     </div>
-    <a class="hud-link" href="/room" title="코랩스페이스 회의실로 이동">💬 회의실</a>
+    <a class="hud-link" href="/room" title="코랩스페이스 회의실로 이동">💬 <span class="label">회의실</span></a>
+    <a class="hud-link village-link" href="https://kusari-village.vercel.app/" target="_self" title="쿠사리 빌리지로 이동" aria-label="🏡 쿠사리 빌리지로 이동">🏡 <span class="full">쿠사리 빌리지</span><span class="short">빌리지</span></a>
   </div>
 </header>
 

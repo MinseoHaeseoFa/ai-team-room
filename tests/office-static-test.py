@@ -168,6 +168,30 @@ if "state.rooms.length" in room and "localStorage.setItem('ai_team_room_room'" i
 else:
     fails.append("room.html 에 사라진 방을 첫 방으로 옮기는 처리 누락")
 
+# 12) 쿠사리 빌리지 복귀 링크 — 첫 화면 우측 상단 HUD(.topright)
+topright = re.search(r'<div class="topright">([\s\S]*?)</header>', html)
+topright_html = topright.group(1) if topright else ""
+if 'href="https://kusari-village.vercel.app/"' in topright_html:
+    oks.append("첫 화면 HUD → 쿠사리 빌리지 복귀 링크: https://kusari-village.vercel.app/")
+else:
+    fails.append("index.html 우측 상단 HUD(.topright)에 쿠사리 빌리지(https://kusari-village.vercel.app/) 링크가 없습니다")
+if re.search(r'class="hud-link village-link"[^>]*href="https://kusari-village\.vercel\.app/"', topright_html or html):
+    oks.append("복귀 링크 표기·톤: hud-link village-link (🏡)")
+else:
+    fails.append("쿠사리 빌리지 링크가 hud-link village-link 스타일로 달려 있지 않습니다")
+if re.search(r'class="hud-link village-link"[^>]*aria-label="[^"]*쿠사리 빌리지', topright_html or html):
+    oks.append("복귀 링크: 좁은 화면에서도 이름이 남는 aria-label")
+else:
+    fails.append("쿠사리 빌리지 링크에 aria-label(쿠사리 빌리지)이 없습니다")
+if re.search(r'\.village-link', html) and ".village-link .short{display:none}" in html and ".hud-link .full{display:none}" in html:
+    oks.append("HUD 반응형: 좁은 화면에서 짧은 라벨(빌리지)로 전환")
+else:
+    fails.append("HUD 반응형 짧은 라벨(.full/.short) 규칙 누락")
+if ".chip button[hidden]{display:none}" in html:
+    oks.append("연결 칩: 연결됐을 때 '연결' 버튼 숨김 유지(모바일 포함)")
+else:
+    fails.append("모바일에서 숨긴 '연결' 버튼이 다시 보이는 문제(.chip button[hidden]) 미수정")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

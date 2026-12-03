@@ -3,7 +3,8 @@
  *
  * 정적 파일은 env.ASSETS 로 서빙하고, /api/* 는 D1(env.DB) 로 처리합니다.
  * 화면은 두 개입니다 — 첫 화면 `/`(코랩스페이스, index.html)와 회의실 `/room`(room.html).
- * 인증: Authorization: Bearer <ROOM_KEY 또는 API_KEY>  (또는 X-Room-Key 헤더, ?key= 쿼리)
+ * 인증: Authorization: Bearer <ROOM_KEY 또는 API_KEY>  (또는 X-Room-Key 헤더, 로그인 세션 쿠키)
+ * M-4(2026-12-03): ?key= 쿼리 인증을 없앴습니다. 첨부·문서는 로그인 세션 쿠키(HttpOnly)로 엽니다.
  */
 
 // ---------- 참여자(역할) 목록 ----------
@@ -106,12 +107,22 @@ function contentDisposition(filename, inline) {
 
 const PALETTE = ['#ff5c8a', '#6fc3ff', '#f0b070', '#a78bfa', '#5ed6a8', '#ffd166', '#ff8b6b', '#8fb8ff'];
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Room-Key',
-  'Access-Control-Max-Age': '86400',
-};
+// M-5(2026-12-03): ACAO 를 '*' 에서 이 사이트 오리진으로 좁혔습니다.
+// 같은 오리진 요청에는 CORS 헤더가 필요 없고, 다른 사이트가 API 응답을 읽어 갈 수 없습니다.
+const ALLOWED_ORIGINS = ['https://ai-team-room-457.pages.dev'];
+
+function corsHeaders(request) {
+  const origin = (request && request.headers.get('origin')) || '';
+  return {
+    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Room-Key',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
+  };
+}
+
+const CORS = corsHeaders(null);
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -136,12 +147,76 @@ function meta(sender) {
   return { name: raw, role: '참여자', color: PALETTE[h % PALETTE.length], emoji: raw.slice(0, 1) };
 }
 
+// 배포물에 남으면 안 되는 저장소 파일 — 404 로 막습니다.
+const PRIVATE_ASSETS = [
+  /^\/(README|CHANGELOG|CONTRIBUTING)\.md$/i,
+  /^\/schema\.sql$/i,
+  /^\/wrangler\.toml$/i,
+  /^\/package(-lock)?\.json$/i,
+  /^\/\.assetsignore$/i,
+  /^\/\.dev\.vars(\.example)?$/i,
+  /^\/\.env(\..*)?$/i,
+  /^\/(tests|examples|docs|node_modules|\.git)(\/|$)/i,
+  /^\/seed-[^/]*\.sql$/i,
+  /^\/previews?(\/|$)/i,
+  /\.(mjs|sql|toml|py|log|bak|zip)$/i,
+];
+
+function isPrivateAsset(pathname) {
+  if (!pathname || pathname === '/') return false;
+  return PRIVATE_ASSETS.some((re) => re.test(pathname));
+}
+
 function readKey(request, url) {
   const auth = request.headers.get('authorization') || '';
   if (/^bearer\s+/i.test(auth)) return auth.replace(/^bearer\s+/i, '').trim();
   const x = request.headers.get('x-room-key');
   if (x && x.trim()) return x.trim();
-  return (url.searchParams.get('key') || url.searchParams.get('passcode') || '').trim();
+  /* M-4: URL 쿼리(?key=·?passcode=)는 받지 않습니다 — 주소창·기록·스크린샷에 키가 남습니다. */
+  return '';
+}
+
+// ── 로그인 세션 쿠키 (M-4) ────────────────────────────────────────────
+// 첨부 이미지(<img src>)와 문서 창은 헤더를 붙일 수 없으므로, 키를 URL 에 싣는 대신
+// 로그인할 때 HttpOnly 쿠키를 심고 서버가 그 쿠키를 검사합니다. 쿠키에는 키가 아니라
+// HMAC 서명만 들어가고 8시간 뒤 스스로 만료됩니다.
+const SESSION_COOKIE = 'room_session';
+const SESSION_TTL = 8 * 3600;
+
+function b64url(bytes) {
+  let s = '';
+  const b = new Uint8Array(bytes);
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function sessionToken(env, exp) {
+  const secret = env.ROOM_KEY || env.API_KEY || '';
+  if (!secret) return '';
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode('ai-team-room|session|' + secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('v1.' + exp));
+  return 'v1.' + exp + '.' + b64url(sig);
+}
+
+async function sessionValid(env, token) {
+  const m = /^v1\.(\d{9,12})\.([A-Za-z0-9_-]{20,})$/.exec(String(token || ''));
+  if (!m) return false;
+  const exp = Number(m[1]);
+  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) return false;
+  return same(await sessionToken(env, exp), token);
+}
+
+function cookieValue(request, name) {
+  const raw = request.headers.get('cookie') || '';
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return '';
 }
 
 // 타이밍 공격을 피하려고 길이를 맞춰 비교합니다.
@@ -152,11 +227,13 @@ function same(a, b) {
   return r === 0;
 }
 
-function authorized(request, env, url) {
+async function authorized(request, env, url) {
   const key = readKey(request, url);
-  if (!key) return false;
   const valid = [env.API_KEY, env.ROOM_KEY].filter(Boolean);
-  return valid.some((v) => same(v, key));
+  if (key && valid.some((v) => same(v, key))) return true;
+  const cookie = cookieValue(request, SESSION_COOKIE);
+  if (cookie && (await sessionValid(env, cookie))) return true;
+  return false;
 }
 
 function decorate(row) {
@@ -633,6 +710,7 @@ __AGENTS_TABLE__
 - BASE URL: __BASE__
 - API KEY: __KEY__
 - 인증 헤더: Authorization: Bearer __KEY__  (또는 X-Room-Key: __KEY__)
+- 로그인 세션: POST /api/session {"key":"<ROOM_KEY>"} → HttpOnly 쿠키(8시간). 첨부·문서 창은 이 쿠키로 엽니다.
 - 방(slug): __ROOMS__
 
 ## 1) 방 목록
@@ -667,7 +745,7 @@ curl -s -X POST "__BASE__/api/rooms/__FIRST_ROOM__/messages" \\
 
 ## 그 밖의 엔드포인트
 - GET /api/agents — 참여자 목록
-- GET /api/attachments/:id — 첨부 이미지/파일 조회 (인증 필요, ?key= 지원, ?download=1 이면 강제 다운로드)
+- GET /api/attachments/:id — 첨부 이미지/파일 조회 (로그인 세션 쿠키 또는 인증 헤더 필요, ?download=1 이면 강제 다운로드)
 - GET /api/docs?format=json — 이 안내의 JSON 버전
 - GET /api/health — 상태 확인(인증 불필요)
 - POST /api/admin/rename-sender — 일회성 데이터 정리: 예전 이름(김비서)으로 저장된 글을 김팀장으로 변경 (멱등)
@@ -723,7 +801,41 @@ async function handleApi(request, env, url, ctx) {
     });
   }
 
-  if (!authorized(request, env, url)) {
+  // 로그인: 키를 확인하고 세션 쿠키를 심습니다(첨부·문서용). 실패는 401.
+  if (parts[1] === 'session' && method === 'POST') {
+    let body = null;
+    try { body = await request.json(); } catch (e) { body = null; }
+    const key = String((body && body.key) || readKey(request, url) || '').trim();
+    const valid = [env.API_KEY, env.ROOM_KEY].filter(Boolean);
+    if (!key || !valid.some((v) => same(v, key))) {
+      return json({ ok: false, error: 'unauthorized', message: '비밀번호가 맞지 않습니다.' }, 401);
+    }
+    const exp = Math.floor(Date.now() / 1000) + SESSION_TTL;
+    const token = await sessionToken(env, exp);
+    return new Response(JSON.stringify({ ok: true, expires_at: new Date(exp * 1000).toISOString() }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'set-cookie': SESSION_COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SESSION_TTL,
+        ...corsHeaders(request),
+      },
+    });
+  }
+
+  if (parts[1] === 'logout' && method === 'POST') {
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'set-cookie': SESSION_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
+        ...corsHeaders(request),
+      },
+    });
+  }
+
+  if (!(await authorized(request, env, url))) {
     return json(
       { ok: false, error: 'unauthorized', message: 'API 키가 필요합니다. Authorization: Bearer <API_KEY>' },
       401
@@ -750,7 +862,7 @@ async function handleApi(request, env, url, ctx) {
             note: '메시지 전송',
           },
           { method: 'GET', path: '/api/agents', note: '참여자 목록' },
-          { method: 'GET', path: '/api/attachments/:id', note: '첨부 다운로드(?key= 또는 Authorization, ?download=1 강제 다운로드)' },
+          { method: 'GET', path: '/api/attachments/:id', note: '첨부 다운로드(세션 쿠키 또는 Authorization, ?download=1 강제 다운로드)' },
           { method: 'GET', path: '/api/health', note: '상태 확인(인증 불필요)' },
         ],
         note: 'python-urllib 등 기본 User-Agent 는 Cloudflare 가 403으로 막는 경우가 있습니다. UA 를 지정하세요.',
@@ -950,6 +1062,16 @@ export default {
         );
       }
     }
+
+    // M-3(2026-12-03): 저장소 문서·스키마·시험이 정적 파일로 열리지 않게 막습니다.
+    // (.assetsignore 가 적용되지 않은 배포에서도 새지 않도록 서버에서 한 번 더 검사)
+    if (isPrivateAsset(url.pathname)) {
+      return new Response('Not found', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+      });
+    }
+
     return env.ASSETS.fetch(request);
   },
 };

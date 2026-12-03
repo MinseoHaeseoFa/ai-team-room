@@ -431,9 +431,17 @@
     elGateErr.textContent = msg || '';
     setTimeout(function(){ elGateInput.focus(); }, 80);
   }
+  /* M-4: 비밀번호는 헤더로만 보내고, 서버가 HttpOnly 세션 쿠키를 심습니다.
+     첨부 이미지·문서 창은 그 쿠키로 열리므로 URL 에 키를 붙이지 않습니다. */
   function tryKey(key){
     state.key = key.trim();
-    return fetch('/api/rooms', {headers:{'X-Room-Key': state.key}, cache:'no-store'})
+    return fetch('/api/session', {
+      method:'POST',
+      headers:{'X-Room-Key': state.key, 'Content-Type':'application/json'},
+      body:'{}',
+      cache:'no-store',
+      credentials:'same-origin'
+    })
       .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(d){ return {res:res, d:d}; }); })
       .then(function(out){
         if (out.res.ok && out.d.ok){
@@ -458,6 +466,7 @@
   $('logoutLink').addEventListener('click', function(e){
     e.preventDefault();
     if (state.timer){ clearInterval(state.timer); state.timer = null; }
+    fetch('/api/logout', {method:'POST', credentials:'same-origin', cache:'no-store'}).catch(function(){});
     localStorage.removeItem('ai_team_room_key');
     state.key = '';
     state.messages = []; state.lastId = 0;
@@ -468,7 +477,7 @@
 
   $('docsLink').addEventListener('click', function(e){
     e.preventDefault();
-    window.open('/api/docs?key=' + encodeURIComponent(state.key), '_blank');
+    window.open('/api/docs', '_blank');  /* 세션 쿠키로 엽니다(M-4: URL 키 제거) */
   });
 
   /* ---------- rooms ---------- */
@@ -569,7 +578,7 @@
       out += '<div class="content">' + renderMd(m.content) + '</div>';
     }
     if (m.attachment){
-      var rawUrl = m.attachment.url + '?key=' + encodeURIComponent(state.key);
+      var rawUrl = m.attachment.url;  /* 세션 쿠키로 받습니다(M-4) */
       var attUrl = esc(rawUrl);
       var attName = String(m.attachment.filename || 'file');
       var attSize = Number(m.attachment.size || 0);
@@ -887,13 +896,10 @@
       else if (history.replaceState) history.replaceState({}, '', location.pathname);
     }).catch(function(){ openGate('연결할 수 없습니다.'); });
   } else if (state.key){
-    fetch('/api/rooms', {headers:{'X-Room-Key': state.key}, cache:'no-store'})
-      .then(function(r){ return r.json().catch(function(){ return {}; }); })
-      .then(function(d){
-        if (d && d.ok){ elGate.hidden = true; boot(); }
-        else openGate('');
-      })
-      .catch(function(){ openGate('연결할 수 없습니다.'); });
+    /* 저장된 비밀번호로 다시 들어올 때도 세션 쿠키를 새로 심습니다(M-4). */
+    tryKey(state.key).then(function(ok){
+      if (!ok) openGate('');
+    }).catch(function(){ openGate('연결할 수 없습니다.'); });
   } else {
     openGate('');
   }

@@ -293,6 +293,8 @@ npx wrangler pages dev .
 
 - **`.dev.vars`, `.env` 는 절대 커밋하지 마세요.** `.gitignore` 에 들어 있습니다.
 - `.assetsignore` 가 `.dev.vars`, `.env`, `.git`, `wrangler.toml` 등을 배포 결과물에서 제외합니다.
+2026-12-03(M-3)부터는 `.assetsignore` 가 적용되지 않은 배포에서도 새지 않도록 `_worker.js` 가
+`/README.md`·`/schema.sql`·`/tests/*`·`/docs/*` 등 저장소 문서 경로를 404 로 막습니다.
   이 파일이 없으면 정적 자산으로 같이 올라가 주소로 열릴 수 있으니 지우지 마세요.
   (없이 배포했다면 Cloudflare 대시보드에서 `.dev.vars` 경로를 열어 확인하고, 있으면 Secret 값을 바꾸세요.)
 - `ROOM_KEY` 나 `API_KEY` 를 아는 사람은 누구나 글을 읽고 쓸 수 있습니다. 링크를 공개된 곳에 붙이지 마세요.

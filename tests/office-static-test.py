@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-코랩스페이스 (Co-Lab Space) 정적 검사 (office.html / office.js / office-scene.js)
+코랩스페이스 (Co-Lab Space) 정적 검사 (index.html / office.js / office-scene.js / room.html / _worker.js)
 
     python3 tests/office-static-test.py
 
@@ -13,6 +13,8 @@
   · 무대 그림(webp) 존재
   · 오피스 명칭 '코랩스페이스 (Co-Lab Space)' 통일, '실바니안 오피스' 표기 0건
   · 선택 표시에 점선(dashed) 0건
+  · 화면 경로 — 첫 화면 '/' = 코랩스페이스(index.html), 회의실 '/room'(room.html),
+    /office·/office.html → / 리다이렉트
   · JS 문법(esprima 가 있으면)
 """
 import os
@@ -30,12 +32,14 @@ def read(name):
         return f.read()
 
 
-html = read("office.html")
+html = read("index.html")      # 첫 화면 = 코랩스페이스
 js = read("office.js")
 scene = read("office-scene.js")
+room = read("room.html")       # 회의실
+worker = read("_worker.js")
 
 # 1) 금지어
-for name, src in (("office.html", html), ("office.js", js), ("office-scene.js", scene)):
+for name, src in (("index.html", html), ("office.js", js), ("office-scene.js", scene)):
     n = src.count("존")
     (oks if n == 0 else fails).append(f"금지어 '존' {name}: {n}건")
     # '존'이 든 단어도 없어야 합니다(예: 존재, 존중).
@@ -97,8 +101,8 @@ except ImportError:
 if "코랩스페이스 (Co-Lab Space)" in html and "<b>코랩스페이스 <span class=\"en\">(Co-Lab Space)</span></b>" in html:
     oks.append("명칭: 제목·HUD 타이틀 = 코랩스페이스 (Co-Lab Space)")
 else:
-    fails.append("코랩스페이스 (Co-Lab Space) 명칭이 office.html 제목/HUD에 없습니다")
-for name, src in (("office.html", html), ("office.js", js), ("office-scene.js", scene)):
+    fails.append("코랩스페이스 (Co-Lab Space) 명칭이 index.html 제목/HUD에 없습니다")
+for name, src in (("index.html", html), ("office.js", js), ("office-scene.js", scene)):
     left = src.count("실바니안")
     (oks if left == 0 else fails).append(f"'실바니안' 잔여 표기 {name}: {left}건")
 if "dashed" in html:
@@ -109,6 +113,20 @@ if "signFont" in scene:
     oks.append("현판 글자 크기: 화면 기준 보정(signFont)")
 else:
     fails.append("현판 글자 크기 보정(signFont) 누락")
+
+# 9) 화면 경로 — 첫 화면 '/' = 코랩스페이스, 회의실 '/room'
+if 'href="/room"' in html and "href=\"/room?room=general\"" in js:
+    oks.append("코랩스페이스 → 회의실 링크: /room")
+else:
+    fails.append("코랩스페이스의 회의실 링크가 /room 이 아닙니다")
+if re.search(r'class="home-link office-link" href="/"', room):
+    oks.append("회의실 → 코랩스페이스 링크: /")
+else:
+    fails.append("회의실(room.html)의 코랩스페이스 링크가 / 가 아닙니다")
+if "url.pathname === '/office'" in worker and "url.pathname === '/room/'" in worker:
+    oks.append("_worker.js: /office·/office.html → / 리다이렉트")
+else:
+    fails.append("_worker.js 의 /office 리다이렉트 누락")
 
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:

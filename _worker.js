@@ -1,12 +1,13 @@
 /**
  * 폴리코드팀 (PolyCode Team) AI 팀 회의실 — Cloudflare Pages Functions (advanced mode, _worker.js)
  *
- * 정적 파일(index.html)은 env.ASSETS 로 서빙하고, /api/* 는 D1(env.DB) 로 처리합니다.
+ * 정적 파일은 env.ASSETS 로 서빙하고, /api/* 는 D1(env.DB) 로 처리합니다.
+ * 화면은 두 개입니다 — 첫 화면 `/`(코랩스페이스, index.html)와 회의실 `/room`(room.html).
  * 인증: Authorization: Bearer <ROOM_KEY 또는 API_KEY>  (또는 X-Room-Key 헤더, ?key= 쿼리)
  */
 
 // ---------- 참여자(역할) 목록 ----------
-// 이름을 바꾸려면 여기와 index.html 의 SENDERS 배열을 함께 바꾸세요.
+// 이름을 바꾸려면 여기와 room.html 의 SENDERS 배열을 함께 바꾸세요.
 const AGENTS = {
   '쿠사리':   { role: '대표 · 총괄 의사결정',        color: '#ffd166', emoji: '👑' },
   '김팀장':   { role: '폴리코드팀 팀장 · 실행·배포', color: '#ff9ec4', emoji: '🌸' },
@@ -929,6 +930,15 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+
+    // 이전 주소로 들어와도 깨지지 않게 — /office, /office.html → 첫 화면(/), /room/ → /room
+    if (url.pathname === '/office' || url.pathname === '/office/' || url.pathname === '/office.html') {
+      return Response.redirect(url.origin + '/' + url.search, 308);
+    }
+    if (url.pathname === '/room/') {
+      return Response.redirect(url.origin + '/room' + url.search, 308);
+    }
+
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       try {
         return await handleApi(request, env, url, ctx);

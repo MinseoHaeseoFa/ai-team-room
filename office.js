@@ -376,7 +376,7 @@ function roomRows() {
       '<span class="hash">#</span>' +
       '<span class="nm">' + esc(r.name) + '</span>' +
       '<span class="cnt">' + r.count + '건</span>' +
-      '<a class="go" href="/?room=' + encodeURIComponent(r.slug) + '" target="_blank" rel="noopener">열기</a>' +
+      '<a class="go" href="/room?room=' + encodeURIComponent(r.slug) + '" target="_blank" rel="noopener">열기</a>' +
       '</div>';
   }).join('') + '</div>';
 }
@@ -434,7 +434,7 @@ function renderInspector(sel) {
     } else if (!state.connected) {
       html += connectBlock();
     }
-    html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 회의실에서 대화하기</a></div>';
+    html += '<div class="ins-sec"><a class="btn" href="/room?room=general" target="_blank" rel="noopener">💬 회의실에서 대화하기</a></div>';
   } else if (sel.kind === 'board' && sel.key === 'secretariat') {
     var sec = state.secBoard || { connected: false };
     html += '<div class="ins-head">' +
@@ -457,9 +457,9 @@ function renderInspector(sel) {
           '<span class="who">' + esc(sec.report.who) + ' · ' + esc(sec.report.time) + '</span>' +
           esc(sec.report.text) + '</blockquote></div>';
       }
-      html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 회의실 열기</a></div>';
+      html += '<div class="ins-sec"><a class="btn" href="/room?room=general" target="_blank" rel="noopener">💬 회의실 열기</a></div>';
     } else {
-      html += connectBlock() + '<div class="ins-sec"><a class="btn ghost" href="/" target="_blank" rel="noopener">💬 회의실로 이동</a></div>';
+      html += connectBlock() + '<div class="ins-sec"><a class="btn ghost" href="/room" target="_blank" rel="noopener">💬 회의실로 이동</a></div>';
     }
   } else if (sel.kind === 'board' && sel.key === 'poly') {
     html += '<div class="ins-head">' +
@@ -481,9 +481,9 @@ function renderInspector(sel) {
           '<span class="who">' + esc(state.board.notice.who) + ' · ' + esc(state.board.notice.time) + '</span>' +
           esc(state.board.notice.text) + '</blockquote></div>';
       }
-      html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 회의실 열기</a></div>';
+      html += '<div class="ins-sec"><a class="btn" href="/room?room=general" target="_blank" rel="noopener">💬 회의실 열기</a></div>';
     } else {
-      html += connectBlock() + '<div class="ins-sec"><a class="btn ghost" href="/" target="_blank" rel="noopener">💬 회의실로 이동</a></div>';
+      html += connectBlock() + '<div class="ins-sec"><a class="btn ghost" href="/room" target="_blank" rel="noopener">💬 회의실로 이동</a></div>';
     }
   } else if (sel.kind === 'lounge') {
     html += '<div class="ins-head">' +
@@ -494,7 +494,7 @@ function renderInspector(sel) {
     if (state.connected) {
       html += '<div class="ins-sec"><h3>회의실 방</h3>' + roomRows() + '</div>';
     }
-    html += '<div class="ins-sec"><a class="btn" href="/?room=general" target="_blank" rel="noopener">💬 #general 회의 열기</a></div>';
+    html += '<div class="ins-sec"><a class="btn" href="/room?room=general" target="_blank" rel="noopener">💬 #general 회의 열기</a></div>';
   }
   ins.innerHTML = html;
 }
@@ -578,7 +578,7 @@ function boot() {
   } catch (err) {
     $('loader').innerHTML = '<div class="box"><b>무대를 열 수 없습니다</b>' +
       '<span>이 브라우저에서 장면을 그리지 못했어요. 회의실은 그대로 쓸 수 있습니다.</span><br><br>' +
-      '<a href="/" style="color:#a34d2a;font-weight:700">💬 회의실로 이동</a></div>';
+      '<a href="/room" style="color:#a34d2a;font-weight:700">💬 회의실로 이동</a></div>';
     return;
   }
 

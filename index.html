@@ -269,6 +269,9 @@
   /* 쿠사리 빌리지 — 회의실 화면(room.html)의 🏡 쿠사리 빌리지 버튼과 같은 톤 */
   .hud-link.village-link{color:#ffd7e5;background:rgba(58,31,42,.84);border-color:rgba(91,44,62,.9)}
   .hud-link.village-link:hover{background:rgba(74,38,52,.92);border-color:var(--accent)}
+  /* 쿠사리님 비서실 — 비서실 대시보드의 붉은 브랜드 톤과 이어지는 색 */
+  .hud-link.office-link{color:#ffd9d4;background:rgba(66,28,24,.84);border-color:rgba(116,46,40,.9)}
+  .hud-link.office-link:hover{background:rgba(86,34,28,.92);border-color:#e8695c}
   .hud-link .short{display:none}
 
   /* ---------- 시점 프리셋 ---------- */
@@ -471,6 +474,17 @@
     .sy-label:before{inset:-8px -6px}
     .presets button{padding:8px 8px;font-size:11.5px}
   }
+  @media (max-width:430px){
+    /* 모바일 390px — 바로가기는 아이콘만(이름은 title·aria-label 로 남김), HUD 한 줄 유지 */
+    .hud-link .label{display:none}
+    .hud-link .short{display:none}
+    .topright{gap:5px}
+  }
+  @media (max-width:400px){
+    /* 아주 좁은 화면: 연결 상태는 점 색으로 보이고 '연결' 버튼은 그대로 */
+    .chip span.lbl{display:none}
+    .chip{gap:5px;padding:7px 8px}
+  }
   @media (max-width:380px){
     /* 아주 좁은 화면에서는 🏡 아이콘만 — 이름은 aria-label·title 로 남습니다 */
     .village-link .short{display:none}
@@ -502,6 +516,7 @@
       <button type="button" id="connBtn" hidden>연결</button>
     </div>
     <a class="hud-link" href="/room" title="코랩스페이스 회의실로 이동">💬 <span class="label">회의실</span></a>
+    <a class="hud-link office-link" href="https://kusari-secretary-office.pages.dev/" target="_blank" rel="noopener noreferrer" title="쿠사리님 비서실 열기" aria-label="🏢 쿠사리님 비서실 열기">🏢 <span class="full">비서실</span><span class="short">비서실</span></a>
     <a class="hud-link village-link" href="https://kusari-village.vercel.app/" target="_self" title="쿠사리 빌리지로 이동" aria-label="🏡 쿠사리 빌리지로 이동">🏡 <span class="full">쿠사리 빌리지</span><span class="short">빌리지</span></a>
   </div>
 </header>

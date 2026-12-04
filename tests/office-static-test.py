@@ -192,6 +192,29 @@ if ".chip button[hidden]{display:none}" in html:
 else:
     fails.append("모바일에서 숨긴 '연결' 버튼이 다시 보이는 문제(.chip button[hidden]) 미수정")
 
+# 13) 쿠사리님 비서실 상호 연결 링크 — 첫 화면 HUD + 회의실 상단
+OFFICE = "https://kusari-secretary-office.pages.dev/"
+if re.search(r'class="hud-link office-link" href="' + re.escape(OFFICE) + r'"[^>]*target="_blank"[^>]*rel="noopener noreferrer"', topright_html):
+    oks.append("첫 화면 HUD → 쿠사리님 비서실 링크(새 탭 · noopener noreferrer)")
+else:
+    fails.append("index.html 우측 상단 HUD 에 쿠사리님 비서실 링크가 없습니다")
+if re.search(r'class="hud-link office-link"[^>]*aria-label="[^"]*비서실', topright_html):
+    oks.append("비서실 링크: 좁은 화면에서도 이름이 남는 aria-label")
+else:
+    fails.append("비서실 링크에 aria-label(비서실)이 없습니다")
+if re.search(r'class="home-link secretary-link" href="' + re.escape(OFFICE) + r'"[^>]*target="_blank"[^>]*rel="noopener noreferrer"', room):
+    oks.append("회의실 상단 → 쿠사리님 비서실 링크(새 탭 · noopener noreferrer)")
+else:
+    fails.append("room.html 상단에 쿠사리님 비서실 링크가 없습니다")
+if ".hud-link .office-link" in html or ".hud-link.office-link{" in html:
+    oks.append("비서실 링크 톤: hud-link office-link")
+else:
+    fails.append("비서실 링크 스타일(.hud-link.office-link) 누락")
+if "max-width:430px" in html and ".hud-link .label{display:none}" in html:
+    oks.append("HUD 반응형: 390px 에서 바로가기 아이콘만으로 한 줄 유지")
+else:
+    fails.append("HUD 390px 아이콘 전용 규칙(max-width:430px) 누락")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

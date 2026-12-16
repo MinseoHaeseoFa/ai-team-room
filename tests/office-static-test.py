@@ -226,6 +226,7 @@ for nm, em in (("김실장", "🌸"), ("꼬붕이", "🐣"), ("똑순이", "🐱
     (oks if ok_room else fails).append(f"room.html SENDERS '{nm}' ({em}): {'있음' if ok_room else '없음'}")
     (oks if ok_js else fails).append(f"office.js PEOPLE '{nm}' ({em}): {'있음' if ok_js else '없음'}")
 for pair in (("'김비서': '김실장'", "김비서→김실장"), ("'김팀장': '김실장'", "김팀장→김실장"),
+             ("'🌸 김팀장': '김실장'", "🌸 김팀장→김실장"),
              ("'뮤즈': '껄렁이'", "뮤즈→껄렁이"), ("'제미나이': '제민이'", "제미나이→제민이")):
     (oks if pair[0] in worker else fails).append(f"_worker.js 별칭 {pair[1]}: {'있음' if pair[0] in worker else '없음'}")
 for pair in (("'김비서':'김실장'", "김비서→김실장"), ("'김팀장':'김실장'", "김팀장→김실장"),

@@ -1250,6 +1250,12 @@ export default {
     if (url.pathname === '/room/') {
       return Response.redirect(url.origin + '/room' + url.search, 308);
     }
+    // 2026-12-17: 공식 소개 페이지 — /intro → intro.html (확장자 없이도 열리게 서버에서 확정)
+    if (url.pathname === '/intro' || url.pathname === '/intro/') {
+      const target = new URL(request.url);
+      target.pathname = '/intro.html';
+      return env.ASSETS.fetch(new Request(target.toString(), request));
+    }
 
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       try {

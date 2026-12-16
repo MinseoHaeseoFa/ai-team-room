@@ -6,9 +6,9 @@
  * 그 위에 캐릭터 이름표·상태 점·두 부서 현판·실시간 벽시계·라운지 핫스팟을
  * 같은 좌표계(이미지 %)로 얹습니다. Three.js 없이 DOM/CSS 만 씁니다.
  *
- *   [비서실 현판]  ｜ 꼬붕이 · 똑순이 ｜ **김실장(중앙)** ｜ 곰곰이(팀장) · 제민이 ｜ [폴리코드팀 현판]
- *   (껄렁이 · 댕댕이 팀원은 무대 캐릭터 없이 폴리코드팀 현황판 명단·상태에 표시)
- *                                  (앞쪽 중앙)  회의·휴게공간(찻상·라운지)
+ *   [비서실 현판]  꼬붕이 · 똑순이 ｜ **김실장(중앙)** ｜ 곰곰이(팀장) · 껄렁이 · 댕댕이 · 제민이 [폴리코드팀 현판]
+ *                                         (앞쪽 중앙)  화단 곁 회의·휴게공간
+ * 2026-12-17 7인 풀배치: 폴리코드팀 4석(곰곰이 팀장·껄렁이·댕댕이·제민이)을 무대에 올렸습니다.
  *
  * 이 파일은 '그리는 일' 만 합니다. 회의실 데이터·상태 판단은 office.js 가 하고,
  * applyData() 로 상태(작업 중/대기/휴가 중)와 두 현황판 내용을 받아 화면에 반영합니다.
@@ -22,45 +22,47 @@ const IMG = {
   h: 1024,
   src: './office-sylvanian.webp',
   srcSmall: './office-sylvanian-1280.webp',
-  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김실장 비서실장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(곰곰이·제민이), 앞쪽 회의·휴게공간',
+  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김실장 비서실장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(곰곰이 팀장·껄렁이·댕댕이·제민이), 앞쪽 회의·휴게공간',
 };
 
 /** 캐릭터 — key 는 office.js 의 PEOPLE 과 맞춥니다. 좌표는 이미지 대비 비율. */
 const PEOPLE = [
-  { key: 'kkobung',  name: '꼬붕이',   box: [0.019, 0.444, 0.131, 0.334], anchor: [0.0795, 0.446] },
-  { key: 'ttoksuni', name: '똑순이',   box: [0.180, 0.386, 0.116, 0.300], anchor: [0.2365, 0.389] },
-  { key: 'kim',      name: '김실장',   box: [0.428, 0.293, 0.136, 0.352], anchor: [0.4965, 0.296] },
-  { key: 'gomgomi',  name: '곰곰이',   box: [0.673, 0.376, 0.096, 0.270], anchor: [0.7215, 0.379] },
-  { key: 'jaemin',   name: '제민이',   box: [0.824, 0.425, 0.133, 0.281], anchor: [0.8905, 0.428] },
+  { key: 'kkobung',      name: '꼬붕이',  box: [0.014, 0.448, 0.140, 0.312], anchor: [0.0800, 0.455] },
+  { key: 'ttoksuni',     name: '똑순이',  box: [0.176, 0.394, 0.106, 0.248], anchor: [0.2280, 0.398] },
+  { key: 'kim',          name: '김실장',  box: [0.430, 0.290, 0.104, 0.285], anchor: [0.4820, 0.293] },
+  { key: 'kkulreong',    name: '껄렁이',  box: [0.552, 0.350, 0.098, 0.215], anchor: [0.6000, 0.356] },
+  { key: 'gomgomi',      name: '곰곰이',  box: [0.664, 0.356, 0.104, 0.250], anchor: [0.7140, 0.362] },
+  { key: 'daengdaengi',  name: '댕댕이',  box: [0.756, 0.460, 0.094, 0.200], anchor: [0.8010, 0.466] },
+  { key: 'jaemin',       name: '제민이',  box: [0.860, 0.438, 0.138, 0.310], anchor: [0.9200, 0.442] },
 ];
 
 /** 부서 현판 — 벽면 상단, 벽시계와 같은 높이에 나란히. */
 const SIGNS = [
   {
     key: 'secretariat', name: '비서실', sub: '실시간 현황판',
-    x: 0.1400, y: 0.1930, icon: 'folder',
+    x: 0.1050, y: 0.1720, icon: 'folder',
     label: '비서실 현황판 열기',
   },
   {
     key: 'poly', name: '폴리코드팀', sub: '실시간 현황판',
-    x: 0.7920, y: 0.1930, icon: 'code',
+    x: 0.8000, y: 0.1700, icon: 'code',
     label: '폴리코드팀 현황판 열기',
   },
 ];
 
-/** 벽시계 — 사진 속 원형 시계(중심 740,194.5 / 지름 111px)에 정확히 겹칩니다. */
-const CLOCK = { x: 740 / IMG.w, y: 194.5 / IMG.h, size: 111 / IMG.w };
+/** 벽시계 — 사진 속 원형 시계(중심 739,191 / 지름 101px)에 정확히 겹칩니다. */
+const CLOCK = { x: 739 / IMG.w, y: 191 / IMG.h, size: 101 / IMG.w };
 
 /** 앞쪽 중앙 회의·휴게공간 (찻상 + 라운지) */
-const LOUNGE = { box: [0.286, 0.752, 0.330, 0.238], anchor: [0.468, 0.748] };
+const LOUNGE = { box: [0.320, 0.726, 0.350, 0.170], anchor: [0.495, 0.733] };
 
 /** 시점 프리셋 — 이미지 안에서 화면에 담고 싶은 사각형(비율). */
 const VIEWS = {
   all: null,
-  kim: { rect: [0.340, 0.195, 0.320, 0.620], min: 1.3 },
-  secretariat: { rect: [0.004, 0.308, 0.312, 0.552], min: 1.2 },
-  poly: { rect: [0.648, 0.308, 0.352, 0.552], min: 1.2 },
-  common: { rect: [0.255, 0.585, 0.500, 0.415], min: 1.2 },
+  kim: { rect: [0.375, 0.235, 0.235, 0.400], min: 1.3 },
+  secretariat: { rect: [0.004, 0.370, 0.315, 0.370], min: 1.2 },
+  poly: { rect: [0.520, 0.285, 0.480, 0.500], min: 1.2 },
+  common: { rect: [0.270, 0.650, 0.460, 0.340], min: 1.2 },
 };
 
 const MAX_TILT_Y = 9;   // 좌우 기울임 최대 ±9도
@@ -433,7 +435,12 @@ export function createOffice(mount, options) {
         signRects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
       }
     });
-    const placed = [];
+    /* 이름표 배치
+       · 머리 위(anchor) 바로 위를 기본 자리로 삼습니다.
+       · 붙어 있는 이름표(가로로 겹치는 무리)는 같은 '칸 높이'의 계단(lane)에 올려
+         서로 겹치지 않게 하고, 각자 자기 머리에서 가장 가까운 칸을 고릅니다.
+         → 390px 에서 폴리코드팀 4석처럼 좁아도 이름표가 멀리 떠오르지 않습니다. */
+    const items = [];
     labels.forEach(function (l) {
       const p = projectPoint(l.cfg.anchor[0], l.cfg.anchor[1]);
       const inside = p.x > -80 && p.x < vw + 80 && p.y > -40 && p.y < vh + 60;
@@ -441,24 +448,53 @@ export function createOffice(mount, options) {
       if (!inside) return;
       if (compact !== l.el.classList.contains('is-compact')) l.el.classList.toggle('is-compact', compact);
       const w = l.el.offsetWidth || 60;
-      const half = w / 2 + 6;
-      const lx = clamp(p.x, half, vw - half);
-      let ly = p.y - 4;
-      // 이름표끼리 겹치면 한 칸씩 위로 올립니다 (좁은 화면 대응)
-      // 좁은 화면에서는 벽 현판과 겹치지 않게 현판 위로도 비켜 줍니다.
-      for (let guard = 0; guard < 4; guard++) {
-        const underSign = signRects.filter(function (q) {
-          return lx + w / 2 > q.x - 6 && lx - w / 2 < q.x + q.w + 6 && ly > q.y - 2 && ly - 34 < q.y + q.h;
-        })[0];
-        if (underSign) { ly = underSign.y - 6; continue; }
-        const hit = placed.filter(function (q) {
-          return Math.abs(q.x - lx) < (q.w + w) / 2 + 2 && Math.abs(q.y - ly) < 34;
-        })[0];
-        if (!hit) break;
-        ly = hit.y - 34;
-      }
-      placed.push({ x: lx, y: ly, w: w });
-      l.wrap.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0)';
+      const h = l.el.offsetHeight || 30;
+      items.push({
+        l: l, w: w, h: h,
+        lx: clamp(p.x, w / 2 + 6, vw - w / 2 - 6),
+        nat: p.y - 4 - h,
+      });
+    });
+    items.sort(function (a, b) { return a.lx - b.lx; });
+
+    // 가로로 겹치는 이름표끼리 한 무리로 묶습니다.
+    const clusters = [];
+    let cur = [];
+    items.forEach(function (o) {
+      const prev = cur[cur.length - 1];
+      if (prev && o.lx - prev.lx < (o.w + prev.w) / 2 + 2) cur.push(o);
+      else { if (cur.length) clusters.push(cur); cur = [o]; }
+    });
+    if (cur.length) clusters.push(cur);
+
+    clusters.forEach(function (cl) {
+      const stepY = (cl[0].h || 30) + 2;
+      let base = -Infinity;
+      cl.forEach(function (o) { if (o.nat > base) base = o.nat; });
+      const lanes = [];
+      for (let i = 0; i < cl.length + 2; i++) lanes.push(base - i * stepY);
+      const taken = [];
+      cl.forEach(function (o) {
+        const L = o.lx - o.w / 2, R = o.lx + o.w / 2;
+        const order = lanes.slice().sort(function (a, b) { return Math.abs(a - o.nat) - Math.abs(b - o.nat); });
+        let chosen = null;
+        for (let i = 0; i < order.length; i++) {
+          const top = order[i];
+          /* 이름표는 머리 위로만 — 머리(얼굴)를 덮는 아래 칸은 쓰지 않습니다. */
+          if (top < 4 || top > o.nat + 2) continue;
+          const hitX = taken.some(function (t) { return Math.abs(t.top - top) < 1 && R > t.L - 2 && L < t.R + 2; });
+          if (hitX) continue;
+          const hitSign = !compact && signRects.some(function (q) {
+            return R > q.x - 4 && L < q.x + q.w + 4 && top + o.h > q.y - 2 && top < q.y + q.h + 2;
+          });
+          if (hitSign) continue;
+          chosen = top;
+          break;
+        }
+        if (chosen === null) chosen = o.nat;
+        taken.push({ top: chosen, L: L, R: R });
+        o.l.wrap.style.transform = 'translate3d(' + o.lx.toFixed(1) + 'px,' + (chosen + o.h).toFixed(1) + 'px,0)';
+      });
     });
     const lp = projectPoint(LOUNGE.anchor[0], LOUNGE.anchor[1]);
     const lInside = lp.x > -80 && lp.x < vw + 80 && lp.y > -40 && lp.y < vh + 60;

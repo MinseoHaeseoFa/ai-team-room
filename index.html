@@ -274,6 +274,19 @@
   .hud-link.office-link:hover{background:rgba(86,34,28,.92);border-color:#e8695c}
   .hud-link .short{display:none}
 
+  /* ---------- 소개 바로가기 (📖) — 오른쪽 아래, 시점 버튼과 겹치지 않게 ---------- */
+  .intro-link{
+    right:16px; bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+    display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:8px 13px; border-radius:20px;
+    font-size:12px; font-weight:700; text-decoration:none; color:#ffe9d2; white-space:nowrap;
+    background:var(--glass); border:1px solid var(--line);
+    backdrop-filter:blur(14px) saturate(1.1); -webkit-backdrop-filter:blur(14px) saturate(1.1);
+    box-shadow:0 10px 26px rgba(10,12,18,.26);
+    transition:background .18s, border-color .18s;
+  }
+  .intro-link:hover{background:rgba(58,44,31,.86); border-color:#e9b06a}
+  .intro-link:focus-visible{outline:2px solid var(--accent2); outline-offset:2px}
+
   /* ---------- 시점 프리셋 ---------- */
   .presets{
     left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:flex;gap:6px;padding:6px;
@@ -298,6 +311,10 @@
   }
   .hint b{color:#3a2c20}
   @media (max-width:1120px){ .hint{display:none} }
+  /* 소개 바로가기 — 좁은 화면에서는 시점 버튼 위로 올려 HUD 한 줄 유지 */
+  @media (max-width:760px){
+    .intro-link{bottom:calc(64px + env(safe-area-inset-bottom, 0px)); right:8px; min-height:36px; padding:6px 10px; font-size:11.5px}
+  }
 
   /* ---------- 정보 패널 ---------- */
   .inspector{
@@ -535,6 +552,8 @@
   <b>드래그</b> 기울여 보기 · <b>휠·두 손가락</b> 확대·이동<br>
   캐릭터 이름표·벽 현판·찻상·벽시계를 눌러 보세요.
 </div>
+
+<a class="hud intro-link" href="/intro" title="코랩스페이스 공식 소개 보기" aria-label="📖 코랩스페이스 소개 보기">📖 <span>소개</span></a>
 
 <aside class="inspector" id="inspector" aria-live="polite" aria-hidden="true"></aside>
 

@@ -3,7 +3,7 @@
  *   이름: '함께 일하다(Collaborate)' + '실험실(Lab)'
  *
  * - 무대 그림은 office-scene.js 가 그립니다.
- *   (가운데 김팀장 총괄석 · 왼쪽 비서실 · 오른쪽 폴리코드팀 · 앞쪽 회의·휴게공간)
+ *   (가운데 김실장 비서실장 총괄석 · 왼쪽 비서실 · 오른쪽 폴리코드팀 · 앞쪽 회의·휴게공간)
  * - 팀 이름 '폴리코드팀 (PolyCode Team)'과 부서명 '비서실'은 그대로 둡니다.
  * - 이 파일은 회의실 API(/api/rooms, /api/rooms/general/messages)에서 읽어
  *   캐릭터 상태(작업 중/대기/휴가 중)와 두 현황판(비서실 · 폴리코드팀) 내용을 만들고,
@@ -18,49 +18,63 @@ var POLL_MS = 20000;
 var FETCH_LIMIT = 50; // 현황판이 읽는 #general 최근 글 수
 var KEY_STORAGE = 'ai_team_room_key'; // 회의실(index.html)과 같은 저장소를 씁니다.
 var NOTICE_ROOM = 'general';
-var REPORTERS = ['김팀장', '김비서'];          // 보고 칸에 세울 사람
+var REPORTERS = ['김실장', '김팀장', '김비서'];          // 보고 칸에 세울 사람
 var WORKER_SENDERS = ['꼬붕이', '똑순이'];     // 비서실 워커
-var DIRECT_SENDERS = ['쿠사리', '김팀장', '김비서']; // 지시·공지 칸
-var POLY_MEMBERS = ['muse', 'gemini'];         // 폴리코드팀 현황판에 세울 팀원 (클로드는 표기 제외)
+var DIRECT_SENDERS = ['쿠사리', '김실장', '김팀장', '김비서', '곰곰이']; // 지시·공지 칸
+var POLY_MEMBERS = ['gomgomi', 'kkulreong', 'daengdaengi', 'jaemin']; // 폴리코드팀 현황판에 세울 팀원 (클로드는 표기 제외)
 
 /* 사람 정보 — 장면(office-scene.js)의 key 와 맞춰야 합니다. */
 var PEOPLE = {
   kim: {
-    name: '김팀장', emoji: '🌸', color: '#ff6b9d',
-    role: '비서실 총괄 (Chief of Staff)',
+    name: '김실장', emoji: '🌸', color: '#ff6b9d',
+    role: '비서실장 · 전체 총괄 (Chief of Staff)',
     seat: '중앙 총괄석 · 비서실과 폴리코드팀 사이',
-    about: '대표님 지시를 접수해 비서실과 폴리코드팀을 함께 총괄합니다. 두 팀 사이 중앙석에서 양쪽을 살피고, 회의실에서는 🌸 김팀장으로 활동합니다.',
-    sends: ['김팀장', '김비서'],
+    about: '대표님 지시를 접수해 비서실과 폴리코드팀 전체를 총괄·실행·배포·최종 검수합니다. 두 팀 사이 중앙석에서 양쪽을 살피고, 회의실에서는 🌸 김실장으로 활동합니다.',
+    sends: ['김실장', '김팀장', '김비서'],
   },
   kkobung: {
     name: '꼬붕이', emoji: '🐣', color: '#f6b45c',
-    role: '조사·실행 워커',
+    role: '비서실 · 조사·실행 워커',
     seat: '비서실 · 실행 데스크 (노란 후드)',
     handle: '@iseohaeseopa2',
-    about: '자료 조사와 실행을 도맡는 비서실 워커입니다. 김팀장의 지시를 받아 빠르게 확인하고 처리합니다.',
+    about: '자료 조사와 실행을 도맡는 비서실 워커입니다. 김실장의 지시를 받아 빠르게 확인하고 처리합니다.',
     sends: ['꼬붕이'],
   },
   ttoksuni: {
     name: '똑순이', emoji: '🐱', color: '#c3b3e8',
-    role: '비서실 워커',
+    role: '비서실 워커 (휴가 중)',
     seat: '비서실 · 연보라 가디건 자리',
     fixedStatus: { code: 'vacation', label: '휴가 중' },
     about: '비서실에서 함께 일하는 워커입니다. 지금은 휴가 중이라 회의실 활동이 잠시 멈춰 있습니다.',
     sends: ['똑순이'],
   },
-  muse: {
-    name: '뮤즈', emoji: '🎨', color: '#a78bfa',
-    role: '전략·기획',
-    seat: '폴리코드팀 · 기획 데스크 (보라 스웨터)',
-    about: '전략과 기획을 맡습니다. 신중하게 따져 보고 안을 세웁니다.',
-    sends: ['뮤즈'],
+  gomgomi: {
+    name: '곰곰이', emoji: '🐻', color: '#f472b6',
+    role: '폴리코드팀 팀장 · 기획 총괄·업무 배분·검토·단일안 상정',
+    seat: '폴리코드팀 · 팀장 데스크 (보라 스웨터)',
+    about: '폴리코드팀 팀장입니다. 기획 총괄·업무 배분·검토·단일안 상정을 맡습니다.',
+    sends: ['곰곰이'],
   },
-  gemini: {
-    name: '제미나이', emoji: '💎', color: '#6fc3ff',
-    role: '조사·실행',
+  kkulreong: {
+    name: '껄렁이', emoji: '😎', color: '#34d399',
+    role: '문서·기획·조사·정리',
+    seat: '폴리코드팀 · 문서·기획 (현황판 표시)',
+    about: '문서·기획·조사·정리를 맡는 팀원입니다. 신중하게 따져 보고 안을 세웁니다.',
+    sends: ['껄렁이', '뮤즈'],
+  },
+  daengdaengi: {
+    name: '댕댕이', emoji: '🐶', color: '#60a5fa',
+    role: '영상·이미지 제작 · 자료 조사·문서 정리',
+    seat: '폴리코드팀 · 영상·이미지 (현황판 표시)',
+    about: '영상·이미지 제작과 자료 조사·문서 정리를 맡는 팀원입니다.',
+    sends: ['댕댕이'],
+  },
+  jaemin: {
+    name: '제민이', emoji: '💎', color: '#6fc3ff',
+    role: '리서치·수치 교차검증',
     seat: '폴리코드팀 · 리서치 데스크 (하늘색 셔츠)',
-    about: '조사와 실행을 맡습니다. 회의실에서는 리서치·교차검증을 담당합니다.',
-    sends: ['제미나이'],
+    about: '리서치와 수치 교차검증을 맡는 팀원입니다. 회의실에서는 제민이로 활동합니다. 예전 이름 제미나이입니다.',
+    sends: ['제민이', '제미나이'],
   },
   // 클로드는 지금 표기하지 않습니다(2026-11-29 대표님 지시 #422).
   // 무대·이름표·현판·현황판 어디에도 올리지 않습니다.
@@ -68,9 +82,9 @@ var PEOPLE = {
 
 /* 비서실 현황판에 세울 워커 목록 */
 var SEC_WORKERS = [
-  { key: 'kim', name: '김팀장', role: '총괄 · 조율' },
-  { key: 'kkobung', name: '꼬붕이', role: '실행 워커' },
-  { key: 'ttoksuni', name: '똑순이', role: '비서실 워커' },
+  { key: 'kim', name: '김실장', role: '비서실장 · 전체 총괄' },
+  { key: 'kkobung', name: '꼬붕이', role: '조사·실행 워커' },
+  { key: 'ttoksuni', name: '똑순이', role: '비서실 워커 (휴가 중)' },
 ];
 
 /* ---------- 작은 도우미 ---------- */
@@ -261,11 +275,11 @@ function rebuildModel() {
   });
   state.statuses = statuses;
 
-  // 폴리코드팀 현황판: 방별 건수 + 최근 #general 공지(김팀장 우선, 없으면 최신 글)
+  // 폴리코드팀 현황판: 방별 건수 + 최근 #general 공지(김실장 우선, 없으면 최신 글)
   var notice = null;
   for (var i = state.messages.length - 1; i >= 0; i--) {
     var m = state.messages[i];
-    if (m.sender === '김팀장' || m.sender === '김비서') { notice = m; break; }
+    if (m.sender === '김실장' || m.sender === '김팀장' || m.sender === '김비서') { notice = m; break; }
   }
   if (!notice && state.messages.length) notice = state.messages[state.messages.length - 1];
 

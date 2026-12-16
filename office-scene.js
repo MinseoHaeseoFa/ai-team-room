@@ -1,12 +1,13 @@
 /**
- * 코랩스페이스 (Co-Lab Space) 2.5D 무대 — 김팀장 중앙 총괄석
+ * 코랩스페이스 (Co-Lab Space) 2.5D 무대 — 김실장 비서실장 중앙 총괄석
  *   이름: '함께 일하다(Collaborate)' + '실험실(Lab)'
  *
  * 미니어처 사무실 사진(office-sylvanian.webp) 한 장을 무대로 삼아,
  * 그 위에 캐릭터 이름표·상태 점·두 부서 현판·실시간 벽시계·라운지 핫스팟을
  * 같은 좌표계(이미지 %)로 얹습니다. Three.js 없이 DOM/CSS 만 씁니다.
  *
- *   [비서실 현판]  ｜ 꼬붕이 · 똑순이 ｜ **김팀장(중앙)** ｜ 뮤즈 · 제미나이 ｜ [폴리코드팀 현판]
+ *   [비서실 현판]  ｜ 꼬붕이 · 똑순이 ｜ **김실장(중앙)** ｜ 곰곰이(팀장) · 제민이 ｜ [폴리코드팀 현판]
+ *   (껄렁이 · 댕댕이 팀원은 무대 캐릭터 없이 폴리코드팀 현황판 명단·상태에 표시)
  *                                  (앞쪽 중앙)  회의·휴게공간(찻상·라운지)
  *
  * 이 파일은 '그리는 일' 만 합니다. 회의실 데이터·상태 판단은 office.js 가 하고,
@@ -21,16 +22,16 @@ const IMG = {
   h: 1024,
   src: './office-sylvanian.webp',
   srcSmall: './office-sylvanian-1280.webp',
-  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김팀장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(뮤즈·제미나이), 앞쪽 회의·휴게공간',
+  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김실장 비서실장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(곰곰이·제민이), 앞쪽 회의·휴게공간',
 };
 
 /** 캐릭터 — key 는 office.js 의 PEOPLE 과 맞춥니다. 좌표는 이미지 대비 비율. */
 const PEOPLE = [
   { key: 'kkobung',  name: '꼬붕이',   box: [0.019, 0.444, 0.131, 0.334], anchor: [0.0795, 0.446] },
   { key: 'ttoksuni', name: '똑순이',   box: [0.180, 0.386, 0.116, 0.300], anchor: [0.2365, 0.389] },
-  { key: 'kim',      name: '김팀장',   box: [0.428, 0.293, 0.136, 0.352], anchor: [0.4965, 0.296] },
-  { key: 'muse',     name: '뮤즈',     box: [0.673, 0.376, 0.096, 0.270], anchor: [0.7215, 0.379] },
-  { key: 'gemini',   name: '제미나이', box: [0.824, 0.425, 0.133, 0.281], anchor: [0.8905, 0.428] },
+  { key: 'kim',      name: '김실장',   box: [0.428, 0.293, 0.136, 0.352], anchor: [0.4965, 0.296] },
+  { key: 'gomgomi',  name: '곰곰이',   box: [0.673, 0.376, 0.096, 0.270], anchor: [0.7215, 0.379] },
+  { key: 'jaemin',   name: '제민이',   box: [0.824, 0.425, 0.133, 0.281], anchor: [0.8905, 0.428] },
 ];
 
 /** 부서 현판 — 벽면 상단, 벽시계와 같은 높이에 나란히. */
@@ -344,7 +345,7 @@ export function createOffice(mount, options) {
     vw = vwNow; vh = vhNow;
     const contain = Math.min(vw / IMG.w, vh / IMG.h);
     const cover = Math.max(vw / IMG.w, vh / IMG.h);
-    // 세로로 긴 화면에서도 좌우 가장자리(꼬붕이·제미나이)가 잘리지 않게 3%까지만 채웁니다.
+    // 세로로 긴 화면에서도 좌우 가장자리(꼬붕이·제민이)가 잘리지 않게 3%까지만 채웁니다.
     base = Math.min(cover, contain * 1.06);
     const bw = IMG.w * base;
     const bh = IMG.h * base;

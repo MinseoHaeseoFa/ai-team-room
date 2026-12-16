@@ -1,5 +1,5 @@
 /**
- * 제미나이 자동 답글 로컬 검증 (D1 셰임 + Gemini fetch 목)
+ * 제민이(구 제미나이) 자동 답글 로컬 검증 (D1 셰임 + Gemini fetch 목)
  *
  *   node tests/gemini-local-test.mjs
  *
@@ -43,10 +43,10 @@ class D1 {
       this.attachments.push({ id, room_slug: args[0], filename: args[1], mime_type: args[2], size: args[3], data_base64: args[4] });
       return [];
     }
-    // 제미나이 고정 sender insert
-    if (norm.startsWith('insert into messages') && /values \(\?, '제미나이', \?, \?, null,/.test(norm)) {
+    // 제민이(구 제미나이) 고정 sender insert
+    if (norm.startsWith('insert into messages') && /values \(\?, '제민이', \?, \?, null,/.test(norm)) {
       const id = ++this.seq;
-      this.messages.push({ id, room_slug: args[0], sender: '제미나이', content: args[1], reply_to_id: args[2], attachment_id: null, created_at: new Date().toISOString() });
+      this.messages.push({ id, room_slug: args[0], sender: '제민이', content: args[1], reply_to_id: args[2], attachment_id: null, created_at: new Date().toISOString() });
       return [];
     }
     if (norm.startsWith('insert into messages')) {
@@ -57,8 +57,8 @@ class D1 {
     if (/^select id from messages where room_slug = \? and id = \?$/.test(norm)) {
       return this.messages.filter((m) => m.room_slug === args[0] && m.id === Number(args[1]));
     }
-    if (/^select id from messages where room_slug = \? and sender = '제미나이' and reply_to_id = \? limit 1$/.test(norm)) {
-      return this.messages.filter((m) => m.room_slug === args[0] && m.sender === '제미나이' && m.reply_to_id === Number(args[1]));
+    if (/^select id from messages where room_slug = \? and sender in \('제민이', '제미나이'\) and reply_to_id = \? limit 1$/.test(norm)) {
+      return this.messages.filter((m) => m.room_slug === args[0] && (m.sender === '제민이' || m.sender === '제미나이') && m.reply_to_id === Number(args[1]));
     }
     if (/^select m\.\*/.test(norm) || norm.includes('left join attachments')) {
       const id = Number(args[args.length - 1]);
@@ -199,7 +199,7 @@ console.log('\n[2] 호출 조건 (무한 루프 방지)');
   const ctx = ctxStub();
   await post(env, { sender: '쿠사리', content: '키 없을 때는 조용히 저장만' }, ctx);
   await drain(ctx);
-  check('GEMINI_API_KEY 없음 → Gemini 호출 0, 제미나이 글 0', geminiCalls.length === 0 && env.DB.messages.filter((m) => m.sender === '제미나이').length === 0);
+  check('GEMINI_API_KEY 없음 → Gemini 호출 0, 제민이 글 0', geminiCalls.length === 0 && env.DB.messages.filter((m) => m.sender === '제민이').length === 0);
 }
 {
   reset([{ text: '리서치 관점에서 정리하면 이렇습니다.' }]);
@@ -208,12 +208,12 @@ console.log('\n[2] 호출 조건 (무한 루프 방지)');
   const res = await post(env, { sender: '쿠사리', content: '이번 감사 DB 방향 어떻게 볼까?' }, ctx);
   const status = res.status;
   await drain(ctx);
-  const reply = env.DB.messages.find((m) => m.sender === '제미나이');
+  const reply = env.DB.messages.find((m) => m.sender === '제민이');
   check('쿠사리 일반 글 → Gemini 1회 호출', geminiCalls.length === 1, geminiCalls.length);
   check('201 응답 유지', status === 201, status);
-  check('제미나이 답글 1건 저장', !!reply && reply.content === '리서치 관점에서 정리하면 이렇습니다.', reply);
+  check('제민이 답글 1건 저장', !!reply && reply.content === '리서치 관점에서 정리하면 이렇습니다.', reply);
   check('reply_to_id = 트리거 메시지 id', reply && reply.reply_to_id === 1, reply && reply.reply_to_id);
-  check('systemInstruction 에 역할·방정보 포함', geminiCalls[0].body.systemInstruction.parts[0].text.includes('리서치 · 교차검증') && geminiCalls[0].body.systemInstruction.parts[0].text.includes('전체 회의'), geminiCalls[0].body.systemInstruction.parts[0].text.slice(0, 80));
+  check('systemInstruction 에 역할·방정보 포함', geminiCalls[0].body.systemInstruction.parts[0].text.includes('리서치 · 수치 교차검증') && geminiCalls[0].body.systemInstruction.parts[0].text.includes('전체 회의'), geminiCalls[0].body.systemInstruction.parts[0].text.slice(0, 120));
   check('키가 URL 로 전달', geminiCalls[0].key === 'AIza-test-key', geminiCalls[0].key);
   check('1순위 모델 gemini-flash-lite-latest', geminiCalls[0].model === 'gemini-flash-lite-latest', geminiCalls[0].model);
 }
@@ -221,18 +221,26 @@ console.log('\n[2] 호출 조건 (무한 루프 방지)');
   reset([{ text: 'should not be used' }]);
   const env = makeEnv(true);
   const ctx = ctxStub();
-  await post(env, { sender: '김팀장', content: '배포 점검 끝났습니다. 감사 DB는 정상입니다.' }, ctx);
+  await post(env, { sender: '김실장', content: '배포 점검 끝났습니다. 감사 DB는 정상입니다.' }, ctx);
   await drain(ctx);
-  check('김팀장 일반 글 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
+  check('김실장 일반 글 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
 }
 {
-  reset([{ text: '@제미나이 지목되어 답합니다.' }]);
+  reset([{ text: '@제민이 지목되어 답합니다.' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '김실장', content: '@제민이 이 판례 해석 교차검증 부탁드립니다.' }, ctx);
+  await drain(ctx);
+  check('김실장 @제민이 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+  check('김실장 요청에 제민이 답글 저장', env.DB.messages.some((m) => m.sender === '제민이'));
+}
+{
+  reset([{ text: '@제미나이(예전 이름) 지목되어 답합니다.' }]);
   const env = makeEnv(true);
   const ctx = ctxStub();
   await post(env, { sender: '김팀장', content: '@제미나이 이 판례 해석 교차검증 부탁드립니다.' }, ctx);
   await drain(ctx);
-  check('김팀장 @제미나이 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
-  check('김팀장 요청에 답글 저장', env.DB.messages.some((m) => m.sender === '제미나이'));
+  check('구 이름 김팀장 + @제미나이(예전 이름) → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
 }
 {
   reset();
@@ -241,20 +249,27 @@ console.log('\n[2] 호출 조건 (무한 루프 방지)');
   const res = await post(env, { sender: '김비서', content: '예전 이름으로 보낸 글입니다.' }, ctx);
   const body = await res.json();
   await drain(ctx);
-  check('예전 이름 김비서로 보내도 김팀장으로 저장·응답', body.message && body.message.sender === '김팀장' && env.DB.messages.some((m) => m.sender === '김팀장'), body.message);
+  check('예전 이름 김비서로 보내도 김실장으로 저장·응답', body.message && body.message.sender === '김실장' && env.DB.messages.some((m) => m.sender === '김실장'), body.message);
   check('예전 이름 김비서 글 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
 }
 {
   reset();
   const env = makeEnv(true);
   env.DB.messages.push({ id: 1, room_slug: 'general', sender: '김비서', content: '옛 기록', reply_to_id: null, attachment_id: null, created_at: 'x' });
-  env.DB.seq = 1;
+  env.DB.messages.push({ id: 2, room_slug: 'general', sender: '뮤즈', content: '옛 기록2', reply_to_id: null, attachment_id: null, created_at: 'x' });
+  env.DB.messages.push({ id: 3, room_slug: 'general', sender: '김팀장', content: '옛 기록3', reply_to_id: null, attachment_id: null, created_at: 'x' });
+  env.DB.messages.push({ id: 4, room_slug: 'general', sender: '제미나이', content: '옛 기록4', reply_to_id: null, attachment_id: null, created_at: 'x' });
+  env.DB.seq = 4;
   const call = (method = 'POST') =>
     worker.fetch(new Request('https://room.test/api/admin/rename-sender', { method, headers: { authorization: `Bearer ${KEY}` } }), env, ctxStub());
   const j1 = await (await call()).json();
-  check('rename-sender → DB의 김비서 기록을 김팀장으로 변경', j1.ok && j1.renamed[0].changed === 1 && env.DB.messages[0].sender === '김팀장', j1);
+  const renamedOf = (j, from) => (j.renamed || []).find((r) => r.from === from) || {};
+  check('rename-sender → DB의 김비서 기록을 김실장으로 변경', j1.ok && renamedOf(j1, '김비서').changed === 1 && env.DB.messages.some((m) => m.sender === '김실장'), j1);
+  check('rename-sender → DB의 김팀장 기록을 김실장으로 변경', renamedOf(j1, '김팀장').to === '김실장' && renamedOf(j1, '김팀장').changed === 1, j1);
+  check('rename-sender → DB의 뮤즈 기록을 껄렁이로 변경', renamedOf(j1, '뮤즈').to === '껄렁이' && renamedOf(j1, '뮤즈').changed === 1 && env.DB.messages.some((m) => m.sender === '껄렁이'), j1);
+  check('rename-sender → DB의 제미나이 기록을 제민이로 변경', renamedOf(j1, '제미나이').to === '제민이' && renamedOf(j1, '제미나이').changed === 1 && env.DB.messages.some((m) => m.sender === '제민이'), j1);
   const j2 = await (await call()).json();
-  check('rename-sender 멱등(두 번째 changed 0)', j2.renamed[0].changed === 0, j2);
+  check('rename-sender 멱등(두 번째 changed 0)', (j2.renamed || []).every((r) => r.changed === 0), j2);
   const r = await call('GET');
   check('rename-sender GET → 405/404 (POST 전용)', r.status === 405 || r.status === 404, r.status);
 }
@@ -265,32 +280,111 @@ console.log('\n[2] 호출 조건 (무한 루프 방지)');
   await post(env, { sender: '쿠사리', content: '@클로드 이 코드만 봐줘' }, ctx);
   await post(env, { sender: '쿠사리', content: '@뮤즈 문서 톤만 잡아줘' }, ctx);
   await post(env, { sender: '쿠사리', content: '@김비서 메일 정리해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@김팀장 실행 정리해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@김실장 배포 준비해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@곰곰이 업무 배분해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@껄렁이 문서 정리해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@댕댕이 이미지 만들어줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@꼬붕이 조사해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@똑순이 상참' }, ctx);
   await drain(ctx);
-  check('다른 팀원만 지목(@클로드/@뮤즈/@김비서 예전 이름) → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
+  check('다른 팀원만 지목(@클로드/@뮤즈/@김비서/@김팀장/@김실장/@곰곰이/@껄렁이/@댕댕이/@꼬붕이/@똑순이) → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
 }
 {
   reset([{ text: 'should not be used' }]);
   const env = makeEnv(true);
   const ctx = ctxStub();
-  await post(env, { sender: '제미나이', content: '제가 방금 정리한 내용입니다.' }, ctx);
+  await post(env, { sender: '곰곰이', content: '업무 배분안을 올렸습니다.' }, ctx);
+  await post(env, { sender: '껄렁이', content: '문서 초안을 정리했습니다.' }, ctx);
+  await post(env, { sender: '댕댕이', content: '이미지 시안을 만들었습니다.' }, ctx);
+  await post(env, { sender: '꼬붕이', content: '조사 결과를 정리했습니다.' }, ctx);
+  await post(env, { sender: '똑순이', content: '휴가 중 자동 응답입니다.' }, ctx);
   await drain(ctx);
-  check('제미나이 글 → Gemini 호출 0 (자기 루프 차단)', geminiCalls.length === 0, geminiCalls.length);
+  check('팀원(곰곰이·껄렁이·댕댕이·꼬붕이·똑순이) 일반 글 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
+}
+{
+  reset([{ text: '제민이 호출 응답' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '곰곰이', content: '@제민이 이 수치 교차검증해줘' }, ctx);
+  await drain(ctx);
+  check('곰곰이 @제민이 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+}
+{
+  reset([{ text: '제민이 호출 응답' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '꼬붕이', content: '@제민이 이 자료 확인해줘' }, ctx);
+  await drain(ctx);
+  check('꼬붕이 @제민이 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+}
+{
+  reset([{ text: '제민이 호출 응답' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '쿠사리', content: '@제민이만 예전 이름으로 불러봐' }, ctx);
+  await drain(ctx);
+  check('쿠사리 @제민이 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+}
+{
+  reset([{ text: '제민이 호출 응답' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '쿠사리', content: '@제미나이 예전 이름 멘션도 응답' }, ctx);
+  await drain(ctx);
+  check('쿠사리 @제미나이(예전 이름) → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+}
+{
+  reset([{ text: 'should not be used' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  const res = await post(env, { sender: '뮤즈', content: '예전 이름으로 보낸 글입니다.' }, ctx);
+  const body = await res.json();
+  await drain(ctx);
+  check('예전 이름 뮤즈로 보내도 껄렁이로 저장·응답', body.message && body.message.sender === '껄렁이' && body.message.emoji === '😎' && env.DB.messages.some((m) => m.sender === '껄렁이'), body.message);
+  check('예전 이름 뮤즈 글 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
+}
+{
+  reset([{ text: 'should not be used' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '제민이', content: '제가 방금 정리한 내용입니다.' }, ctx);
+  await drain(ctx);
+  check('제민이 글 → Gemini 호출 0 (자기 루프 차단)', geminiCalls.length === 0, geminiCalls.length);
+}
+{
+  reset([{ text: 'should not be used' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  await post(env, { sender: '제민이', content: '@제민이 이건 스스로에게 멘션' }, ctx);
+  await drain(ctx);
+  check('제민이 글에 @제민이 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
+}
+{
+  reset([{ text: 'should not be used' }]);
+  const env = makeEnv(true);
+  const ctx = ctxStub();
+  const res = await post(env, { sender: '제미나이', content: '제가 방금 정리한 내용입니다.' }, ctx);
+  const body = await res.json();
+  await drain(ctx);
+  check('예전 이름 제미나이로 보내도 제민이로 저장·응답', body.message && body.message.sender === '제민이' && env.DB.messages.some((m) => m.sender === '제민이'), body.message);
+  check('예전 이름 제미나이 글 → Gemini 호출 0', geminiCalls.length === 0, geminiCalls.length);
 }
 {
   reset([{ text: '둘 다 지목되어 답합니다.' }]);
   const env = makeEnv(true);
   const ctx = ctxStub();
-  await post(env, { sender: '쿠사리', content: '@김팀장 실행하고 @제미나이 검증해줘' }, ctx);
+  await post(env, { sender: '쿠사리', content: '@김실장 실행하고 @제민이 검증해줘' }, ctx);
   await drain(ctx);
-  check('@김팀장 + @제미나이 동시 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+  check('@김실장 + @제민이 동시 → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
 }
 {
   reset([{ text: '공백 표기 응답' }]);
   const env = makeEnv(true);
   const ctx = ctxStub();
-  await post(env, { sender: '김팀장', content: '@ 제미나이 이것도 봐주세요' }, ctx);
+  await post(env, { sender: '김실장', content: '@ 제민이 이것도 봐주세요' }, ctx);
   await drain(ctx);
-  check('김팀장 "@ 제미나이"(공백) → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
+  check('김실장 "@ 제민이"(공백) → Gemini 호출 1', geminiCalls.length === 1, geminiCalls.length);
 }
 
 console.log('\n[3] ctx.waitUntil 비동기 동작');
@@ -302,10 +396,10 @@ console.log('\n[3] ctx.waitUntil 비동기 동작');
   const res = await post(env, { sender: '쿠사리', content: '비동기 확인' }, ctx);
   const elapsed = Date.now() - t0;
   check('201 응답이 Gemini 응답을 기다리지 않음 (400ms 미만)', elapsed < 300, elapsed);
-  check('응답 시점에는 아직 답글 없음', !env.DB.messages.some((m) => m.sender === '제미나이'));
+  check('응답 시점에는 아직 답글 없음', !env.DB.messages.some((m) => m.sender === '제민이'));
   check('waitUntil 작업 1건 등록', ctx.jobs.length === 1, ctx.jobs.length);
   await drain(ctx);
-  check('waitUntil 완료 후 답글 저장', env.DB.messages.some((m) => m.sender === '제미나이'));
+  check('waitUntil 완료 후 답글 저장', env.DB.messages.some((m) => m.sender === '제민이'));
   check('201 본문은 저장된 사용자 메시지', res.status === 201);
 }
 
@@ -325,7 +419,7 @@ console.log('\n[4] 오류 안전성');
   const ctx = ctxStub();
   const res = await post(env, { sender: '쿠사리', content: '둘 다 실패' }, ctx);
   await drain(ctx);
-  check('세 모델 모두 실패 → 201 유지, 답글 0, 예외 없음', res.status === 201 && env.DB.messages.filter((m) => m.sender === '제미나이').length === 0);
+  check('세 모델 모두 실패 → 201 유지, 답글 0, 예외 없음', res.status === 201 && env.DB.messages.filter((m) => m.sender === '제민이').length === 0);
   check('사용자 메시지는 정상 저장', env.DB.messages.some((m) => m.sender === '쿠사리' && m.content === '둘 다 실패'));
 }
 {
@@ -334,7 +428,7 @@ console.log('\n[4] 오류 안전성');
   const ctx = ctxStub();
   await post(env, { sender: '쿠사리', content: '차단 상황' }, ctx);
   await drain(ctx);
-  check('후보 없음(차단) → 폴백 후 답글 저장', env.DB.messages.some((m) => m.sender === '제미나이' && m.content === '폴백 답변'));
+  check('후보 없음(차단) → 폴백 후 답글 저장', env.DB.messages.some((m) => m.sender === '제민이' && m.content === '폴백 답변'));
 }
 
 console.log('\n[5] 4000자 제한·대화 맥락');
@@ -344,7 +438,7 @@ console.log('\n[5] 4000자 제한·대화 맥락');
   const ctx = ctxStub();
   await post(env, { sender: '쿠사리', content: '긴 답변' }, ctx);
   await drain(ctx);
-  const reply = env.DB.messages.find((m) => m.sender === '제미나이');
+  const reply = env.DB.messages.find((m) => m.sender === '제민이');
   check('5000자 응답 → 4000자로 저장', reply && reply.content.length === 4000, reply && reply.content.length);
 }
 {
@@ -359,9 +453,9 @@ console.log('\n[5] 4000자 제한·대화 맥락');
   await drain(ctx);
   const text = geminiCalls[0].body.contents[0].parts[0].text;
   const i1 = text.indexOf('[쿠사리] 이전 메시지1');
-  const i2 = text.indexOf('[김팀장] 이전 메시지2');
+  const i2 = text.indexOf('[김실장] 이전 메시지2');
   const i3 = text.indexOf('[쿠사리] 이번엔 이 안건');
-  check('최근 대화가 시간순([쿠사리]→[김팀장])으로 프롬프트에 포함 (DB의 김비서도 김팀장으로 표기)', i1 > -1 && i2 > i1 && i3 > i2, { i1, i2, i3 });
+  check('최근 대화가 시간순([쿠사리]→[김실장])으로 프롬프트에 포함 (DB의 김비서도 김실장으로 표기)', i1 > -1 && i2 > i1 && i3 > i2, { i1, i2, i3 });
   check('트리거 id 표기 포함', text.includes('#4'), text.slice(-80));
 }
 {

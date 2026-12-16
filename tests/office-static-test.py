@@ -215,6 +215,52 @@ if "max-width:430px" in html and ".hud-link .label{display:none}" in html:
 else:
     fails.append("HUD 390px 아이콘 전용 규칙(max-width:430px) 누락")
 
+# 14) 2026-12-17 전면 인사개편 — 김실장(비서실장) · 꼬붕이 · 똑순이 · 곰곰이(폴리코드팀 팀장)
+#     · 껄렁이(구 뮤즈) · 댕댕이 · 제민이(구 제미나이)
+for nm, em in (("김실장", "🌸"), ("꼬붕이", "🐣"), ("똑순이", "🐱"),
+               ("곰곰이", "🐻"), ("껄렁이", "😎"), ("댕댕이", "🐶"), ("제민이", "💎")):
+    ok_worker = bool(re.search(r"'" + nm + r"':\s*\{[^}]*emoji:\s*'" + em + "'", worker))
+    ok_room = ("name:'" + nm + "', emoji:'" + em + "'") in room
+    ok_js = bool(re.search(r"name:\s*'" + nm + r"',\s*emoji:\s*'" + em + "'", js))
+    (oks if ok_worker else fails).append(f"_worker.js AGENTS '{nm}' ({em}): {'있음' if ok_worker else '없음'}")
+    (oks if ok_room else fails).append(f"room.html SENDERS '{nm}' ({em}): {'있음' if ok_room else '없음'}")
+    (oks if ok_js else fails).append(f"office.js PEOPLE '{nm}' ({em}): {'있음' if ok_js else '없음'}")
+for pair in (("'김비서': '김실장'", "김비서→김실장"), ("'김팀장': '김실장'", "김팀장→김실장"),
+             ("'뮤즈': '껄렁이'", "뮤즈→껄렁이"), ("'제미나이': '제민이'", "제미나이→제민이")):
+    (oks if pair[0] in worker else fails).append(f"_worker.js 별칭 {pair[1]}: {'있음' if pair[0] in worker else '없음'}")
+for pair in (("'김비서':'김실장'", "김비서→김실장"), ("'김팀장':'김실장'", "김팀장→김실장"),
+             ("'뮤즈':'껄렁이'", "뮤즈→껄렁이"), ("'제미나이':'제민이'", "제미나이→제민이")):
+    (oks if pair[0] in room else fails).append(f"room.html 별칭 {pair[1]}: {'있음' if pair[0] in room else '없음'}")
+old_senders = [n for n in ("김팀장", "김비서", "뮤즈", "제미나이") if ("{name:'" + n + "'") in room]
+(oks if not old_senders else fails).append("회의실 보내는 사람 선택지에 옛 이름 0건: " + (str(old_senders) if old_senders else "OK"))
+if ("뮤즈" not in scene) and ("김팀장" not in scene) and ("제미나이" not in scene) and ("muse" not in scene) and ("gemini" not in scene):
+    oks.append("office-scene.js 옛 이름(김팀장·뮤즈·제미나이·muse·gemini) 잔여 0건")
+else:
+    fails.append("office-scene.js 에 옛 이름이 남아 있습니다")
+if re.search(r"POLY_MEMBERS\s*=\s*\[[^\]]*'gomgomi'[^\]]*'kkulreong'[^\]]*'daengdaengi'[^\]]*'jaemin'", js):
+    oks.append("office.js 폴리코드팀 현황판 명단: 곰곰이·껄렁이·댕댕이·제민이")
+else:
+    fails.append("office.js POLY_MEMBERS 에 곰곰이·껄렁이·댕댕이·제민이가 모두 있지 않습니다")
+for nm in ("김실장", "곰곰이", "제민이"):
+    has_scene = ("name: '" + nm + "'") in scene
+    (oks if has_scene else fails).append(f"office-scene.js 무대 이름표 '{nm}': {'있음' if has_scene else '없음'}")
+for nm in ("김실장", "곰곰이", "껄렁이", "댕댕이", "꼬붕이", "똑순이"):
+    has_mention = ("mentions(c, '" + nm + "')") in worker
+    (oks if has_mention else fails).append("_worker.js 제민이 응답 제외 멘션 '@" + nm + "': " + ("있음" if has_mention else "없음"))
+if "mentionsJimin" in worker and "mentions(text, '제민이') || mentions(text, '제미나이')" in worker:
+    oks.append("_worker.js @제민이·@제미나이 멘션 판정(mentionsJimin) 있음")
+else:
+    fails.append("_worker.js mentionsJimin(@제민이/@제미나이) 누락")
+if "values (?, '제민이'" in worker and "values (?, '제미나이'" not in worker:
+    oks.append("_worker.js 자동 답글 저장 sender = '제민이'")
+else:
+    fails.append("_worker.js 자동 답글이 '제민이' 로 저장되지 않습니다")
+if ("김실장(비서실장" in worker and "곰곰이(팀장" in worker and "껄렁이(문서·기획" in worker
+        and "댕댕이(영상·이미지" in worker and "제민이(리서치" in worker and "꼬붕이(" in worker and "똑순이(휴가 중)" in worker):
+    oks.append("_worker.js 제민이 팀 구성 설명: 김실장·꼬붕이·똑순이·곰곰이(팀장)·껄렁이·댕댕이·제민이")
+else:
+    fails.append("_worker.js geminiSystemPrompt 팀 구성 설명에 새 조직도 반영 누락")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

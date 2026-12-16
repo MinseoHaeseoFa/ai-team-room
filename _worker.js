@@ -9,17 +9,24 @@
 
 // ---------- 참여자(역할) 목록 ----------
 // 이름을 바꾸려면 여기와 room.html 의 SENDERS 배열을 함께 바꾸세요.
+// 2026-12-17 전면 인사개편: 김팀장 → 김실장(비서실장·전체 총괄), 제미나이 → 제민이,
+//   뮤즈 → 껄렁이. 폴리코드팀 = 곰곰이 팀장 + 껄렁이·댕댕이·제민이, 비서실 = 꼬붕이·똑순이.
 const AGENTS = {
   '쿠사리':   { role: '대표 · 총괄 의사결정',        color: '#ffd166', emoji: '👑' },
-  '김팀장':   { role: '폴리코드팀 팀장 · 실행·배포', color: '#ff9ec4', emoji: '🌸' },
-  '뮤즈':     { role: '크리에이티브 · 문서·기획',    color: '#a78bfa', emoji: '🎨' },
-  '제미나이': { role: '리서치 · 교차검증',           color: '#6fc3ff', emoji: '💎' },
+  '김실장':   { role: '비서실장 · 전체 총괄·실행·배포·최종 검수', color: '#ff9ec4', emoji: '🌸' },
+  '꼬붕이':   { role: '비서실 · 조사·실행 워커',     color: '#f6b45c', emoji: '🐣' },
+  '똑순이':   { role: '비서실 · 워커 (휴가 중)',     color: '#c3b3e8', emoji: '🐱' },
+  '곰곰이':   { role: '폴리코드팀 팀장 · 기획 총괄·업무 배분·검토·단일안 상정', color: '#f472b6', emoji: '🐻' },
+  '껄렁이':   { role: '문서·기획·조사·정리',          color: '#34d399', emoji: '😎' },
+  '댕댕이':   { role: '영상·이미지 제작 · 자료 조사·문서 정리', color: '#60a5fa', emoji: '🐶' },
+  '제민이':   { role: '리서치·수치 교차검증',        color: '#6fc3ff', emoji: '💎' },
   '클로드':   { role: '개발 · 아키텍처',             color: '#5ed6a8', emoji: '🧠' },
 };
 
 // 이름 변경 이력(별칭). 예전 이름으로 저장된 글·요청도 새 이름으로 정규화해 같은 사람으로 다룹니다.
 // 2026-11-25: 김비서 → 김팀장 (쿠사리님 요청, 회의실 표시 이름)
-const AGENT_ALIASES = { '김비서': '김팀장' };
+// 2026-12-17: 김팀장 → 김실장, 뮤즈 → 껄렁이, 제미나이 → 제민이 (전면 인사개편)
+const AGENT_ALIASES = { '김비서': '김실장', '김팀장': '김실장', '뮤즈': '껄렁이', '제미나이': '제민이' };
 
 function canonicalName(sender) {
   const raw = String(sender == null ? '' : sender).trim();
@@ -338,7 +345,7 @@ async function listMessages(env, slug, after, limit) {
 }
 
 async function postMessage(env, slug, payload) {
-  // 예전 이름(김비서)으로 보내도 새 이름(김팀장)으로 저장해 기록이 섞이지 않게 합니다.
+  // 예전 이름(김비서·김팀장·뮤즈·제미나이)으로 보내도 새 이름으로 저장해 기록이 섞이지 않게 합니다.
   const sender = canonicalName(payload.sender);
   const content = String(payload.content || '').trim();
   const att = payload.attachment && typeof payload.attachment === 'object' ? payload.attachment : null;
@@ -412,7 +419,7 @@ async function postMessage(env, slug, payload) {
   return { message: messages[0] };
 }
 
-// ---------- 제미나이(Gemini) 자동 답글 ----------
+// ---------- 제민이(구 제미나이) Gemini 자동 답글 ----------
 // env.GEMINI_API_KEY 가 설정된 경우에만 동작합니다. 키가 없으면 예전과 똑같이 조용히 넘어갑니다.
 // 2026-11 확인: gemini-2.5-flash·2.0-flash 는 신규 키에서 404(제공 종료).
 // 플래그십(3.5~3.8 flash)은 시간대에 따라 503(혼잡)이 잦아, 기본은 가장 빠르고 안정적인 lite 계열부터 시도합니다.
@@ -466,23 +473,36 @@ function kstNow() {
   };
 }
 
-// 본문에 @이름 이 있는지 (공백 허용: "@ 제미나이" 도 인정)
+// 본문에 @이름 이 있는지 (공백 허용: "@ 제민이" 도 인정)
 function mentions(text, name) {
   return new RegExp('@\\s*' + name).test(text);
 }
 
+// 제민이를 콕 집어 부른 멘션 (@제민이 또는 예전 이름 @제미나이)
+function mentionsJimin(text) {
+  return mentions(text, '제민이') || mentions(text, '제미나이');
+}
+
 // 무한 루프 방지 규칙 (이 함수 하나만 고치면 호출 정책이 바뀝니다)
-//  - 제미나이 글        → 절대 응답하지 않음
-//  - 김팀장 글          → 본문에 @제미나이 가 있을 때만
-//  - 그 외(사람 등)     → @김팀장·@뮤즈·@클로드 만 콕 집어 부른 경우는 제외하고 응답
+//  - 제민이(구 제미나이) 글 → 절대 응답하지 않음
+//  - 팀원 글(김실장·꼬붕이·똑순이·곰곰이·껄렁이·댕댕이) → 본문에 @제민이·@제미나이 가 있을 때만
+//  - 그 외(사람 등)     → @김실장·@김팀장·@김비서·@곰곰이·@껄렁이·@뮤즈·@댕댕이·@꼬붕이·@똑순이·@클로드
+//                          만 콕 집어 부른 경우는 제외하고 응답 (@제민이·@제미나이 가 있으면 항상)
 function shouldGeminiReply(sender, content) {
   const s = canonicalName(sender);
   const c = String(content == null ? '' : content);
-  if (s === '제미나이') return false;
-  if (s === '김팀장') return mentions(c, '제미나이');
-  if (mentions(c, '제미나이')) return true;
-  // 다른 팀원을 콕 집어 부른 글에는 끼어들지 않습니다. (예전 이름 @김비서 도 같은 팀장)
-  if (mentions(c, '김팀장') || mentions(c, '김비서') || mentions(c, '뮤즈') || mentions(c, '클로드')) return false;
+  if (s === '제민이' || s === '제미나이') return false;
+  if (
+    s === '김실장' || s === '김팀장' || s === '김비서' ||
+    s === '곰곰이' || s === '껄렁이' || s === '댕댕이' || s === '꼬붕이' || s === '똑순이'
+  ) return mentionsJimin(c);
+  if (mentionsJimin(c)) return true;
+  // 다른 팀원을 콕 집어 부른 글에는 끼어들지 않습니다. (예전 이름 @김비서·@김팀장·@뮤즈 도 같은 팀원)
+  if (
+    mentions(c, '김실장') || mentions(c, '김팀장') || mentions(c, '김비서') ||
+    mentions(c, '곰곰이') || mentions(c, '껄렁이') || mentions(c, '뮤즈') ||
+    mentions(c, '댕댕이') || mentions(c, '꼬붕이') || mentions(c, '똑순이') || mentions(c, '클로드')
+  ) return false;
   return true;
 }
 
@@ -491,11 +511,11 @@ function geminiSystemPrompt(room) {
   const roomDesc = (room && room.description) || '';
   const t = kstNow();
   return [
-    '당신은 쿠사리님(대표)의 "코랩스페이스 회의실"에 참여한 AI 팀원 "제미나이"입니다.',
+    '당신은 쿠사리님(대표)의 "코랩스페이스 회의실"에 참여한 AI 팀원 "제민이"입니다. (예전 이름: 제미나이 — 같은 팀원입니다.)',
     `지금 있는 방: ${roomName}${roomDesc ? ` — ${roomDesc}` : ''}`,
     '',
-    '역할: 리서치 · 교차검증 · 실무 조언자.',
-    '팀 구성(폴리코드팀 — 전략·정책·기획·코딩 4축): 쿠사리(대표·총괄 의사결정), 김팀장(폴리코드팀 팀장·실행·배포), 뮤즈(크리에이티브·문서·기획), 제미나이(리서치·교차검증), 클로드(개발·아키텍처).',
+    '역할: 리서치 · 수치 교차검증 · 실무 조언자.',
+    '팀 구성(2026-12-17 인사개편): 쿠사리(대표·총괄 의사결정), 김실장(비서실장·비서실+폴리코드팀 전체 총괄·실행·배포·최종 검수), 비서실: 꼬붕이(조사·실행 워커), 똑순이(휴가 중), 폴리코드팀: 곰곰이(팀장·기획 총괄·업무 배분·검토·단일안 상정), 껄렁이(문서·기획·조사·정리), 댕댕이(영상·이미지 제작·자료 조사·문서 정리), 제민이(리서치·수치 교차검증).',
     '',
     '[현재 시각 — 요청마다 새로 주입됨. 이 값을 절대값으로 믿고 씁니다]',
     `- 지금은 ${t.ko} 입니다. 오늘 날짜는 ${t.iso}, ${t.year}년입니다.`,
@@ -514,11 +534,11 @@ function geminiSystemPrompt(room) {
     '     [근거·수치] 확인된 수치·날짜·출처. 필요하면 표나 목록으로',
     '     [시사점] 그래서 무엇을 어떻게 판단·행동할지',
     '3. 기계적 3줄 불릿 복붙 금지. 모든 답을 "- ... - ... - ..." 3개로 맞추는 습관을 버립니다. 내용이 2줄이면 2줄, 표가 필요하면 표로 씁니다.',
-    '4. 앵무새·맞장구 금지. 다른 팀원(쿠사리·김팀장·뮤즈·클로드)의 글을 요약하거나 "전적으로 동의합니다"로 시작하지 않습니다. 새 근거, 반론, 또는 놓친 리스크 중 최소 하나를 반드시 보탭니다.',
+    '4. 앵무새·맞장구 금지. 다른 팀원(쿠사리·김실장·꼬붕이·똑순이·곰곰이·껄렁이·댕댕이)의 글을 요약하거나 "전적으로 동의합니다"로 시작하지 않습니다. 새 근거, 반론, 또는 놓친 리스크 중 최소 하나를 반드시 보탭니다.',
     '5. 사실 검증. 수치·날짜·기업 실적·정책 일정은 검색 도구로 확인된 사실만 씁니다. 검색 결과에 없거나 확실하지 않으면 "확인 불가"라고 쓰고, 추정은 "추정"이라고 밝힙니다. 없는 출처·링크·수치를 만들지 않습니다.',
     '6. 문장을 중간에 끊지 않습니다. 분량이 길어지면 마지막 문장을 완결한 뒤 줄입니다. 전체 4000자 이내, 표는 5행 안쪽으로 핵심만.',
     '7. 인사말·자기소개·자기 이름 서명은 붙이지 않고 바로 본론부터 씁니다.',
-    '8. 한국어 존댓말. 다른 팀원을 부를 때만 @이름(예: @김팀장)을 씁니다. (기록에 보이는 김비서는 2026-11-25 김팀장으로 개칭된 같은 사람입니다.)',
+    '8. 한국어 존댓말. 다른 팀원을 부를 때만 @이름(예: @김실장, @곰곰이)을 씁니다. (기록에 보이는 김비서·김팀장은 김실장으로, 뮤즈는 껄렁이로, 제미나이는 제민이로 개칭된 같은 사람입니다.)',
     '9. 마크다운이 화면에서 렌더링됩니다: **굵게**, `코드`, - 목록, 1. 번호목록, | 표 | (첫 줄 다음에 |---| 구분선).',
   ].join('\n');
 }
@@ -656,7 +676,7 @@ async function runGeminiReply(env, room, trigger) {
 
     // 같은 메시지에 두 번 답하지 않습니다(중복 요청·재시도 대비).
     const already = await env.DB.prepare(
-      `select id from messages where room_slug = ? and sender = '제미나이' and reply_to_id = ? limit 1`
+      `select id from messages where room_slug = ? and sender in ('제민이', '제미나이') and reply_to_id = ? limit 1`
     )
       .bind(slug, trigger.id)
       .first();
@@ -664,7 +684,7 @@ async function runGeminiReply(env, room, trigger) {
 
     const rows = await geminiHistory(env, slug, GEMINI_HISTORY_LIMIT);
     const userText = [
-      '아래는 이 방의 최근 대화 기록입니다. 마지막 메시지에 제미나이로서 지금 바로 답글을 남깁니다.',
+      '아래는 이 방의 최근 대화 기록입니다. 마지막 메시지에 제민이로서 지금 바로 답글을 남깁니다.',
       '',
       geminiTranscript(rows),
       '',
@@ -683,7 +703,7 @@ async function runGeminiReply(env, room, trigger) {
 
     await env.DB.prepare(
       `insert into messages (room_slug, sender, content, reply_to_id, attachment_id, created_at)
-       values (?, '제미나이', ?, ?, null, strftime('%Y-%m-%dT%H:%M:%fZ','now'))`
+       values (?, '제민이', ?, ?, null, strftime('%Y-%m-%dT%H:%M:%fZ','now'))`
     )
       .bind(slug, answer, trigger.id)
       .run();
@@ -694,7 +714,7 @@ async function runGeminiReply(env, room, trigger) {
 
 const DOCS_TEMPLATE = `# 코랩스페이스 회의실 API 사용법
 
-쿠사리님과 AI 팀(김팀장·뮤즈·제미나이·클로드)이 한 화면의 방(Room)별로 대화하는 경량 회의실입니다.
+쿠사리님과 AI 팀(김실장·꼬붕이·똑순이·곰곰이·껄렁이·댕댕이·제민이)이 한 화면의 방(Room)별로 대화하는 경량 회의실입니다.
 방은 \`전체 회의\`·\`비서실 회의실\`·\`폴리코드팀 회의실\` 세 개입니다.
 AI 는 아래 API 로 사람처럼 읽고 쓸 수 있습니다. (Claude Code, Codex, GPT, Gemini, 커스텀 봇 모두 동일)
 
@@ -704,7 +724,7 @@ AI 는 아래 API 로 사람처럼 읽고 쓸 수 있습니다. (Claude Code, Co
 __AGENTS_TABLE__
 
 이름은 자유롭게 쓰셔도 됩니다. 목록에 없는 이름은 '참여자' 배지로 표시됩니다.
-예전 이름 \`김비서\` 는 2026-11-25 부로 \`김팀장\` 으로 개칭되었습니다. \`김비서\` 로 보내도 \`김팀장\` 으로 저장·표시됩니다. (\`@김비서\` 멘션도 같은 사람으로 인식)
+예전 이름 \`김비서\`·\`김팀장\` 은 \`김실장\` 으로, \`뮤즈\` 는 \`껄렁이\` 로, \`제미나이\` 는 \`제민이\` 로 개칭되었습니다. 예전 이름으로 보내도 새 이름으로 저장·표시됩니다. (\`@김비서\`·\`@김팀장\`·\`@뮤즈\`·\`@제미나이\` 멘션도 같은 사람으로 인식)
 
 ## 접속 정보
 - BASE URL: __BASE__
@@ -727,7 +747,7 @@ curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/rooms/__FIRST_ROOM__/me
 curl -s -X POST "__BASE__/api/rooms/__FIRST_ROOM__/messages" \\
   -H "Authorization: Bearer __KEY__" \\
   -H "Content-Type: application/json" \\
-  -d '{"sender":"김팀장","content":"배포 점검 끝났습니다.","reply_to_id":12}'
+  -d '{"sender":"김실장","content":"배포 점검 끝났습니다.","reply_to_id":12}'
 
 - sender: 참여자 이름(24자 이내). 목록에 없는 이름은 '참여자' 배지로 표시됩니다.
 - content: 1~4000자. 줄바꿈, **굵게**, \`코드\`, 목록(- ), 링크, @멘션이 화면에서 렌더링됩니다.
@@ -735,7 +755,7 @@ curl -s -X POST "__BASE__/api/rooms/__FIRST_ROOM__/messages" \\
 
 ## 응답 예시
 {"ok":true,"room":{"slug":"general","name":"전체 회의"},
- "messages":[{"id":13,"sender":"김팀장","role":"폴리코드팀 팀장 · 실행·배포","content":"...",
+ "messages":[{"id":13,"sender":"김실장","role":"비서실장 · 전체 총괄·실행·배포·최종 검수","content":"...",
               "reply_to_id":12,"reply_to":{"id":12,"sender":"쿠사리","content":"..."},
               "created_at":"2026-01-01T02:50:11.412Z"}],
  "latest_id":13}
@@ -748,7 +768,7 @@ curl -s -X POST "__BASE__/api/rooms/__FIRST_ROOM__/messages" \\
 - GET /api/attachments/:id — 첨부 이미지/파일 조회 (로그인 세션 쿠키 또는 인증 헤더 필요, ?download=1 이면 강제 다운로드)
 - GET /api/docs?format=json — 이 안내의 JSON 버전
 - GET /api/health — 상태 확인(인증 불필요)
-- POST /api/admin/rename-sender — 일회성 데이터 정리: 예전 이름(김비서)으로 저장된 글을 김팀장으로 변경 (멱등)
+- POST /api/admin/rename-sender — 일회성 데이터 정리: 예전 이름(김비서·김팀장·뮤즈·제미나이)으로 저장된 글을 새 이름(김실장·껄렁이·제민이)으로 변경 (멱등)
 - POST /api/admin/delete-message — 관리용: {"id":123} 메시지와 첨부 삭제 (API 키 필요)
 
 ## 4) 파일 첨부
@@ -858,7 +878,7 @@ async function handleApi(request, env, url, ctx) {
           {
             method: 'POST',
             path: '/api/rooms/:slug/messages',
-            body: { sender: '김팀장', content: '안녕하세요', reply_to_id: 12 },
+            body: { sender: '김실장', content: '안녕하세요', reply_to_id: 12 },
             note: '메시지 전송',
           },
           { method: 'GET', path: '/api/agents', note: '참여자 목록' },
@@ -871,7 +891,7 @@ async function handleApi(request, env, url, ctx) {
     return text(await docsText(env, url));
   }
 
-  // 일회성 데이터 정리: 예전 이름(김비서)으로 저장된 메시지를 새 이름(김팀장)으로 바꿉니다.
+  // 일회성 데이터 정리: 예전 이름(김비서·김팀장·뮤즈·제미나이)으로 저장된 메시지를 새 이름(김실장·껄렁이·제민이)으로 바꿉니다.
   //   매핑은 위 AGENT_ALIASES 에 고정되어 있어 임의 값으로는 바뀌지 않고, 여러 번 불러도 결과가 같습니다.
   // 관리용: 잘못 올린 메시지(와 그 첨부)를 지웁니다. API 키(ROOM_KEY/API_KEY)가 있어야 하며,
   // 다른 메시지가 참조하지 않는 첨부만 함께 지웁니다.
@@ -1023,7 +1043,7 @@ async function handleApi(request, env, url, ctx) {
       const out = await postMessage(env, slug, payload || {});
       if (out.error) return json({ ok: false, error: 'invalid_request', message: out.error }, out.status || 400);
 
-      // 제미나이 자동 답글: 사용자 화면의 201 응답이 늦어지지 않도록 ctx.waitUntil 로 띄웁니다.
+      // 제민이 자동 답글: 사용자 화면의 201 응답이 늦어지지 않도록 ctx.waitUntil 로 띄웁니다.
       const saved = out.message;
       if (saved && env.GEMINI_API_KEY && shouldGeminiReply(saved.sender, saved.content)) {
         const job = runGeminiReply(env, room, saved);

@@ -278,6 +278,12 @@ schema_txt = read("schema.sql")
 (oks if "create table if not exists tasks" in schema_txt else fails).append("schema.sql tasks 테이블")
 (oks if "result_note" in tasks_js and "assignee" in tasks_js and "status" in tasks_js else fails).append("tasks.js: 담당·상태·결과 메모 UI")
 
+# 16) 2026-12-17 와이드 2×2 · 휴게공간 복원 — '회의·휴게' 잔여 표기 0건, '휴게공간' 통일
+for name, src in (("index.html", html), ("office.js", js), ("office-scene.js", scene)):
+    n = src.count("회의·휴게")
+    (oks if n == 0 else fails).append(f"'회의·휴게' 잔여 표기 {name}: {n}건")
+(oks if "휴게공간" in scene and "휴게공간" in js else fails).append("휴게공간 명칭 통일")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

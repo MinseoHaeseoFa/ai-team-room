@@ -3,7 +3,7 @@
  *   이름: '함께 일하다(Collaborate)' + '실험실(Lab)'
  *
  * - 무대 그림은 office-scene.js 가 그립니다.
- *   (가운데 김실장 비서실장 총괄석 · 왼쪽 비서실 · 오른쪽 폴리코드팀 · 앞쪽 회의·휴게공간)
+ *   (가운데 김실장 비서실장 총괄석 · 왼쪽 비서실 · 오른쪽 폴리코드팀 2×2 · 앞쪽 휴게공간)
  * - 팀 이름 '폴리코드팀 (PolyCode Team)'과 부서명 '비서실'은 그대로 둡니다.
  * - 이 파일은 회의실 API(/api/rooms, /api/rooms/general/messages)에서 읽어
  *   캐릭터 상태(작업 중/대기/휴가 중)와 두 현황판(비서실 · 폴리코드팀) 내용을 만들고,
@@ -502,9 +502,9 @@ function renderInspector(sel) {
   } else if (sel.kind === 'lounge') {
     html += '<div class="ins-head">' +
       '<div class="ins-avatar">☕</div>' +
-      '<div class="ins-title"><h2>회의·휴게공간</h2><p>앞쪽 중앙 · 원형 찻상 · 크림 소파 라운지</p></div>' +
+      '<div class="ins-title"><h2>휴게공간</h2><p>앞쪽 중앙 · 크림 소파 · 원형 찻상 · 찻주전자</p></div>' +
       '<button class="ins-close" type="button" data-act="close" aria-label="닫기">×</button></div>';
-    html += '<div class="ins-sec"><h3>이렇게 씁니다</h3><p>여럿이 모여 정할 안건은 둥근 회의 테이블에서, 잠깐 쉴 때는 라운지 소파에서. 회의는 아래 버튼으로 회의실 #general에서 바로 엽니다.</p></div>';
+    html += '<div class="ins-sec"><h3>이렇게 씁니다</h3><p>크림 소파와 원형 찻상이 놓인 자리입니다. 잠깐 쉬거나 둘러앉을 이야기가 있을 때 쓰고, 여럿이 모여 정할 안건의 회의는 아래 버튼으로 회의실 #general에서 바로 엽니다.</p></div>';
     if (state.connected) {
       html += '<div class="ins-sec"><h3>회의실 방</h3>' + roomRows() + '</div>';
     }
@@ -537,7 +537,7 @@ function bubbleTextFor(kind, key) {
     var total = state.rooms.reduce(function (a, r) { return a + r.count; }, 0);
     return state.rooms.length + '개 방 · 메시지 ' + total + '건 · ' + (state.board && state.board.notice ? '최근 공지 ' + state.board.notice.time : '공지 없음');
   }
-  if (kind === 'lounge') return state.connected ? '회의·휴게공간 · 회의실 #general로 바로 갈 수 있습니다.' : '회의·휴게공간 · 회의실 비밀번호를 넣으면 방 목록이 열립니다.';
+  if (kind === 'lounge') return state.connected ? '휴게공간 · 크림 소파와 원형 찻상 · 회의실 #general로 바로 갈 수 있습니다.' : '휴게공간 · 크림 소파와 원형 찻상 · 회의실 비밀번호를 넣으면 방 목록이 열립니다.';
   return '';
 }
 

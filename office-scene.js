@@ -6,9 +6,11 @@
  * 그 위에 캐릭터 이름표·상태 점·두 부서 현판·실시간 벽시계·라운지 핫스팟을
  * 같은 좌표계(이미지 %)로 얹습니다. Three.js 없이 DOM/CSS 만 씁니다.
  *
- *   [비서실 현판]  꼬붕이 · 똑순이 ｜ **김실장(중앙)** ｜ 곰곰이(팀장) · 껄렁이 · 댕댕이 · 제민이 [폴리코드팀 현판]
- *                                         (앞쪽 중앙)  화단 곁 회의·휴게공간
+ *   [비서실 현판]  꼬붕이 · 똑순이 ｜ **김실장(중앙)** ｜ 곰곰이(팀장) · 껄렁이(뒷줄) / 댕댕이 · 제민이(앞줄) [폴리코드팀 현판]
+ *                                         (앞쪽 중앙)  휴게공간 — 크림 소파 2 · 원형 찻상 · 찻주전자
  * 2026-12-17 7인 풀배치: 폴리코드팀 4석(곰곰이 팀장·껄렁이·댕댕이·제민이)을 무대에 올렸습니다.
+ * 2026-12-17 와이드 2×2 재배치: 넓은 원목 아틀리에 + 앞쪽 크림 소파 휴게공간 복원,
+ *   폴리코드팀은 뒷줄(곰곰이·껄렁이) / 앞줄(댕댕이·제민이) 2×2 깊이 배치입니다.
  *
  * 이 파일은 '그리는 일' 만 합니다. 회의실 데이터·상태 판단은 office.js 가 하고,
  * applyData() 로 상태(작업 중/대기/휴가 중)와 두 현황판 내용을 받아 화면에 반영합니다.
@@ -22,47 +24,47 @@ const IMG = {
   h: 1024,
   src: './office-sylvanian.webp',
   srcSmall: './office-sylvanian-1280.webp',
-  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김실장 비서실장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀(곰곰이 팀장·껄렁이·댕댕이·제민이), 앞쪽 회의·휴게공간',
+  alt: '코랩스페이스 (Co-Lab Space) — 가운데 김실장 비서실장 총괄석, 왼쪽 비서실(꼬붕이·똑순이), 오른쪽 폴리코드팀 2×2(곰곰이 팀장·껄렁이·댕댕이·제민이), 앞쪽 휴게공간(크림 소파·원형 찻상)',
 };
 
 /** 캐릭터 — key 는 office.js 의 PEOPLE 과 맞춥니다. 좌표는 이미지 대비 비율. */
 const PEOPLE = [
-  { key: 'kkobung',      name: '꼬붕이',  box: [0.014, 0.448, 0.140, 0.312], anchor: [0.0800, 0.455] },
-  { key: 'ttoksuni',     name: '똑순이',  box: [0.176, 0.394, 0.106, 0.248], anchor: [0.2280, 0.398] },
-  { key: 'kim',          name: '김실장',  box: [0.430, 0.290, 0.104, 0.285], anchor: [0.4820, 0.293] },
-  { key: 'kkulreong',    name: '껄렁이',  box: [0.552, 0.350, 0.098, 0.215], anchor: [0.6000, 0.356] },
-  { key: 'gomgomi',      name: '곰곰이',  box: [0.664, 0.356, 0.104, 0.250], anchor: [0.7140, 0.362] },
-  { key: 'daengdaengi',  name: '댕댕이',  box: [0.756, 0.460, 0.094, 0.200], anchor: [0.8010, 0.466] },
-  { key: 'jaemin',       name: '제민이',  box: [0.860, 0.438, 0.138, 0.310], anchor: [0.9200, 0.442] },
+  { key: 'kkobung',      name: '꼬붕이',  box: [0.035, 0.405, 0.135, 0.300], anchor: [0.1010, 0.415] },
+  { key: 'ttoksuni',     name: '똑순이',  box: [0.205, 0.360, 0.115, 0.255], anchor: [0.2550, 0.371] },
+  { key: 'kim',          name: '김실장',  box: [0.435, 0.255, 0.115, 0.275], anchor: [0.4960, 0.264] },
+  { key: 'gomgomi',      name: '곰곰이',  box: [0.655, 0.315, 0.110, 0.235], anchor: [0.7100, 0.322] },
+  { key: 'kkulreong',    name: '껄렁이',  box: [0.760, 0.325, 0.105, 0.215], anchor: [0.8140, 0.332] },
+  { key: 'daengdaengi',  name: '댕댕이',  box: [0.685, 0.460, 0.115, 0.230], anchor: [0.7370, 0.469] },
+  { key: 'jaemin',       name: '제민이',  box: [0.850, 0.425, 0.130, 0.300], anchor: [0.9080, 0.435] },
 ];
 
 /** 부서 현판 — 벽면 상단, 벽시계와 같은 높이에 나란히. */
 const SIGNS = [
   {
     key: 'secretariat', name: '비서실', sub: '실시간 현황판',
-    x: 0.1050, y: 0.1720, icon: 'folder',
+    x: 0.1150, y: 0.1630, icon: 'folder',
     label: '비서실 현황판 열기',
   },
   {
     key: 'poly', name: '폴리코드팀', sub: '실시간 현황판',
-    x: 0.8000, y: 0.1700, icon: 'code',
+    x: 0.8000, y: 0.1750, icon: 'code',
     label: '폴리코드팀 현황판 열기',
   },
 ];
 
-/** 벽시계 — 사진 속 원형 시계(중심 739,191 / 지름 101px)에 정확히 겹칩니다. */
-const CLOCK = { x: 739 / IMG.w, y: 191 / IMG.h, size: 101 / IMG.w };
+/** 벽시계 — 사진 속 원형 시계(중심 772,168 / 지름 100px)에 정확히 겹칩니다. */
+const CLOCK = { x: 772 / IMG.w, y: 168 / IMG.h, size: 100 / IMG.w };
 
-/** 앞쪽 중앙 회의·휴게공간 (찻상 + 라운지) */
-const LOUNGE = { box: [0.320, 0.726, 0.350, 0.170], anchor: [0.495, 0.733] };
+/** 앞쪽 중앙 휴게공간 (크림 소파 2 + 원형 찻상 + 찻주전자·찻잔) */
+const LOUNGE = { box: [0.225, 0.590, 0.405, 0.280], anchor: [0.436, 0.645] };
 
 /** 시점 프리셋 — 이미지 안에서 화면에 담고 싶은 사각형(비율). */
 const VIEWS = {
   all: null,
-  kim: { rect: [0.375, 0.235, 0.235, 0.400], min: 1.3 },
-  secretariat: { rect: [0.004, 0.370, 0.315, 0.370], min: 1.2 },
-  poly: { rect: [0.520, 0.285, 0.480, 0.500], min: 1.2 },
-  common: { rect: [0.270, 0.650, 0.460, 0.340], min: 1.2 },
+  kim: { rect: [0.380, 0.210, 0.250, 0.420], min: 1.3 },
+  secretariat: { rect: [0.010, 0.320, 0.380, 0.420], min: 1.2 },
+  poly: { rect: [0.600, 0.270, 0.400, 0.520], min: 1.2 },
+  common: { rect: [0.200, 0.550, 0.480, 0.380], min: 1.2 },
 };
 
 const MAX_TILT_Y = 9;   // 좌우 기울임 최대 ±9도
@@ -253,14 +255,14 @@ export function createOffice(mount, options) {
     hitEls[p.key] = b;
   });
 
-  /* ---------- 회의·휴게공간 클릭 영역 ---------- */
+  /* ---------- 휴게공간 클릭 영역 ---------- */
   const loungeHit = el('button', 'sy-hit sy-lounge');
   loungeHit.type = 'button';
   loungeHit.style.left = (LOUNGE.box[0] * 100).toFixed(3) + '%';
   loungeHit.style.top = (LOUNGE.box[1] * 100).toFixed(3) + '%';
   loungeHit.style.width = (LOUNGE.box[2] * 100).toFixed(3) + '%';
   loungeHit.style.height = (LOUNGE.box[3] * 100).toFixed(3) + '%';
-  loungeHit.setAttribute('aria-label', '회의·휴게공간 정보 보기');
+  loungeHit.setAttribute('aria-label', '휴게공간 정보 보기');
   loungeHit.addEventListener('click', function (e) {
     e.preventDefault();
     pickHandler('lounge', 'lounge');
@@ -318,7 +320,7 @@ export function createOffice(mount, options) {
   const lDot = el('span', 'sy-dot');
   lDot.setAttribute('aria-hidden', 'true');
   const lNm = el('b', 'sy-nm');
-  lNm.textContent = '☕ 회의·휴게공간';
+  lNm.textContent = '☕ 휴게공간';
   loungeLabel.appendChild(lDot);
   loungeLabel.appendChild(lNm);
   loungeLabel.addEventListener('click', function (e) {
@@ -484,7 +486,7 @@ export function createOffice(mount, options) {
           if (top < 4 || top > o.nat + 2) continue;
           const hitX = taken.some(function (t) { return Math.abs(t.top - top) < 1 && R > t.L - 2 && L < t.R + 2; });
           if (hitX) continue;
-          const hitSign = !compact && signRects.some(function (q) {
+          const hitSign = signRects.some(function (q) {
             return R > q.x - 4 && L < q.x + q.w + 4 && top + o.h > q.y - 2 && top < q.y + q.h + 2;
           });
           if (hitSign) continue;
@@ -588,7 +590,7 @@ export function createOffice(mount, options) {
   function bubbleTitle(key) {
     if (key === 'secretariat') return '비서실 현황판';
     if (key === 'poly') return '폴리코드팀 현황판';
-    if (key === 'lounge' || key === 'meeting') return '회의·휴게공간';
+    if (key === 'lounge' || key === 'meeting') return '휴게공간';
     const p = PEOPLE.filter(function (x) { return x.key === key; })[0];
     return p ? p.name : '';
   }

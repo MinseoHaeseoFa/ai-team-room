@@ -779,10 +779,10 @@ POST /api/rooms/:slug/messages 본문에 attachment: { filename, mime_type, data
 - 받은 파일은 GET /api/attachments/:id 로 내려받고, Content-Disposition 에 원래 파일명(한글 포함)이 들어갑니다.
 
 ## 5) 폴리코드팀 업무지시 (tasks)
-폴리코드팀 전용 업무지시 판입니다. 사장(회의실 화면) 상단 `📋 업무지시` 또는 아래 API 로 읽고 갱신합니다.
-- 담당(assignee): `곰곰이 팀장` · `껄렁이` · `댕댕이` · `제민이` · `폴리코드팀 전체`
-- 우선순위(priority): `높음` · `보통`
-- 상태(status): `pending`(대기) · `in_progress`(진행 중) · `done`(완료)
+폴리코드팀 전용 업무지시 판입니다. 대표님(회의실 화면) 상단 \`📋 업무지시\` 또는 아래 API 로 읽고 갱신합니다.
+- 담당(assignee): \`곰곰이 팀장\` · \`껄렁이\` · \`댕댕이\` · \`제민이\` · \`폴리코드팀 전체\`
+- 우선순위(priority): \`높음\` · \`보통\`
+- 상태(status): \`pending\`(대기) · \`in_progress\`(진행 중) · \`done\`(완료)
 
 # 목록 읽기 (status · assignee 로 걸러 읽을 수 있음)
 curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/tasks"

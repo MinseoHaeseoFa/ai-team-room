@@ -1250,11 +1250,10 @@ export default {
     if (url.pathname === '/room/') {
       return Response.redirect(url.origin + '/room' + url.search, 308);
     }
-    // 2026-12-17: 공식 소개 페이지 — /intro → intro.html (확장자 없이도 열리게 서버에서 확정)
-    if (url.pathname === '/intro' || url.pathname === '/intro/') {
-      const target = new URL(request.url);
-      target.pathname = '/intro.html';
-      return env.ASSETS.fetch(new Request(target.toString(), request));
+    // 2026-12-17: 공식 소개 페이지 /intro 는 정적 자산(intro.html)이 그대로 서빙됩니다.
+    //   · Pages 가 /intro.html → /intro 로 정규화하므로 워커에서 /intro.html 로 되돌리면 무한 리다이렉트가 됩니다.
+    if (url.pathname === '/intro/') {
+      return Response.redirect(url.origin + '/intro' + url.search, 308);
     }
 
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {

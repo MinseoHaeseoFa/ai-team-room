@@ -122,7 +122,7 @@ function corsHeaders(request) {
   const origin = (request && request.headers.get('origin')) || '';
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Room-Key',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',

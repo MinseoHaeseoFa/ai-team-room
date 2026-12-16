@@ -42,3 +42,20 @@ insert or ignore into rooms (slug, name, description, position) values
 
 -- 이미 쓰고 있던 DB라면 아래 한 줄로 예전 방 3개를 지웁니다(지우기 전에 남은 글을 백업하세요).
 -- delete from rooms where slug in ('audit', 'village', 'creative');
+
+-- 폴리코드팀 업무지시 (2026-12-17 추가 — _worker.js 의 ensureTasksTable 로도 자동 생성됩니다)
+-- 담당: 곰곰이 팀장 / 껄렁이 / 댕댕이 / 제민이 / 폴리코드팀 전체
+-- 우선순위: 높음 / 보통 · 상태: pending / in_progress / done
+create table if not exists tasks (
+  id          integer primary key autoincrement,
+  title       text not null,
+  description text not null default '',
+  assignee    text not null default '폴리코드팀 전체',
+  priority    text not null default '보통',
+  status      text not null default 'pending',
+  result_note text not null default '',
+  created_at  text not null,
+  updated_at  text not null
+);
+
+create index if not exists idx_tasks_status on tasks(status);

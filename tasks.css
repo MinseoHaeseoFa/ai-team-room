@@ -1,0 +1,112 @@
+/* 코랩스페이스 — 폴리코드팀 📋 업무지시 드로어 (2026-12-17) */
+.tk-backdrop{
+  position:fixed; inset:0; z-index:2000; display:flex; justify-content:flex-end;
+  background:rgba(5,8,13,.62); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  color:#f2f5fa; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+  font-size:14px; line-height:1.5; text-align:left;
+}
+.tk-backdrop[hidden]{display:none}
+.tk-panel{
+  width:min(580px,100%); height:100%; display:flex; flex-direction:column; min-height:0;
+  background:#12161e; border-left:1px solid rgba(255,255,255,.14);
+  box-shadow:-24px 0 70px rgba(0,0,0,.5);
+}
+.tk-panel *{box-sizing:border-box}
+.tk-head{
+  display:flex; align-items:flex-start; gap:10px; padding:14px 16px 12px;
+  border-bottom:1px solid rgba(255,255,255,.12); flex:0 0 auto;
+}
+.tk-head h2{margin:0; font-size:17px; line-height:1.35; letter-spacing:-.01em; color:#fff}
+.tk-head p{margin:3px 0 0; font-size:11.5px; color:#a9b2c1}
+.tk-x{
+  margin-left:auto; flex:0 0 auto; width:44px; height:44px; margin-top:-6px; margin-right:-8px;
+  display:grid; place-items:center; border:0; background:transparent; color:#c2cad6;
+  font-size:24px; line-height:1; border-radius:12px; cursor:pointer;
+}
+.tk-x:hover{background:rgba(255,255,255,.08); color:#fff}
+.tk-body{
+  flex:1 1 auto; min-height:0; overflow-y:auto; padding:12px 16px 24px;
+  display:flex; flex-direction:column; gap:10px; -webkit-overflow-scrolling:touch;
+}
+.tk-form{
+  display:flex; flex-direction:column; gap:8px; padding:12px;
+  border:1px solid rgba(255,255,255,.12); border-radius:14px; background:#171c26;
+}
+.tk-input,.tk-select,.tk-textarea{
+  width:100%; min-height:44px; padding:10px 11px; border-radius:10px;
+  border:1px solid #2c3645; background:#0e1218; color:#f2f5fa;
+  font:inherit; font-size:14px; line-height:1.45; outline:none;
+}
+.tk-textarea{resize:vertical; min-height:54px}
+.tk-input:focus,.tk-select:focus,.tk-textarea:focus{border-color:#ff5c8a; box-shadow:0 0 0 2px rgba(255,92,138,.22)}
+.tk-input::placeholder,.tk-textarea::placeholder{color:#7c8798}
+.tk-row{display:flex; gap:8px; flex-wrap:wrap}
+.tk-field{flex:1 1 140px; min-width:0; display:flex; flex-direction:column; gap:4px}
+.tk-field > span,.tk-mini > span,.tk-note-wrap > span{font-size:11px; color:#9da7b7}
+.tk-btn{
+  min-height:44px; padding:10px 14px; border-radius:11px; cursor:pointer;
+  border:1px solid #2c3645; background:#1c232e; color:#e8edf5;
+  font:inherit; font-size:13.5px; font-weight:700;
+}
+.tk-btn:hover{background:#232c39}
+.tk-btn:focus-visible,.tk-select:focus-visible,.tk-input:focus-visible,.tk-textarea:focus-visible{outline:2px solid #ff5c8a; outline-offset:2px}
+.tk-btn-primary{border-color:#ff5c8a; background:#ff5c8a; color:#210b13}
+.tk-btn-primary:hover{background:#ff739b}
+.tk-btn-primary:disabled{opacity:.55; cursor:default}
+.tk-btn-sm{min-height:36px; padding:6px 10px; font-size:12px; border-radius:9px}
+.tk-filters{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.tk-chips{display:flex; flex-wrap:wrap; gap:6px}
+.tk-chip{
+  min-height:36px; padding:6px 11px; border-radius:999px; cursor:pointer;
+  border:1px solid #2c3645; background:#171d27; color:#b8c2d0; font:inherit; font-size:12.5px; font-weight:600;
+}
+.tk-chip[aria-pressed="true"]{background:#3a1f2a; border-color:#ff5c8a; color:#ffd7e5}
+.tk-select-sm{min-height:36px; padding:6px 9px; font-size:12.5px; width:auto; max-width:100%}
+.tk-meta{font-size:12px; color:#9da7b7}
+.tk-msg{min-height:16px; font-size:12px; color:#9ae6b4}
+.tk-msg.is-err{color:#ff9aa8}
+.tk-list{display:flex; flex-direction:column; gap:10px}
+.tk-empty{padding:18px 6px; text-align:center; color:#9da7b7; font-size:13px; line-height:1.7}
+.tk-card{
+  border:1px solid rgba(255,255,255,.12); border-radius:14px; background:#171c26;
+  padding:12px; display:flex; flex-direction:column; gap:8px;
+}
+.tk-card[data-status="done"]{opacity:.82}
+.tk-card-top{display:flex; align-items:flex-start; gap:8px}
+.tk-title{margin:0; flex:1 1 auto; min-width:0; font-size:14.5px; line-height:1.4; word-break:break-word; color:#fff}
+.tk-pri{
+  display:inline-block; margin-right:6px; padding:1px 7px; border-radius:7px; vertical-align:2px;
+  background:#4a1d2a; border:1px solid #ff5c8a; color:#ffd7e5; font-size:11px; font-weight:700;
+}
+.tk-st{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:7px; vertical-align:2px; font-size:11px; font-weight:700; border:1px solid #2c3645; color:#b8c2d0}
+.tk-st[data-s="pending"]{color:#ffd7a3; border-color:#6b4d24; background:#2e2415}
+.tk-st[data-s="in_progress"]{color:#a8d5ff; border-color:#2e5a80; background:#152534}
+.tk-st[data-s="done"]{color:#9ae6b4; border-color:#28503a; background:#132a1e}
+.tk-del{
+  flex:0 0 auto; min-height:32px; padding:4px 8px; border-radius:8px; cursor:pointer;
+  border:1px solid #3a2a30; background:transparent; color:#c08a97; font:inherit; font-size:11.5px;
+}
+.tk-del:hover{border-color:#ff5c8a; color:#ffd7e5}
+.tk-desc{margin:0; font-size:13px; color:#c7d0dc; white-space:pre-wrap; word-break:break-word}
+.tk-card-row{display:flex; gap:8px; flex-wrap:wrap}
+.tk-mini{flex:1 1 130px; min-width:0; display:flex; flex-direction:column; gap:3px}
+.tk-note-wrap{display:flex; flex-direction:column; gap:3px}
+.tk-note{min-height:52px; font-size:13px}
+.tk-card-foot{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.tk-time{margin-right:auto; font-size:11px; color:#7f8a9b}
+.tk-connect{
+  border:1px solid rgba(255,255,255,.12); border-radius:14px; background:#171c26; padding:14px;
+  display:flex; flex-direction:column; gap:8px;
+}
+.tk-connect[hidden]{display:none}
+.tk-connect p{margin:0; font-size:12.5px; color:#b8c2d0; line-height:1.6}
+.tk-connect-row{display:flex; gap:8px}
+.tk-connect-row .tk-input{flex:1 1 auto; min-width:0}
+.tk-connect .tk-err{min-height:16px; font-size:12px; color:#ff9aa8}
+.tk-hidden{display:none !important}
+@media (max-width:600px){
+  .tk-panel{width:100%; border-left:0}
+  .tk-head{padding:12px 14px 10px}
+  .tk-body{padding:10px 12px 22px}
+  .tk-field{flex:1 1 calc(50% - 4px)}
+}

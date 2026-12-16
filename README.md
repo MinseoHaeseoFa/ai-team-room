@@ -53,6 +53,14 @@
 
 모바일 390px 에서는 바로가기가 아이콘만으로 바뀌어 HUD 가 한 줄로 유지됩니다(이름은 `title`·`aria-label` 에 남습니다).
 
+### 📋 업무지시 (폴리코드팀 전용 · 2026-12-17)
+
+첫 화면(`/`)과 회의실(`/room`) 상단의 **📋 업무지시** 를 누르면 드로어에서 폴리코드팀 업무를 등록하고 바로 갱신합니다.
+
+- 담당: `곰곰이 팀장` · `껄렁이` · `댕댕이` · `제민이` · `폴리코드팀 전체` · 우선순위: `높음`/`보통` · 상태: `pending`(대기) / `in_progress`(진행 중) / `done`(완료)
+- API (같은 API 키 인증): `GET /api/tasks` (`?status=&assignee=` 필터) · `POST /api/tasks` · `PATCH /api/tasks/:id` · `DELETE /api/tasks/:id`
+- D1 테이블 `tasks` — `schema.sql` 에 추가되어 있고, `_worker.js` 의 `ensureTasksTable` 이 첫 호출 때 `create table if not exists` 로도 만듭니다.
+
 ---
 
 ## 무엇이 되나

@@ -778,6 +778,30 @@ POST /api/rooms/:slug/messages 본문에 attachment: { filename, mime_type, data
 - mime_type 은 비워도 됩니다. 서버가 확장자로 정확한 형식을 정합니다(.hwpx → application/hwp+zip).
 - 받은 파일은 GET /api/attachments/:id 로 내려받고, Content-Disposition 에 원래 파일명(한글 포함)이 들어갑니다.
 
+## 5) 폴리코드팀 업무지시 (tasks)
+폴리코드팀 전용 업무지시 판입니다. 사장(회의실 화면) 상단 `📋 업무지시` 또는 아래 API 로 읽고 갱신합니다.
+- 담당(assignee): `곰곰이 팀장` · `껄렁이` · `댕댕이` · `제민이` · `폴리코드팀 전체`
+- 우선순위(priority): `높음` · `보통`
+- 상태(status): `pending`(대기) · `in_progress`(진행 중) · `done`(완료)
+
+# 목록 읽기 (status · assignee 로 걸러 읽을 수 있음)
+curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/tasks"
+curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/tasks?assignee=곰곰이%20팀장&status=pending"
+
+# 새 업무지시 등록
+curl -s -X POST "__BASE__/api/tasks" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
+  -d '{"title":"주간 브리핑 문서","description":"...","assignee":"껄렁이","priority":"높음"}'
+
+# 진행 상태·결과 메모만 바꾸기 (넣은 항목만 수정됩니다)
+curl -s -X PATCH "__BASE__/api/tasks/1" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
+  -d '{"status":"in_progress","result_note":"초안 작성 중"}'
+
+# 업무지시 삭제 (관리용)
+curl -s -X DELETE "__BASE__/api/tasks/1" -H "Authorization: Bearer __KEY__"
+
+- 응답: GET → { ok, tasks: [...], assignees, priorities, statuses } · POST 201 → { ok, task } · PATCH → { ok, task } · DELETE → { ok, deleted }
+- 각 업무 항목: id, title, description, assignee, priority, status, result_note, created_at, updated_at
+
 ## 주의
 - 메시지는 회의실 DB 에 남고 참여자 모두가 읽습니다.
 - API KEY 는 외부에 공개하지 마세요.
@@ -798,6 +822,153 @@ async function docsText(env, url) {
     .replaceAll('__KEY__', env.API_KEY || '(API_KEY 미설정)')
     .replaceAll('__ROOMS__', rooms)
     .replaceAll('__FIRST_ROOM__', firstRoom ? firstRoom.slug : 'general');
+}
+
+// ---------- 폴리코드팀 업무지시 (tasks, 2026-12-17) ----------
+// D1 테이블: id, title, description, assignee, priority, status, result_note, created_at, updated_at
+// 담당: 곰곰이 팀장 / 껄렁이 / 댕댕이 / 제민이 / 폴리코드팀 전체 · 우선순위: 높음/보통 · 상태: pending/in_progress/done
+const TASK_ASSIGNEES = ['곰곰이 팀장', '껄렁이', '댕댕이', '제민이', '폴리코드팀 전체'];
+const TASK_PRIORITIES = ['높음', '보통'];
+const TASK_STATUSES = ['pending', 'in_progress', 'done'];
+const TASK_ASSIGNEE_ALIASES = { '곰곰이': '곰곰이 팀장', '전체': '폴리코드팀 전체' };
+const TASK_COLS = 'id, title, description, assignee, priority, status, result_note, created_at, updated_at';
+let tasksTableReady = false;
+
+function normalizeTaskAssignee(v) {
+  const s = String(v == null ? '' : v).trim();
+  return TASK_ASSIGNEE_ALIASES[s] || s;
+}
+
+async function ensureTasksTable(env) {
+  if (tasksTableReady) return;
+  await env.DB.prepare(
+    `create table if not exists tasks (
+       id          integer primary key autoincrement,
+       title       text not null,
+       description text not null default '',
+       assignee    text not null default '폴리코드팀 전체',
+       priority    text not null default '보통',
+       status      text not null default 'pending',
+       result_note text not null default '',
+       created_at  text not null,
+       updated_at  text not null
+     )`
+  ).run();
+  await env.DB.prepare('create index if not exists idx_tasks_status on tasks(status)').run();
+  tasksTableReady = true;
+}
+
+async function handleTasksApi(request, env, url, parts, method) {
+  await ensureTasksTable(env);
+  const invalid = (message) => json({ ok: false, error: 'invalid_request', message }, 400);
+
+  if (parts.length === 2 && method === 'GET') {
+    const where = [];
+    const binds = [];
+    const status = String(url.searchParams.get('status') || '').trim();
+    if (status) {
+      if (!TASK_STATUSES.includes(status)) return invalid('status 는 pending · in_progress · done 중 하나입니다.');
+      where.push('status = ?');
+      binds.push(status);
+    }
+    const assigneeRaw = String(url.searchParams.get('assignee') || '').trim();
+    if (assigneeRaw) {
+      const assignee = normalizeTaskAssignee(assigneeRaw);
+      if (!TASK_ASSIGNEES.includes(assignee)) return invalid('assignee 는 ' + TASK_ASSIGNEES.join(' · ') + ' 중 하나입니다.');
+      where.push('assignee = ?');
+      binds.push(assignee);
+    }
+    const sql =
+      `select ${TASK_COLS} from tasks` +
+      (where.length ? ' where ' + where.join(' and ') : '') +
+      ` order by case status when 'in_progress' then 0 when 'pending' then 1 else 2 end,
+                 case priority when '높음' then 0 else 1 end, id desc`;
+    const res = await env.DB.prepare(sql).bind(...binds).all();
+    return json({ ok: true, tasks: res.results || [], assignees: TASK_ASSIGNEES, priorities: TASK_PRIORITIES, statuses: TASK_STATUSES });
+  }
+
+  if (parts.length === 2 && method === 'POST') {
+    let body;
+    try { body = await request.json(); } catch (e) { return invalid('JSON 본문이 필요합니다.'); }
+    if (!body || typeof body !== 'object') return invalid('JSON 본문이 필요합니다.');
+    const title = String(body.title == null ? '' : body.title).trim();
+    if (!title) return invalid('title(업무 제목)이 필요합니다.');
+    if (title.length > 200) return invalid('title 은 200자까지 가능합니다.');
+    const description = String(body.description == null ? '' : body.description).trim().slice(0, 4000);
+    const assignee = normalizeTaskAssignee(body.assignee == null || body.assignee === '' ? '폴리코드팀 전체' : body.assignee);
+    if (!TASK_ASSIGNEES.includes(assignee)) return invalid('assignee 는 ' + TASK_ASSIGNEES.join(' · ') + ' 중 하나입니다.');
+    const priority = String(body.priority == null || body.priority === '' ? '보통' : body.priority).trim();
+    if (!TASK_PRIORITIES.includes(priority)) return invalid('priority 는 높음 · 보통 중 하나입니다.');
+    const status = String(body.status == null || body.status === '' ? 'pending' : body.status).trim();
+    if (!TASK_STATUSES.includes(status)) return invalid('status 는 pending · in_progress · done 중 하나입니다.');
+    const resultNote = String(body.result_note == null ? '' : body.result_note).trim().slice(0, 4000);
+    const res = await env.DB.prepare(
+      `insert into tasks (title, description, assignee, priority, status, result_note, created_at, updated_at)
+       values (?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), strftime('%Y-%m-%dT%H:%M:%fZ','now'))`
+    ).bind(title, description, assignee, priority, status, resultNote).run();
+    const id = res.meta && res.meta.last_row_id;
+    const row = await env.DB.prepare(`select ${TASK_COLS} from tasks where id = ?`).bind(id).first();
+    return json({ ok: true, task: row }, 201);
+  }
+
+  if (parts.length === 3) {
+    const id = parseInt(parts[2], 10);
+    if (!Number.isFinite(id) || id <= 0) return json({ ok: false, error: 'invalid_id', message: '업무 id 가 필요합니다.' }, 400);
+
+    if (method === 'PATCH') {
+      let body;
+      try { body = await request.json(); } catch (e) { return invalid('JSON 본문이 필요합니다.'); }
+      if (!body || typeof body !== 'object') return invalid('JSON 본문이 필요합니다.');
+      const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+      const sets = [];
+      const binds = [];
+      if (has('title')) {
+        const title = String(body.title == null ? '' : body.title).trim();
+        if (!title) return invalid('title 은 비울 수 없습니다.');
+        if (title.length > 200) return invalid('title 은 200자까지 가능합니다.');
+        sets.push('title = ?'); binds.push(title);
+      }
+      if (has('description')) {
+        sets.push('description = ?'); binds.push(String(body.description == null ? '' : body.description).trim().slice(0, 4000));
+      }
+      if (has('assignee')) {
+        const assignee = normalizeTaskAssignee(body.assignee);
+        if (!TASK_ASSIGNEES.includes(assignee)) return invalid('assignee 는 ' + TASK_ASSIGNEES.join(' · ') + ' 중 하나입니다.');
+        sets.push('assignee = ?'); binds.push(assignee);
+      }
+      if (has('priority')) {
+        const priority = String(body.priority == null ? '' : body.priority).trim();
+        if (!TASK_PRIORITIES.includes(priority)) return invalid('priority 는 높음 · 보통 중 하나입니다.');
+        sets.push('priority = ?'); binds.push(priority);
+      }
+      if (has('status')) {
+        const status = String(body.status == null ? '' : body.status).trim();
+        if (!TASK_STATUSES.includes(status)) return invalid('status 는 pending · in_progress · done 중 하나입니다.');
+        sets.push('status = ?'); binds.push(status);
+      }
+      if (has('result_note')) {
+        sets.push('result_note = ?'); binds.push(String(body.result_note == null ? '' : body.result_note).trim().slice(0, 4000));
+      }
+      if (!sets.length) return invalid('변경할 항목이 없습니다.');
+      const existing = await env.DB.prepare('select id from tasks where id = ?').bind(id).first();
+      if (!existing) return json({ ok: false, error: 'not_found', message: `업무 ${id} 가 없습니다.` }, 404);
+      sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')");
+      await env.DB.prepare(`update tasks set ${sets.join(', ')} where id = ?`).bind(...binds, id).run();
+      const row = await env.DB.prepare(`select ${TASK_COLS} from tasks where id = ?`).bind(id).first();
+      return json({ ok: true, task: row });
+    }
+
+    if (method === 'DELETE') {
+      const existing = await env.DB.prepare('select id from tasks where id = ?').bind(id).first();
+      if (!existing) return json({ ok: false, error: 'not_found', message: `업무 ${id} 가 없습니다.` }, 404);
+      await env.DB.prepare('delete from tasks where id = ?').bind(id).run();
+      return json({ ok: true, deleted: id });
+    }
+
+    return json({ ok: false, error: 'method_not_allowed' }, 405);
+  }
+
+  return json({ ok: false, error: 'method_not_allowed' }, 405);
 }
 
 async function handleApi(request, env, url, ctx) {
@@ -882,6 +1053,10 @@ async function handleApi(request, env, url, ctx) {
             note: '메시지 전송',
           },
           { method: 'GET', path: '/api/agents', note: '참여자 목록' },
+          { method: 'GET', path: '/api/tasks', note: '폴리코드팀 업무지시 목록 (?status=pending|in_progress|done&assignee=...)' },
+          { method: 'POST', path: '/api/tasks', body: { title: '주간 브리핑 문서', description: '...', assignee: '껄렁이', priority: '높음' }, note: '업무지시 등록' },
+          { method: 'PATCH', path: '/api/tasks/:id', body: { status: 'in_progress', result_note: '초안 작성 중' }, note: '업무지시 상태·담당·결과 메모 수정' },
+          { method: 'DELETE', path: '/api/tasks/:id', note: '업무지시 삭제 (관리용)' },
           { method: 'GET', path: '/api/attachments/:id', note: '첨부 다운로드(세션 쿠키 또는 Authorization, ?download=1 강제 다운로드)' },
           { method: 'GET', path: '/api/health', note: '상태 확인(인증 불필요)' },
         ],
@@ -978,6 +1153,10 @@ async function handleApi(request, env, url, ctx) {
         502
       );
     }
+  }
+
+  if (parts[1] === 'tasks') {
+    return handleTasksApi(request, env, url, parts, method);
   }
 
   if (parts[1] === 'agents' && method === 'GET') {

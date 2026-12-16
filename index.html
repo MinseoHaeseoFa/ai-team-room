@@ -496,6 +496,7 @@
     .sy-label{transition:none}
   }
 </style>
+<link rel="stylesheet" href="./tasks.css">
 </head>
 <body>
 <div id="stage" aria-label="코랩스페이스 (Co-Lab Space) 장면 — 김실장 중앙 총괄석, 비서실, 폴리코드팀, 회의·휴게공간"></div>
@@ -515,6 +516,7 @@
       <span class="lbl" id="connText">연결 확인 중…</span>
       <button type="button" id="connBtn" hidden>연결</button>
     </div>
+    <a class="hud-link task-link" href="#" data-tasks-open role="button" title="폴리코드팀 업무지시 열기" aria-label="📋 업무지시 열기">📋 <span class="label">업무지시</span></a>
     <a class="hud-link" href="/room" title="코랩스페이스 회의실로 이동">💬 <span class="label">회의실</span></a>
     <a class="hud-link office-link" href="https://kusari-secretary-office.pages.dev/" target="_blank" rel="noopener noreferrer" title="쿠사리님 비서실 열기" aria-label="🏢 쿠사리님 비서실 열기">🏢 <span class="full">비서실</span><span class="short">비서실</span></a>
     <a class="hud-link village-link" href="https://kusari-village.vercel.app/" target="_self" title="쿠사리 빌리지로 이동" aria-label="🏡 쿠사리 빌리지로 이동">🏡 <span class="full">쿠사리 빌리지</span><span class="short">빌리지</span></a>
@@ -567,5 +569,6 @@
 </noscript>
 
 <script type="module" src="./office.js"></script>
+<script src="./tasks.js"></script>
 </body>
 </html>

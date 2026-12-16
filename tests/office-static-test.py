@@ -262,6 +262,22 @@ if ("김실장(비서실장" in worker and "곰곰이(팀장" in worker and "껄
 else:
     fails.append("_worker.js geminiSystemPrompt 팀 구성 설명에 새 조직도 반영 누락")
 
+# 15) 2026-12-17 폴리코드팀 📋 업무지시 — tasks API · 드로어 · 스키마
+tasks_js = read("tasks.js") if os.path.exists(os.path.join(ROOT, "tasks.js")) else ""
+tasks_css = read("tasks.css") if os.path.exists(os.path.join(ROOT, "tasks.css")) else ""
+(oks if tasks_js and tasks_css else fails).append("업무지시 UI 파일 tasks.js · tasks.css 있음")
+for nm, src in (("index.html", html), ("room.html", room)):
+    (oks if 'href="./tasks.css"' in src else fails).append(nm + " tasks.css 포함")
+    (oks if 'src="./tasks.js"' in src else fails).append(nm + " tasks.js 포함")
+    (oks if 'data-tasks-open' in src else fails).append(nm + " 상단 📋 업무지시 메뉴(data-tasks-open)")
+for tok, label in (("/api/tasks", "tasks API 경로"), ("create table if not exists tasks", "tasks 테이블 생성"),
+                   ("'곰곰이 팀장'", "담당 곰곰이 팀장"), ("'폴리코드팀 전체'", "담당 폴리코드팀 전체"),
+                   ("'in_progress'", "상태 in_progress")):
+    (oks if tok in worker else fails).append("_worker.js " + label)
+schema_txt = read("schema.sql")
+(oks if "create table if not exists tasks" in schema_txt else fails).append("schema.sql tasks 테이블")
+(oks if "result_note" in tasks_js and "assignee" in tasks_js and "status" in tasks_js else fails).append("tasks.js: 담당·상태·결과 메모 UI")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

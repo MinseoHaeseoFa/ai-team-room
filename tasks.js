@@ -1,8 +1,8 @@
 /* 코랩스페이스 — 폴리코드팀 📋 업무지시 드로어 (2026-12-17)
  *
  * - 상단 [data-tasks-open] 버튼(📋 업무지시)을 누르면 열립니다.
- * - 회의실 API(/api/tasks)를 회의실 비밀번호(ai_team_room_key)로 호출합니다.
- *   회의실 비밀번호가 없으면 드로어 안에서 바로 연결할 수 있습니다(POST /api/session).
+ * - 회의실 API(/api/tasks)를 PIN 로그인 세션 쿠키로 호출합니다(2026-12-17).
+ *   세션이 없거나 만료됐으면 드로어 안에서 회의실 비밀번호(API 키)로도 연결할 수 있습니다(POST /api/session).
  * - 390px 모바일: 전체 화면 시트, PC: 오른쪽 드로어(폭 580px)
  */
 (function () {
@@ -214,7 +214,8 @@
 
   function render() {
     if (!state.built) return;
-    var locked = state.showConnect || !getKey();
+    /* PIN 로그인 세션(2026-12-17)이 있으면 키 없이도 열립니다 — 키가 없다고 잠그지 않습니다. */
+    var locked = state.showConnect;
     els.form.classList.toggle('tk-hidden', locked);
     els.filters.classList.toggle('tk-hidden', locked);
     els.list.classList.toggle('tk-hidden', locked);
@@ -249,7 +250,6 @@
   }
 
   function load() {
-    if (!getKey()) { state.showConnect = true; state.connectMsg = ''; render(); return Promise.resolve(); }
     state.loading = true;
     render();
     return request('/api/tasks').then(function (d) {

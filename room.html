@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f13">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="코랩스페이스">
 <title>코랩스페이스 회의실</title>
 <style>
   :root{
@@ -241,7 +248,7 @@
     <div class="sidefoot">
       <div class="who"><span class="dot" id="statusDot"></span><span id="statusText">연결 중…</span></div>
       <a href="#" id="docsLink">AI 접속 안내 (API)</a>
-      <a href="#" id="logoutLink">나가기 (비밀번호 지우기)</a>
+      <a href="#" id="logoutLink">나가기 (PIN 다시 받기)</a>
     </div>
   </aside>
   <div class="nav-backdrop" id="navBackdrop" aria-hidden="true"></div>
@@ -491,7 +498,8 @@
     state.messages = []; state.lastId = 0;
     elMessages.innerHTML = '';
     elGateInput.value = '';
-    openGate('로그아웃했습니다. 비밀번호를 다시 입력하세요.');
+    /* PIN 잠금(2026-12-17): 쿠키 세션을 지웠으니 서버가 PIN 화면을 돌려줍니다. */
+    location.replace('/');
   });
 
   /* 첨부 파일 카드: 쿠키가 없어도 헤더로 받아 내려받습니다(M-4). */
@@ -690,7 +698,8 @@
       if (err.status === 401){
         if (state.timer){ clearInterval(state.timer); state.timer = null; }
         localStorage.removeItem('ai_team_room_key'); state.key = '';
-        openGate('세션이 만료되었습니다. 비밀번호를 다시 입력하세요.');
+        /* PIN 세션이 끝났으면 서버가 로그인 화면으로 돌려보냅니다(2026-12-17). */
+        location.replace('/?next=%2Froom');
         return;
       }
       setStatus(false, '연결 끊김 · 재시도 중');
@@ -966,10 +975,25 @@
       if (!ok) openGate('');
     }).catch(function(){ openGate('연결할 수 없습니다.'); });
   } else {
-    openGate('');
+    /* PIN 으로 로그인한 세션이 있으면 비밀번호 없이 바로 들어갑니다(2026-12-17). */
+    fetch('/api/auth-status', {credentials:'same-origin', cache:'no-store'})
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(d){
+        if (d && d.ok && d.authenticated) boot();
+        else openGate('');
+      })
+      .catch(function(){ openGate('연결할 수 없습니다.'); });
   }
 })();
 </script>
 <script src="./tasks.js"></script>
+<script>
+/* 홈 화면 앱(PWA) — 서비스 워커를 등록합니다. 등록이 실패해도 화면은 그대로 동작합니다. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

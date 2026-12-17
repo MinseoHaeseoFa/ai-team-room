@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""코랩스페이스 · 회의실 라이브 실측 (2026-12-03 방 재편)
+"""코랩스페이스 · 회의실 라이브 실측 (2026-12-03 방 재편 · 2026-12-17 PIN 잠금 반영)
 
     PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/ms-playwright python3 tests/live-check-room.py
 
+- PIN 잠금 이후: 입장 키(ROOM_KEY)로 /api/session 에서 세션 쿠키를 받아 브라우저에 심고 화면을 검사합니다.
 - 첫 화면 '/' : 제목·HUD 부제 확인, 1280×800 / 390×844
-- 회의실 '/room' : 게이트 문구, 방 3개, 사이드바 타이틀, 1280×800 / 390×844
+- 회의실 '/room' : 방 3개, 사이드바 타이틀, 1280×800 / 390×844
+- 잠금 확인: 세션 없이 '/' → PIN 로그인 화면
 - 각 화면: 콘솔 에러·페이지 에러 0건, 가로 넘침 0px, 스크린샷 저장
 입장 키는 환경변수 ROOM_KEY 로 받습니다(스크립트에 적지 않습니다).
 """
@@ -29,6 +31,35 @@ def api_rooms():
         headers={"Authorization": "Bearer " + KEY, "User-Agent": "ai-team-room-agent/1.0"},
     )
     return json.load(urllib.request.urlopen(req, timeout=20))["rooms"]
+
+
+def session_cookie():
+    """PIN 잠금(2026-12-17) — 입장 키로 세션 쿠키를 받아 옵니다(AI·스크립트용 경로)."""
+    req = urllib.request.Request(
+        BASE + "/api/session",
+        data=b"{}",
+        method="POST",
+        headers={
+            "Authorization": "Bearer " + KEY,
+            "Content-Type": "application/json",
+            "User-Agent": "ai-team-room-agent/1.0",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=20) as res:
+        raw = res.headers.get("Set-Cookie") or ""
+    if "room_session=" not in raw:
+        raise SystemExit("세션 쿠키를 받지 못했습니다 — ROOM_KEY 를 확인하세요.")
+    value = raw.split("room_session=", 1)[1].split(";", 1)[0]
+    return value
+
+
+COOKIE = session_cookie()
+
+
+def new_context(browser, w, h):
+    ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2)
+    ctx.add_cookies([{"name": "room_session", "value": COOKIE, "url": BASE, "httpOnly": True, "secure": True, "sameSite": "Strict"}])
+    return ctx
 
 
 def measure(page):
@@ -57,9 +88,25 @@ def shot(page, name):
 with sync_playwright() as p:
     browser = p.chromium.launch()
 
+    # 0) 잠금 확인 — 세션 없이 첫 화면을 열면 PIN 로그인 화면(401)
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+    page = ctx.new_page()
+    resp = page.goto(BASE + "/", wait_until="networkidle")
+    page.wait_for_timeout(800)
+    gate = {
+        "target": "pin-gate",
+        "status": resp.status if resp else None,
+        "hasPin": page.locator("#pin").count() > 0,
+        "title": page.title(),
+        "text": (page.locator(".card h1").inner_text() if page.locator(".card h1").count() else ""),
+        "shot": shot(page, "pin-gate-390x844.png"),
+    }
+    results.append(gate)
+    ctx.close()
+
     # 1) 첫 화면 — 데스크톱 / 모바일
     for label, w, h in (("desktop", 1280, 800), ("mobile", 390, 844)):
-        ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2)
+        ctx = new_context(browser, w, h)
         page = ctx.new_page()
         errors = []
         page.on("console", lambda m: errors.append("console:" + m.text) if m.type == "error" else None)
@@ -73,14 +120,14 @@ with sync_playwright() as p:
         results.append(m)
         ctx.close()
 
-    # 2) 회의실 — 게이트(비밀번호 없이)
-    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=2)
+    # 2) 회의실 — 세션 쿠키만 있고 저장된 키가 없을 때 바로 들어가는지
+    ctx = new_context(browser, 1280, 800)
     page = ctx.new_page()
     errors = []
     page.on("console", lambda m: errors.append("console:" + m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append("pageerror:" + str(e)))
     page.goto(BASE + "/room", wait_until="networkidle")
-    page.wait_for_timeout(1200)
+    page.wait_for_timeout(1500)
     m = measure(page)
     m["errors"] = errors
     m["shot"] = shot(page, "room-gate-1280x800.png")
@@ -88,18 +135,21 @@ with sync_playwright() as p:
     results.append(m)
     ctx.close()
 
-    # 3) 회의실 — 입장 후
+    # 3) 회의실 — 입장 후 (세션 쿠키로 바로 열림, 내부 비밀번호 창은 뜨지 않음)
     for label, w, h in (("desktop", 1280, 800), ("mobile", 390, 844)):
-        ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2)
+        ctx = new_context(browser, w, h)
         page = ctx.new_page()
         errors = []
         page.on("console", lambda m: errors.append("console:" + m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append("pageerror:" + str(e)))
         page.goto(BASE + "/room?room=general", wait_until="domcontentloaded")
-        # 게이트에 키 입력 (화면에 값이 남지 않도록 입력 후 바로 입장)
-        page.fill("#gateInput", KEY)
-        page.click("#gateBtn")
-        page.wait_for_selector("#gate", state="hidden", timeout=20000)
+        # 세션 쿠키가 있으면 바로 들어갑니다. 혹시 게이트가 뜨면 키로 입장합니다.
+        try:
+            page.wait_for_selector("#gate", state="hidden", timeout=8000)
+        except Exception:  # noqa: BLE001
+            page.fill("#gateInput", KEY)
+            page.click("#gateBtn")
+            page.wait_for_selector("#gate", state="hidden", timeout=20000)
         page.wait_for_timeout(2500)
         m = measure(page)
         m["errors"] = errors

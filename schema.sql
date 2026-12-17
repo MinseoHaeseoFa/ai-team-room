@@ -59,3 +59,18 @@ create table if not exists tasks (
 );
 
 create index if not exists idx_tasks_status on tasks(status);
+
+-- PIN 잠금 · 로그인 시도 제한 (2026-12-17 추가 — _worker.js 의 ensureAuthTables 로도 자동 생성됩니다)
+-- PIN 값은 DB 가 아니라 Cloudflare 환경변수 ROOM_PIN 에만 둡니다. 여기에는 값이 들어가지 않습니다.
+create table if not exists app_meta (
+  key   text primary key,
+  value text not null
+);
+
+-- 로그인 실패 기록 (IP 원문 대신 세션 키로 서명한 해시만 저장)
+create table if not exists login_attempts (
+  ip_hash           text primary key,
+  fail_count        integer not null default 0,
+  window_started_at integer not null default 0,
+  locked_until      integer not null default 0
+);

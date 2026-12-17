@@ -131,10 +131,15 @@ function corsHeaders(request) {
 
 const CORS = corsHeaders(null);
 
-function json(obj, status = 200) {
+function json(obj, status = 200, extra) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...CORS,
+      ...(extra || {}),
+    },
   });
 }
 
@@ -174,6 +179,302 @@ function isPrivateAsset(pathname) {
   return PRIVATE_ASSETS.some((re) => re.test(pathname));
 }
 
+// ── PWA 설치 자산 · 잠금(PIN) 화면 (2026-12-17) ─────────────────────────
+// 잠그지 않고 늘 열어 두는 파일 — 홈 화면 설치와 로그인 화면이 쓰는 것만입니다.
+const PUBLIC_ASSETS = ['/manifest.webmanifest', '/sw.js', '/favicon.ico', '/robots.txt'];
+
+function isPublicAsset(pathname) {
+  if (PUBLIC_ASSETS.includes(pathname)) return true;
+  return /^\/icons\/[A-Za-z0-9._-]+\.(png|svg|webp|jpg|jpeg)$/.test(pathname);
+}
+
+function publicAssetType(pathname) {
+  if (pathname === '/manifest.webmanifest') return 'application/manifest+json; charset=utf-8';
+  if (pathname === '/sw.js') return 'application/javascript; charset=utf-8';
+  if (/\.png$/i.test(pathname)) return 'image/png';
+  if (/\.svg$/i.test(pathname)) return 'image/svg+xml';
+  if (/\.webp$/i.test(pathname)) return 'image/webp';
+  if (/\.jpe?g$/i.test(pathname)) return 'image/jpeg';
+  return '';
+}
+
+// manifest·service worker 는 Pages 가 확장자로 형식을 잘못 줄 수 있어 워커가 형식을 못박습니다.
+async function servePublicAsset(request, env, url) {
+  const res = await env.ASSETS.fetch(request);
+  const headers = new Headers(res.headers);
+  const type = publicAssetType(url.pathname);
+  if (type) headers.set('content-type', type);
+  headers.set('x-content-type-options', 'nosniff');
+  if (url.pathname === '/sw.js') {
+    headers.set('cache-control', 'no-cache, no-store, must-revalidate');
+    headers.set('service-worker-allowed', '/');
+  } else if (url.pathname === '/manifest.webmanifest') {
+    headers.set('cache-control', 'no-cache, must-revalidate');
+  } else {
+    headers.set('cache-control', 'public, max-age=86400');
+  }
+  return new Response(res.body, { status: res.status, headers });
+}
+
+// 잠금이 걸린 정적 자산 — HTML 은 브라우저·중간 캐시에 남기지 않습니다.
+async function serveGatedAsset(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  const headers = new Headers(res.headers);
+  const type = headers.get('content-type') || '';
+  const isHtml = /text\/html/i.test(type);
+  headers.set('cache-control', isHtml ? 'private, no-store' : 'private, max-age=600');
+  headers.set('vary', 'Cookie');
+  return new Response(res.body, { status: res.status, headers });
+}
+
+// ?next= 는 사이트 안의 경로만 받습니다(다른 곳으로 보내는 열린 리다이렉트 방지).
+function safeNext(raw) {
+  const v = String(raw == null ? '' : raw).trim();
+  if (!v || v.charAt(0) !== '/' || v.charAt(1) === '/' || v.slice(0, 2) === '/\\') return '/';
+  if (!/^\/[A-Za-z0-9_\-./?=&%]*$/.test(v)) return '/';
+  return v;
+}
+
+const LOGIN_PAGE_HTML = `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8d5ba">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="코랩스페이스">
+<title>코랩스페이스 · PIN 입장</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<style>
+  :root{
+    --cream:#e8d5ba; --cream-l:#fff8ea; --card:#fffaf0; --ink:#3b2f24; --ink2:#6b5742;
+    --muted:#8a7860; --line:rgba(138,90,44,.18); --accent:#8a5a2c; --accent-d:#6b431f;
+    --err:#a63a25; --ok:#2f6b4a; --warn-bg:#fdf3d8; --warn-line:#e3c07a; --warn-ink:#6a4d16;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--cream); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased; font-size:15px; line-height:1.5;
+    -webkit-tap-highlight-color:transparent;
+    display:flex; align-items:center; justify-content:center;
+    padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+    background-image:radial-gradient(120% 80% at 50% 0%,#fff6e6 0%,#efdcbf 46%,#e2cba9 100%);
+    background-attachment:fixed;
+  }
+  .card{
+    width:100%; max-width:372px; background:var(--card); border:1px solid var(--line);
+    border-radius:24px; padding:24px 20px 20px;
+    box-shadow:0 20px 44px rgba(94,62,28,.20), 0 2px 0 rgba(255,255,255,.7) inset;
+    text-align:center;
+  }
+  .logo{
+    display:block; width:78px; height:78px; margin:0 auto 12px; border-radius:20px;
+    box-shadow:0 8px 18px rgba(94,62,28,.22);
+  }
+  h1{font-size:20px; line-height:1.3; margin:0 0 4px; letter-spacing:-.2px}
+  .sub{font-size:12.5px; color:var(--muted); margin:0 0 16px; word-break:keep-all}
+  .lock{font-size:13px; color:var(--ink2); margin:0 0 12px; word-break:keep-all}
+  #pin{
+    width:100%; height:56px; border:1.6px solid var(--line); border-radius:16px; background:#fffdf8;
+    color:var(--ink); font-size:22px; font-weight:700; letter-spacing:.34em; text-align:center;
+    padding:0 14px 0 18px; outline:none; -webkit-text-security:disc;
+  }
+  #pin:focus{border-color:var(--accent); box-shadow:0 0 0 4px rgba(138,90,44,.12)}
+  #pad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:12px}
+  #pad button{
+    font:inherit; height:54px; border-radius:15px; border:1px solid var(--line);
+    background:#fffdf8; color:var(--ink); font-size:21px; font-weight:700; cursor:pointer;
+    transition:transform .06s ease, background .12s ease;
+  }
+  #pad button:active{transform:scale(.97); background:#f6ecd9}
+  #pad button[data-k="del"]{font-size:14px; font-weight:700; color:var(--ink2)}
+  #pad button[data-k="ok"]{background:var(--accent); border-color:var(--accent); color:var(--cream-l); font-size:16px}
+  #pad button[data-k="ok"]:active{background:var(--accent-d)}
+  .msg{min-height:20px; margin:12px 2px 2px; font-size:12.5px; color:var(--muted); word-break:keep-all}
+  .msg.err{color:var(--err); font-weight:600}
+  .msg.ok{color:var(--ok); font-weight:600}
+  .setup{display:none; text-align:left; margin:14px 0 2px; padding:13px 14px; border-radius:14px;
+    background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink); font-size:12.5px; line-height:1.65}
+  .setup b{display:block; font-size:13px; margin-bottom:4px}
+  .setup code{background:rgba(107,67,31,.10); padding:1px 5px; border-radius:5px; font-size:12px}
+  .foot{margin-top:14px; font-size:11px; color:var(--muted); letter-spacing:.02em}
+  .foot .dot{margin:0 5px; opacity:.6}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<main class="card">
+  <img class="logo" src="/icons/icon-192.png" width="78" height="78" alt="코랩스페이스">
+  <h1>코랩스페이스</h1>
+  <p class="sub">함께 일하다 + 실험실</p>
+  <p class="lock" id="lockLine">🔒 대표님 전용 — PIN 을 넣어 주세요</p>
+
+  <form id="f" autocomplete="off" onsubmit="return false">
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password"
+           maxlength="16" aria-label="PIN">
+  </form>
+
+  <div id="pad" role="group" aria-label="숫자 키패드">
+    <button type="button" data-k="1">1</button>
+    <button type="button" data-k="2">2</button>
+    <button type="button" data-k="3">3</button>
+    <button type="button" data-k="4">4</button>
+    <button type="button" data-k="5">5</button>
+    <button type="button" data-k="6">6</button>
+    <button type="button" data-k="7">7</button>
+    <button type="button" data-k="8">8</button>
+    <button type="button" data-k="9">9</button>
+    <button type="button" data-k="del">지우기</button>
+    <button type="button" data-k="0">0</button>
+    <button type="button" data-k="ok">입장</button>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+  <div class="setup" id="setup">
+    <b>아직 PIN 이 등록되지 않았습니다</b>
+    대표님이 Cloudflare 대시보드에서 <code>ai-team-room-457</code> → <b style="display:inline">Settings</b> →
+    <b style="display:inline">Variables and Secrets</b> 에 <code>ROOM_PIN</code> 을 추가하면 이 화면이 열립니다.
+    (선택: <code>SESSION_SECRET</code>) 값을 넣은 뒤에는 잠시 후 새로 고쳐 주세요.
+  </div>
+
+  <p class="foot">코랩스페이스<span class="dot">·</span>쿠사리님 전용<span class="dot">·</span>PIN 4~8자리</p>
+</main>
+<script>
+(function () {
+  var NEXT = '__NEXT__';
+  var MAXF = __MAX_FAILS__;
+  var input = document.getElementById('pin');
+  var msg = document.getElementById('msg');
+  var pad = document.getElementById('pad');
+  var setup = document.getElementById('setup');
+  var lockLine = document.getElementById('lockLine');
+  var busy = false;
+  var fails = 0;
+
+  function setMsg(text, tone) {
+    msg.textContent = text || '';
+    msg.className = 'msg' + (tone ? ' ' + tone : '');
+  }
+  function showSetup() {
+    setup.style.display = 'block';
+    pad.classList.add('hidden');
+    document.getElementById('f').classList.add('hidden');
+    input.setAttribute('disabled', 'disabled');
+    lockLine.textContent = '🔒 PIN 설정이 아직 없습니다';
+    setMsg('');
+  }
+  function append(d) {
+    if (busy) return;
+    if (input.value.length >= 16) return;
+    input.value += d;
+    setMsg('');
+  }
+  function back() {
+    if (busy) return;
+    input.value = input.value.slice(0, -1);
+    setMsg('');
+  }
+  function submit() {
+    if (busy) return;
+    var pin = input.value.trim();
+    if (!pin) { setMsg('PIN 을 넣어 주세요.', 'err'); input.focus(); return; }
+    busy = true;
+    setMsg('확인 중…');
+    fetch('/api/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pin: pin }),
+      credentials: 'same-origin',
+      cache: 'no-store'
+    })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (d) { return { res: res, d: d || {} }; });
+      })
+      .then(function (out) {
+        busy = false;
+        if (out.res.ok && out.d.ok) {
+          setMsg('들어가는 중…', 'ok');
+          location.replace(NEXT || '/');
+          return;
+        }
+        if (out.res.status === 429) {
+          setMsg(out.d.message || '잠시 뒤에 다시 시도해 주세요.', 'err');
+          input.value = '';
+          return;
+        }
+        if (out.res.status === 500 && out.d.code === 'not_configured') { showSetup(); return; }
+        if (out.res.status === 403) { setMsg('이 화면에서만 로그인할 수 있습니다. 새로 고쳐 주세요.', 'err'); return; }
+        fails++;
+        input.value = '';
+        setMsg(fails < MAXF
+          ? 'PIN 이 맞지 않습니다. 다시 확인해 주세요. (' + fails + '/' + MAXF + ')'
+          : 'PIN 이 맞지 않습니다. ' + MAXF + '회를 넘기면 잠시 잠깁니다.', 'err');
+        input.focus();
+      })
+      .catch(function () {
+        busy = false;
+        setMsg('연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'err');
+      });
+  }
+
+  pad.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-k]') : null;
+    if (!b) return;
+    var k = b.getAttribute('data-k');
+    if (k === 'del') back();
+    else if (k === 'ok') submit();
+    else append(k);
+    if (k !== 'ok') input.focus();
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
+  });
+  input.addEventListener('input', function () {
+    setMsg('');
+  });
+
+  // 이미 로그인돼 있으면 바로 들어갑니다. PIN 이 없거나 잠겼으면 안내합니다.
+  fetch('/api/auth-status', { credentials: 'same-origin', cache: 'no-store' })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (d) {
+      if (d && d.ok && d.authenticated) { location.replace(NEXT || '/'); return; }
+      if (d && d.ok && d.configured === false) { showSetup(); return; }
+      if (d && d.ok && d.locked) {
+        var mins = Math.max(1, Math.ceil((d.retry_after || 0) / 60));
+        setMsg('PIN 을 여러 번 틀려 잠겼습니다. ' + mins + '분 뒤에 다시 시도해 주세요.', 'err');
+        if (d.max_fails) MAXF = d.max_fails;
+      }
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>`;
+
+function loginPageResponse(url, env) {
+  const next = safeNext(url.searchParams.get('next') || '');
+  const html = LOGIN_PAGE_HTML.replace(/__NEXT__/g, next.replace(/'/g, '%27')).replace(/__MAX_FAILS__/g, String(LOGIN_MAX_FAILS));
+  return new Response(html, {
+    status: 401,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, nofollow',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'no-referrer',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
+
 function readKey(request, url) {
   const auth = request.headers.get('authorization') || '';
   if (/^bearer\s+/i.test(auth)) return auth.replace(/^bearer\s+/i, '').trim();
@@ -183,12 +484,24 @@ function readKey(request, url) {
   return '';
 }
 
-// ── 로그인 세션 쿠키 (M-4) ────────────────────────────────────────────
-// 첨부 이미지(<img src>)와 문서 창은 헤더를 붙일 수 없으므로, 키를 URL 에 싣는 대신
-// 로그인할 때 HttpOnly 쿠키를 심고 서버가 그 쿠키를 검사합니다. 쿠키에는 키가 아니라
-// HMAC 서명만 들어가고 8시간 뒤 스스로 만료됩니다.
+// ── PIN 잠금 · 로그인 세션 (2026-12-17) ─────────────────────────────────
+// 대표님 비서실(secretary-dashboard v4.6)과 같은 원칙입니다.
+//  · PIN 은 코드에 넣지 않고 env.ROOM_PIN 으로만 받습니다. 값이 없으면 로그인은 500 not_configured,
+//    사이트는 잠긴 채로 남습니다(기본값·0000 같은 대체 PIN 없음).
+//  · 세션 서명키는 PIN 에서 유도하지 않습니다. ① env.SESSION_SECRET, 없으면
+//    ② D1 app_meta 에 한 번 만들어 둔 32바이트 난수. 토큰 payload 에는 v:2 를 넣습니다.
+//    (예전 ROOM_KEY 기반 v:1 토큰은 서명이 맞아도 거절합니다)
+//  · 쿠키 이름은 예전과 같은 room_session 이고 HttpOnly · Secure · SameSite=Strict 입니다.
+//    첨부 이미지(<img src>)와 문서 창은 헤더를 붙일 수 없어 이 쿠키로 엽니다.
+//  · 로그인 실패 5회(5분 창) → 6번째부터 15분 잠금(429 + Retry-After).
 const SESSION_COOKIE = 'room_session';
-const SESSION_TTL = 8 * 3600;
+const SESSION_TOKEN_VERSION = 2;
+const SESSION_TTL_DEFAULT = 43200;   // 12시간 (env.SESSION_TTL_SECONDS 로 조정)
+const LOGIN_WINDOW_SECONDS = 300;    // 실패를 세는 창 — 5분
+const LOGIN_MAX_FAILS = 5;           // 5회까지 401, 6번째부터 429
+const LOGIN_LOCK_SECONDS = 900;      // 15분 잠금
+const META_TABLE = 'app_meta';
+const SESSION_KEY_META = 'session_key_v1';
 
 function b64url(bytes) {
   let s = '';
@@ -197,23 +510,35 @@ function b64url(bytes) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-async function sessionToken(env, exp) {
-  const secret = env.ROOM_KEY || env.API_KEY || '';
-  if (!secret) return '';
-  const key = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode('ai-team-room|session|' + secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('v1.' + exp));
-  return 'v1.' + exp + '.' + b64url(sig);
+function b64urlToBytes(s) {
+  const v = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = v.length % 4 === 0 ? '' : '='.repeat(4 - (v.length % 4));
+  const bin = atob(v + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
 }
 
-async function sessionValid(env, token) {
-  const m = /^v1\.(\d{9,12})\.([A-Za-z0-9_-]{20,})$/.exec(String(token || ''));
-  if (!m) return false;
-  const exp = Number(m[1]);
-  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) return false;
-  return same(await sessionToken(env, exp), token);
+function hexOf(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+  return out;
+}
+
+function bytesOf(s) {
+  return new TextEncoder().encode(String(s));
+}
+
+// 길이까지 맞춰 끝까지 비교합니다(앞자리에서 빨리 끝나지 않게).
+function sameString(a, b) {
+  const x = String(a == null ? '' : a);
+  const y = String(b == null ? '' : b);
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) {
+    diff |= (x.charCodeAt(i % (x.length || 1)) || 0) ^ (y.charCodeAt(i % (y.length || 1)) || 0);
+  }
+  return diff === 0;
 }
 
 function cookieValue(request, name) {
@@ -226,21 +551,256 @@ function cookieValue(request, name) {
   return '';
 }
 
-// 타이밍 공격을 피하려고 길이를 맞춰 비교합니다.
-function same(a, b) {
-  if (!a || !b || a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
+function sessionCookieHeader(token, maxAge) {
+  return (
+    SESSION_COOKIE + '=' + encodeURIComponent(token) +
+    '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + String(maxAge)
+  );
+}
+
+// ── D1 도우미 ────────────────────────────────────────────────────────
+function dbStatement(env, sql, binds) {
+  const st = env.DB.prepare(sql);
+  return binds && binds.length ? st.bind(...binds) : st;
+}
+
+async function dbFirst(env, sql, binds) {
+  return await dbStatement(env, sql, binds).first();
+}
+
+async function dbRun(env, sql, binds) {
+  return await dbStatement(env, sql, binds).run();
+}
+
+// 로그인·세션에 쓰는 표는 첫 사용 때 한 번만 만듭니다(멱등).
+let authTablesReady = false;
+async function ensureAuthTables(env) {
+  if (authTablesReady || !env.DB) return;
+  try {
+    await env.DB.prepare(
+      'create table if not exists ' + META_TABLE + ' (key text primary key, value text not null)'
+    ).run();
+    await env.DB.prepare(
+      'create table if not exists login_attempts (' +
+        ' ip_hash text primary key,' +
+        ' fail_count integer not null default 0,' +
+        ' window_started_at integer not null default 0,' +
+        ' locked_until integer not null default 0)'
+    ).run();
+    authTablesReady = true;
+  } catch (e) {
+    /* 표를 만들 수 없으면 로그인·세션은 닫힌 채로 남습니다(안전한 실패). */
+  }
+}
+
+// ── 세션 서명키 — PIN 과 분리 ─────────────────────────────────────────
+const SESSION_KEY_CACHE = { material: '', key: null };
+const SESSION_MATERIAL_CACHE = { value: '' };
+
+async function hmacKeyFor(material, label) {
+  const tag = label + '|' + material;
+  if (SESSION_KEY_CACHE.material === tag && SESSION_KEY_CACHE.key) return SESSION_KEY_CACHE.key;
+  const key = await crypto.subtle.importKey(
+    'raw', bytesOf('colabspace-v2|' + label + '|' + material),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  SESSION_KEY_CACHE.material = tag;
+  SESSION_KEY_CACHE.key = key;
+  return key;
+}
+
+async function sessionMaterial(env) {
+  if (env.SESSION_SECRET) return String(env.SESSION_SECRET);
+  if (!env.DB) return '';
+  if (SESSION_MATERIAL_CACHE.value) return SESSION_MATERIAL_CACHE.value;
+  await ensureAuthTables(env);
+  try {
+    const found = await dbFirst(env, 'select value from ' + META_TABLE + ' where key = ?', [SESSION_KEY_META]);
+    if (found && found.value) {
+      SESSION_MATERIAL_CACHE.value = String(found.value);
+      return SESSION_MATERIAL_CACHE.value;
+    }
+    const rnd = new Uint8Array(32);
+    crypto.getRandomValues(rnd);
+    await dbRun(env, 'insert or ignore into ' + META_TABLE + ' (key, value) values (?, ?)', [SESSION_KEY_META, hexOf(rnd)]);
+    const again = await dbFirst(env, 'select value from ' + META_TABLE + ' where key = ?', [SESSION_KEY_META]);
+    if (again && again.value) {
+      SESSION_MATERIAL_CACHE.value = String(again.value);
+      return SESSION_MATERIAL_CACHE.value;
+    }
+  } catch (e) {
+    return '';
+  }
+  return '';
+}
+
+async function signingKey(env) {
+  const material = await sessionMaterial(env);
+  if (!material) return null;
+  try {
+    return await hmacKeyFor(material, 'session');
+  } catch (e) {
+    return null;
+  }
+}
+
+async function signSession(env, ttlSeconds) {
+  const key = await signingKey(env);
+  if (!key) return null;
+  const iat = Math.floor(Date.now() / 1000);
+  const exp = iat + ttlSeconds;
+  const body = b64url(bytesOf(JSON.stringify({ v: SESSION_TOKEN_VERSION, iat, exp, sub: 'colabspace' })));
+  const sig = await crypto.subtle.sign('HMAC', key, bytesOf(body));
+  return { token: body + '.' + b64url(new Uint8Array(sig)), iat, exp };
+}
+
+async function verifySession(env, token) {
+  const raw = String(token || '');
+  const dot = raw.indexOf('.');
+  if (dot <= 0) return { valid: false, expired: false };
+  const body = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  let payload = null;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(body)));
+  } catch (e) {
+    return { valid: false, expired: false };
+  }
+  if (!payload || payload.v !== SESSION_TOKEN_VERSION || !payload.exp) return { valid: false, expired: false };
+  const key = await signingKey(env);
+  if (!key) return { valid: false, expired: false };
+  let expected = '';
+  try {
+    expected = b64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, bytesOf(body))));
+  } catch (e) {
+    return { valid: false, expired: false };
+  }
+  if (!sameString(expected, sig)) return { valid: false, expired: false };
+  if (payload.exp * 1000 <= Date.now()) return { valid: false, expired: true };
+  return { valid: true, expired: false, expires_at: new Date(payload.exp * 1000).toISOString() };
+}
+
+// ── 인증 판정 ────────────────────────────────────────────────────────
+// 'key'(Bearer API 키) · 'session'(PIN 로그인 쿠키) · ''(없음)
+async function authVia(request, env, url) {
+  const key = readKey(request, url);
+  const valid = [env.API_KEY, env.ROOM_KEY].filter(Boolean);
+  if (key && valid.some((v) => sameString(v, key))) return 'key';
+  const cookie = cookieValue(request, SESSION_COOKIE);
+  if (cookie) {
+    const v = await verifySession(env, cookie);
+    if (v.valid) return 'session';
+  }
+  return '';
 }
 
 async function authorized(request, env, url) {
-  const key = readKey(request, url);
-  const valid = [env.API_KEY, env.ROOM_KEY].filter(Boolean);
-  if (key && valid.some((v) => same(v, key))) return true;
-  const cookie = cookieValue(request, SESSION_COOKIE);
-  if (cookie && (await sessionValid(env, cookie))) return true;
-  return false;
+  return Boolean(await authVia(request, env, url));
+}
+
+function sameOrigin(request, url) {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).origin === url.origin;
+  } catch (e) {
+    return false;
+  }
+}
+
+function clientIp(request) {
+  const cf = request.headers.get('cf-connecting-ip');
+  if (cf) return String(cf).trim().slice(0, 60);
+  const xff = request.headers.get('x-forwarded-for');
+  if (xff) return String(xff.split(',')[0]).trim().slice(0, 60);
+  return 'unknown';
+}
+
+// IP 원문 대신 세션 키로 서명한 해시만 저장합니다.
+async function ipHash(env, ip) {
+  const material = await sessionMaterial(env);
+  if (!material) return '';
+  try {
+    const key = await hmacKeyFor(material, 'ip');
+    const sig = await crypto.subtle.sign('HMAC', key, bytesOf('ip|' + ip));
+    return hexOf(new Uint8Array(sig));
+  } catch (e) {
+    return '';
+  }
+}
+
+function tooManyAttempts(retryAfter) {
+  const secs = Math.max(1, Math.floor(Number(retryAfter) || LOGIN_LOCK_SECONDS));
+  const mins = Math.max(1, Math.ceil(secs / 60));
+  return json(
+    {
+      ok: false,
+      code: 'rate_limited',
+      message: 'PIN 을 ' + LOGIN_MAX_FAILS + '회 틀렸습니다. ' + mins + '분 뒤에 다시 시도해 주세요.',
+      retry_after: secs,
+    },
+    429,
+    { 'retry-after': String(secs) }
+  );
+}
+
+async function loginLock(env, hash, now) {
+  const r = await dbFirst(env, 'select fail_count, window_started_at, locked_until from login_attempts where ip_hash = ?', [hash]);
+  if (!r) return { locked: false, fails: 0, retry_after: 0 };
+  const lockedUntil = Number(r.locked_until) || 0;
+  const fails = Number(r.fail_count) || 0;
+  if (lockedUntil > now) return { locked: true, fails, retry_after: lockedUntil - now };
+  return { locked: false, fails, retry_after: 0 };
+}
+
+/* 실패 1회 기록 — 증가문 하나 + 바로 읽기(batch)로 동시 요청에서도 6번째만 429 가 됩니다. */
+async function recordLoginFailure(env, hash, now) {
+  const up = env.DB.prepare(
+    'insert into login_attempts (ip_hash, fail_count, window_started_at, locked_until) ' +
+      'values (?, 1, ?, 0) ' +
+      'on conflict(ip_hash) do update set ' +
+      'fail_count = case when (? - login_attempts.window_started_at) >= ? then 1 ' +
+      '  else login_attempts.fail_count + 1 end, ' +
+      'window_started_at = case when (? - login_attempts.window_started_at) >= ? then ? ' +
+      '  else login_attempts.window_started_at end, ' +
+      'locked_until = case when (case when (? - login_attempts.window_started_at) >= ? then 1 ' +
+      '  else login_attempts.fail_count + 1 end) >= ? then ? + ? ' +
+      '  else login_attempts.locked_until end'
+  ).bind(
+    hash,
+    now,
+    now, LOGIN_WINDOW_SECONDS,
+    now, LOGIN_WINDOW_SECONDS, now,
+    now, LOGIN_WINDOW_SECONDS, LOGIN_MAX_FAILS, now, LOGIN_LOCK_SECONDS
+  );
+  const sel = env.DB.prepare('select fail_count, window_started_at, locked_until from login_attempts where ip_hash = ?').bind(hash);
+  const out = await env.DB.batch([up, sel]);
+  const picked = out && out[1] && out[1].results && out[1].results[0];
+  const fails = picked ? Number(picked.fail_count) || 0 : LOGIN_MAX_FAILS + 1;
+  const lockedUntil = picked ? Number(picked.locked_until) || 0 : now + LOGIN_LOCK_SECONDS;
+  return { fails, retry_after: Math.max(0, lockedUntil - now) };
+}
+
+async function clearLoginFailures(env, hash) {
+  try {
+    await dbRun(env, 'delete from login_attempts where ip_hash = ?', [hash]);
+  } catch (e) {
+    /* 초기화 실패가 로그인 자체를 막지는 않습니다 */
+  }
+}
+
+// 오래된 행 정리 — 가끔만 실행해 쓰기를 아끼고, 잠금 중인 행은 지우지 않습니다.
+async function pruneLoginAttempts(env, now) {
+  if (Math.random() >= 0.04) return;
+  try {
+    await dbRun(env, 'delete from login_attempts where window_started_at < ? and locked_until < ?', [now - 86400, now]);
+  } catch (e) {
+    /* 정리 실패는 무시 */
+  }
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function decorate(row) {
@@ -975,6 +1535,148 @@ async function handleApi(request, env, url, ctx) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   const method = request.method.toUpperCase();
 
+  // ═══ 잠금 전에 열어 두는 API — PIN 로그인 화면이 쓰는 것만 ═══════════
+
+  // 로그인 상태 확인(로그인 화면이 첫 화면에서 부릅니다).
+  if (parts[1] === 'auth-status') {
+    if (method !== 'GET' && method !== 'HEAD') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    const via = await authVia(request, env, url);
+    let locked = false;
+    let retryAfter = 0;
+    if (!via && env.DB) {
+      try {
+        const hash = await ipHash(env, clientIp(request));
+        if (hash) {
+          const state = await loginLock(env, hash, Math.floor(Date.now() / 1000));
+          locked = state.locked;
+          retryAfter = state.retry_after;
+        }
+      } catch (e) {
+        locked = false;
+      }
+    }
+    return json({
+      ok: true,
+      authenticated: Boolean(via),
+      configured: Boolean(env.ROOM_PIN),
+      locked,
+      retry_after: retryAfter,
+      max_fails: LOGIN_MAX_FAILS,
+    });
+  }
+
+  // PIN 로그인 → HttpOnly 세션 쿠키 발급.
+  if (parts[1] === 'login') {
+    if (method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    if (!sameOrigin(request, url)) {
+      return json({ ok: false, code: 'origin_mismatch', message: '다른 곳에서 보낸 요청입니다.' }, 403);
+    }
+    if (!env.ROOM_PIN) {
+      return json(
+        { ok: false, code: 'not_configured', message: '서버에 ROOM_PIN 이 설정되지 않았습니다.' },
+        500
+      );
+    }
+    if (!env.DB) {
+      return json({ ok: false, code: 'no_database', message: 'D1 바인딩(DB)이 없습니다.' }, 503);
+    }
+    await ensureAuthTables(env);
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const hash = await ipHash(env, clientIp(request));
+
+    // ① 잠금 중이면 PIN 을 보지도 않고 429
+    if (hash) {
+      const lock = await loginLock(env, hash, nowSec);
+      if (lock.locked) return tooManyAttempts(lock.retry_after);
+    }
+
+    let body = null;
+    try {
+      body = await request.json();
+    } catch (e) {
+      body = null;
+    }
+    const pin = String((body && body.pin) == null ? '' : body.pin).trim().slice(0, 64);
+    if (!pin) return json({ ok: false, code: 'pin_required', message: 'PIN 을 넣어 주세요.' }, 400);
+
+    if (!sameString(pin, env.ROOM_PIN)) {
+      await sleep(400);
+      // ② 실패 1회 기록 — 5회까지 401, 6번째부터 429 + 15분 잠금
+      if (hash) {
+        const rec = await recordLoginFailure(env, hash, nowSec);
+        await pruneLoginAttempts(env, nowSec);
+        if (rec.fails > LOGIN_MAX_FAILS) return tooManyAttempts(rec.retry_after || LOGIN_LOCK_SECONDS);
+      }
+      return json({ ok: false, code: 'pin_mismatch', message: 'PIN 이 맞지 않습니다.' }, 401);
+    }
+
+    // ③ 성공 — 이 IP 의 실패 횟수를 지웁니다.
+    if (hash) await clearLoginFailures(env, hash);
+
+    const ttl = Math.min(
+      2592000,
+      Math.max(300, parseInt(env.SESSION_TTL_SECONDS, 10) || SESSION_TTL_DEFAULT)
+    );
+    const signed = await signSession(env, ttl);
+    if (!signed) {
+      return json(
+        { ok: false, code: 'not_configured', message: '세션 서명키를 만들 수 없습니다(SESSION_SECRET 또는 D1 필요).' },
+        500
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        expires_at: new Date(signed.exp * 1000).toISOString(),
+        expires_in: ttl,
+      }),
+      {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          'set-cookie': sessionCookieHeader(signed.token, ttl),
+          ...corsHeaders(request),
+        },
+      }
+    );
+  }
+
+  if (parts[1] === 'logout' && method === 'POST') {
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'set-cookie': sessionCookieHeader('', 0),
+        ...corsHeaders(request),
+      },
+    });
+  }
+
+  // ═══ 여기부터 보호 구역 — PIN 세션 쿠키 또는 API 키 ═══════════════
+  const via = await authVia(request, env, url);
+  if (!via) {
+    return json(
+      {
+        ok: false,
+        code: 'unauthorized',
+        error: 'unauthorized',
+        message: '로그인이 필요합니다. PIN 으로 로그인하거나 Authorization: Bearer <API_KEY> 를 보내세요.',
+      },
+      401
+    );
+  }
+  // 쿠키 세션으로 들어온 쓰기 요청은 같은 사이트에서 보낸 것인지 확인합니다(CSRF 방지).
+  if (
+    via === 'session' &&
+    ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) &&
+    !sameOrigin(request, url)
+  ) {
+    return json({ ok: false, code: 'origin_mismatch', message: '다른 곳에서 보낸 요청입니다.' }, 403);
+  }
+
   if (parts[1] === 'health') {
     let dbOk = false;
     try {
@@ -988,48 +1690,46 @@ async function handleApi(request, env, url, ctx) {
       service: 'ai-team-room',
       db: dbOk,
       gemini: Boolean(env.GEMINI_API_KEY),
+      pin: Boolean(env.ROOM_PIN),
       time: new Date().toISOString(),
     });
   }
 
-  // 로그인: 키를 확인하고 세션 쿠키를 심습니다(첨부·문서용). 실패는 401.
+  // 예전 방식: API 키를 확인하고 세션 쿠키를 심습니다(AI 도구·스크립트용, M-4).
   if (parts[1] === 'session' && method === 'POST') {
     let body = null;
     try { body = await request.json(); } catch (e) { body = null; }
     const key = String((body && body.key) || readKey(request, url) || '').trim();
     const valid = [env.API_KEY, env.ROOM_KEY].filter(Boolean);
-    if (!key || !valid.some((v) => same(v, key))) {
+    if (!key || !valid.some((v) => sameString(v, key))) {
       return json({ ok: false, error: 'unauthorized', message: '비밀번호가 맞지 않습니다.' }, 401);
     }
-    const exp = Math.floor(Date.now() / 1000) + SESSION_TTL;
-    const token = await sessionToken(env, exp);
-    return new Response(JSON.stringify({ ok: true, expires_at: new Date(exp * 1000).toISOString() }), {
-      status: 200,
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-        'set-cookie': SESSION_COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SESSION_TTL,
-        ...corsHeaders(request),
-      },
-    });
-  }
-
-  if (parts[1] === 'logout' && method === 'POST') {
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-        'set-cookie': SESSION_COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
-        ...corsHeaders(request),
-      },
-    });
-  }
-
-  if (!(await authorized(request, env, url))) {
-    return json(
-      { ok: false, error: 'unauthorized', message: 'API 키가 필요합니다. Authorization: Bearer <API_KEY>' },
-      401
+    const ttl = Math.min(
+      2592000,
+      Math.max(300, parseInt(env.SESSION_TTL_SECONDS, 10) || SESSION_TTL_DEFAULT)
+    );
+    const signed = await signSession(env, ttl);
+    if (!signed) {
+      return json(
+        { ok: false, code: 'not_configured', message: '세션 서명키를 만들 수 없습니다(SESSION_SECRET 또는 D1 필요).' },
+        500
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        expires_at: new Date(signed.exp * 1000).toISOString(),
+        expires_in: ttl,
+      }),
+      {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          'set-cookie': sessionCookieHeader(signed.token, ttl),
+          ...corsHeaders(request),
+        },
+      }
     );
   }
 
@@ -1267,6 +1967,9 @@ export default {
       }
     }
 
+    // PWA 설치 자산(manifest · service worker · 아이콘)은 잠금 전에도 열립니다.
+    if (isPublicAsset(url.pathname)) return await servePublicAsset(request, env, url);
+
     // M-3(2026-12-03): 저장소 문서·스키마·시험이 정적 파일로 열리지 않게 막습니다.
     // (.assetsignore 가 적용되지 않은 배포에서도 새지 않도록 서버에서 한 번 더 검사)
     if (isPrivateAsset(url.pathname)) {
@@ -1276,6 +1979,10 @@ export default {
       });
     }
 
-    return env.ASSETS.fetch(request);
+    // 2026-12-17 PIN 잠금: 페이지·자산은 PIN 로그인 세션이 있어야 열립니다.
+    // 세션이 없으면 비밀번호를 받는 화면(401)을 돌려주고, 있으면 정적 화면을 그대로 내보냅니다.
+    if (!(await authorized(request, env, url))) return loginPageResponse(url, env);
+
+    return await serveGatedAsset(request, env);
   },
 };

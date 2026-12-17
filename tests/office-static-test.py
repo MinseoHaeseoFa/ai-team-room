@@ -284,6 +284,79 @@ for name, src in (("index.html", html), ("office.js", js), ("office-scene.js", s
     (oks if n == 0 else fails).append(f"'회의·휴게' 잔여 표기 {name}: {n}건")
 (oks if "휴게공간" in scene and "휴게공간" in js else fails).append("휴게공간 명칭 통일")
 
+# 17) 2026-12-17 홈 화면 앱(PWA) + PIN 잠금
+import struct
+
+man_path = os.path.join(ROOT, "manifest.webmanifest")
+if os.path.exists(man_path):
+    import json as _json
+    try:
+        man = _json.loads(open(man_path, encoding="utf-8").read())
+    except Exception as e:  # noqa: BLE001
+        man = None
+        fails.append(f"manifest.webmanifest JSON 파싱 실패: {e}")
+    if isinstance(man, dict):
+        oks.append("manifest.webmanifest: JSON 파싱 OK")
+        for key, want in (("name", "코랩스페이스"), ("short_name", "코랩스페이스"), ("start_url", "/"),
+                          ("scope", "/"), ("display", "standalone"), ("theme_color", "#e8d5ba"),
+                          ("background_color", "#e8d5ba"), ("lang", "ko")):
+            (oks if man.get(key) == want else fails).append(f"manifest.{key} = {man.get(key)!r} (기대 {want!r})")
+        icons = man.get("icons") or []
+        got = {(str(i.get("sizes")), str(i.get("purpose", "any"))) for i in icons if isinstance(i, dict)}
+        for need in (("192x192", "any"), ("512x512", "any"), ("192x192", "maskable"), ("512x512", "maskable")):
+            (oks if need in got else fails).append(f"manifest 아이콘 {need[0]} purpose={need[1]}: {'있음' if need in got else '없음'}")
+        missing_src = [i.get("src") for i in icons if not os.path.exists(os.path.join(ROOT, str(i.get("src", "")).lstrip("/")))]
+        (oks if not missing_src else fails).append("manifest 아이콘 파일 존재: " + ("OK" if not missing_src else str(missing_src)))
+else:
+    fails.append("manifest.webmanifest 없음")
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+for rel, want in (("icons/icon-192.png", (192, 192)), ("icons/icon-512.png", (512, 512)),
+                  ("icons/icon-maskable-192.png", (192, 192)), ("icons/icon-maskable-512.png", (512, 512)),
+                  ("icons/apple-touch-icon-180.png", (180, 180))):
+    p = os.path.join(ROOT, rel)
+    size = png_size(p) if os.path.exists(p) else None
+    (oks if size == want else fails).append(f"아이콘 {rel}: {size}")
+
+sw_path = os.path.join(ROOT, "sw.js")
+sw = open(sw_path, encoding="utf-8").read() if os.path.exists(sw_path) else ""
+(oks if sw else fails).append("sw.js 있음")
+for tok, label in (("self.skipWaiting()", "install skipWaiting"), ("clients.claim()", "activate clients.claim"),
+                   ("caches.delete", "옛 캐시 삭제")):
+    (oks if tok in sw else fails).append(f"sw.js {label}")
+(oks if "isApi(url.pathname)" in sw and "return;" in sw else fails).append("sw.js: /api/* 는 캐시하지 않음(fetch 가로막지 않음)")
+(oks if "catch" in sw and "caches.match" in sw else fails).append("sw.js: 네트워크 우선 · 실패 시에만 캐시")
+
+for nm, src in (("index.html", html), ("room.html", room)):
+    for tok, label in (('rel="manifest" href="/manifest.webmanifest"', "manifest 링크"),
+                       ('name="apple-mobile-web-app-capable"', "apple-mobile-web-app-capable"),
+                       ('name="apple-mobile-web-app-status-bar-style"', "apple 상태바 스타일"),
+                       ('rel="apple-touch-icon"', "apple-touch-icon"),
+                       ("navigator.serviceWorker.register('/sw.js'", "서비스 워커 등록")):
+        (oks if tok in src else fails).append(f"{nm}: {label}")
+
+for tok, label in (("/api/login", "POST /api/login"), ("/api/auth-status", "GET /api/auth-status"),
+                   ("env.ROOM_PIN", "PIN 은 env.ROOM_PIN"), ("sameString(", "상수시간 PIN 비교"),
+                   ("LOGIN_MAX_FAILS", "실패 5회 제한"), ("429", "429 잠금 응답"),
+                   ("login_attempts", "시도 기록 테이블"), ("env.SESSION_SECRET", "세션 키 분리"),
+                   ("SameSite=Strict", "세션 쿠키 SameSite=Strict"), ("HttpOnly", "세션 쿠키 HttpOnly"),
+                   ("isPublicAsset", "잠금 예외 자산 판정"), ("loginPageResponse", "PIN 로그인 화면"),
+                   ("safeNext", "?next= 열린 리다이렉트 방지"), ("not_configured", "PIN 미설정 시 잠금 유지")):
+    (oks if tok in worker else fails).append("_worker.js " + label)
+(oks if "'0000'" not in worker and "change-me" not in worker else fails).append("_worker.js 에 기본 PIN 값 없음")
+
+schema_pin = read("schema.sql")
+(oks if "create table if not exists app_meta" in schema_pin else fails).append("schema.sql app_meta 테이블")
+(oks if "create table if not exists login_attempts" in schema_pin else fails).append("schema.sql login_attempts 테이블")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

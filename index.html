@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e8d5ba">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="코랩스페이스">
 <title>🐻 코랩스페이스 (Co-Lab Space)</title>
 <meta name="description" content="쿠사리 대표님의 코랩스페이스 (Co-Lab Space) — '함께 일하다(Collaborate)'와 '실험실(Lab)'의 합성어. 김실장 중앙 총괄석, 비서실, 폴리코드팀(곰곰이 팀장·껄렁이·댕댕이·제민이), 휴게공간(크림 소파·원형 찻상)을 한눈에. 실시간 회의실 현황 연동.">
 <meta name="office-build" content="colabspace-2.5d/2026-12-03">
@@ -589,5 +596,13 @@
 
 <script type="module" src="./office.js"></script>
 <script src="./tasks.js"></script>
+<script>
+/* 홈 화면 앱(PWA) — 서비스 워커를 등록합니다. 등록이 실패해도 화면은 그대로 동작합니다. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

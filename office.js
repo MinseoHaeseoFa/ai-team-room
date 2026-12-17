@@ -181,10 +181,7 @@ function getJson(path, key) {
 }
 
 function loadData() {
-  if (!state.key) {
-    setOffline('비밀번호가 필요합니다.');
-    return Promise.resolve();
-  }
+  /* PIN 로그인 세션(HttpOnly 쿠키)이 있으면 비밀번호(API 키) 없이도 회의실 API 가 열립니다(2026-12-17). */
   return getJson('/api/rooms', state.key)
     .then(function (roomsData) {
       var raw = roomsData.rooms || [];
@@ -203,7 +200,11 @@ function loadData() {
     })
     .catch(function (err) {
       var status = err && err.status;
-      if (status === 401 || status === 403) {
+      if (status === 401) {
+        /* PIN 세션이 끝났으면 서버가 로그인 화면을 돌려줍니다. 키로 붙는 경우는 안내만 합니다. */
+        if (!state.key) { location.reload(); return; }
+        setOffline('비밀번호가 맞지 않습니다. 다시 연결해 주세요.');
+      } else if (status === 403) {
         setOffline('비밀번호가 맞지 않습니다. 다시 연결해 주세요.');
       } else {
         setOffline('회의실에 연결하지 못했습니다.');
@@ -641,11 +642,11 @@ function boot() {
   // 주기 갱신 (탭이 보일 때만)
   if (state.timer) clearInterval(state.timer);
   state.timer = setInterval(function () {
-    if (document.hidden || !state.key) return;
+    if (document.hidden) return;
     loadData();
   }, POLL_MS);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && state.key) loadData();
+    if (!document.hidden) loadData();
   });
 }
 

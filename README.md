@@ -53,6 +53,16 @@
 
 모바일 390px 에서는 바로가기가 아이콘만으로 바뀌어 HUD 가 한 줄로 유지됩니다(이름은 `title`·`aria-label` 에 남습니다).
 
+### 🔒 PIN 잠금 · 📲 홈 화면 앱(PWA) (2026-12-17)
+
+- 사이트 전체(`/`, `/room`, `/intro`, 모든 `/api/*`)가 PIN 으로 잠깁니다. 잠금 없이 열리는 것은 설치 자산(`/manifest.webmanifest`, `/sw.js`, `/icons/*.png`)과 `/api/login`, `/api/auth-status` 뿐입니다.
+- PIN 은 코드에 없습니다. Cloudflare 대시보드 → Workers & Pages → `ai-team-room-457` → Settings → **Variables and Secrets** 에 `ROOM_PIN` 을 추가하세요(4~8자리 권장). 선택: `SESSION_SECRET`(세션 서명키 — 없으면 D1 `app_meta` 에 난수를 한 번 만들어 둡니다), `SESSION_TTL_SECONDS`(기본 `43200` = 12시간).
+- `ROOM_PIN` 이 없으면 사이트는 잠긴 채로 남고 로그인은 500 `not_configured` 를 돌려줍니다(기본값·`0000` 같은 대체 PIN 없음).
+- PIN 을 5회 틀리면 6번째부터 15분 잠깁니다(IP 기준 · 429 + `Retry-After`). 성공하면 실패 횟수가 지워집니다.
+- AI·스크립트는 예전처럼 `Authorization: Bearer <API_KEY>` 로 붙습니다. `POST /api/session` 으로 같은 세션 쿠키를 받을 수도 있습니다.
+- 안드로이드 크롬에서 로그인한 뒤 **더보기(⋮) → 앱 설치 / 홈 화면에 추가** 를 누르면 주소창 없는 standalone 앱으로 열립니다.
+- 서비스 워커(`sw.js`)는 네트워크 우선입니다. `/api/*` 는 절대 캐시하지 않고, 네트워크가 끊겼을 때만 마지막 화면을 보여 줍니다.
+
 ### 📋 업무지시 (폴리코드팀 전용 · 2026-12-17)
 
 첫 화면(`/`)과 회의실(`/room`) 상단의 **📋 업무지시** 를 누르면 드로어에서 폴리코드팀 업무를 등록하고 바로 갱신합니다.

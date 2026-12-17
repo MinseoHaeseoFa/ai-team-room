@@ -24,7 +24,7 @@ class D1 {
     this.messages = [];
     this.attachments = [];
     this.rooms = [
-      { slug: 'general', name: '전체 회의', description: '공지 · 일상 · 자유 안건', position: 1 },
+      { slug: 'general', name: '전체 회의실', description: '공지 · 일상 · 자유 안건', position: 1 },
     ];
   }
   prepare(sql) {
@@ -213,7 +213,7 @@ console.log('\n[2] 호출 조건 (무한 루프 방지)');
   check('201 응답 유지', status === 201, status);
   check('제민이 답글 1건 저장', !!reply && reply.content === '리서치 관점에서 정리하면 이렇습니다.', reply);
   check('reply_to_id = 트리거 메시지 id', reply && reply.reply_to_id === 1, reply && reply.reply_to_id);
-  check('systemInstruction 에 역할·방정보 포함', geminiCalls[0].body.systemInstruction.parts[0].text.includes('리서치 · 수치 교차검증') && geminiCalls[0].body.systemInstruction.parts[0].text.includes('전체 회의'), geminiCalls[0].body.systemInstruction.parts[0].text.slice(0, 120));
+  check('systemInstruction 에 역할·방정보 포함', geminiCalls[0].body.systemInstruction.parts[0].text.includes('리서치 · 수치 교차검증') && geminiCalls[0].body.systemInstruction.parts[0].text.includes('전체 회의실'), geminiCalls[0].body.systemInstruction.parts[0].text.slice(0, 120));
   check('키가 URL 로 전달', geminiCalls[0].key === 'AIza-test-key', geminiCalls[0].key);
   check('1순위 모델 gemini-flash-lite-latest', geminiCalls[0].model === 'gemini-flash-lite-latest', geminiCalls[0].model);
 }

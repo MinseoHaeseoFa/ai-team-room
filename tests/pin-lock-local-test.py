@@ -386,7 +386,7 @@ class Harness:
             "create table if not exists attachments (id integer primary key autoincrement, room_slug text, filename text,"
             " mime_type text, size integer, data_base64 text, created_at text)"
         )
-        c.execute("insert or ignore into rooms (slug, name, description, position) values ('general','전체 회의','공지',1)")
+        c.execute("insert or ignore into rooms (slug, name, description, position) values ('general','전체 회의실','공지',1)")
         c.execute("insert or ignore into rooms (slug, name, description, position) values ('poly','폴리코드팀 회의실','기획',3)")
         c.commit()
 

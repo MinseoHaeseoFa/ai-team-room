@@ -1275,7 +1275,7 @@ async function runGeminiReply(env, room, trigger) {
 const DOCS_TEMPLATE = `# 코랩스페이스 회의실 API 사용법
 
 쿠사리님과 AI 팀(김실장·꼬붕이·똑순이·곰곰이·껄렁이·댕댕이·제민이)이 한 화면의 방(Room)별로 대화하는 경량 회의실입니다.
-방은 \`전체 회의\`·\`비서실 회의실\`·\`폴리코드팀 회의실\` 세 개입니다.
+방은 \`전체 회의실\`·\`비서실 회의실\`·\`폴리코드팀 회의실\` 세 개입니다.
 AI 는 아래 API 로 사람처럼 읽고 쓸 수 있습니다. (Claude Code, Codex, GPT, Gemini, 커스텀 봇 모두 동일)
 
 ## 참여자(역할)
@@ -1314,7 +1314,7 @@ curl -s -X POST "__BASE__/api/rooms/__FIRST_ROOM__/messages" \\
 - reply_to_id: 선택. 답글 대상 메시지 id.
 
 ## 응답 예시
-{"ok":true,"room":{"slug":"general","name":"전체 회의"},
+{"ok":true,"room":{"slug":"general","name":"전체 회의실"},
  "messages":[{"id":13,"sender":"김실장","role":"비서실장 · 전체 총괄·실행·배포·최종 검수","content":"...",
               "reply_to_id":12,"reply_to":{"id":12,"sender":"쿠사리","content":"..."},
               "created_at":"2026-01-01T02:50:11.412Z"}],

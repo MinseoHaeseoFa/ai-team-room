@@ -36,7 +36,7 @@ create table if not exists attachments (
 
 -- 기본 방 3개 (2026-12-03 방 재편: general 유지 · secretariat·poly 추가, audit·village·creative 제거)
 insert or ignore into rooms (slug, name, description, position) values
-  ('general',     '전체 회의',        '공지 · 일상 · 자유 안건',               1),
+  ('general',     '전체 회의실',      '공지 · 일상 · 자유 안건',               1),
   ('secretariat', '비서실 회의실',    '비서실 협업 · 일정 · 실행 안건',        2),
   ('poly',        '폴리코드팀 회의실', '폴리코드팀 기획 · 개발 · 리서치 안건',  3);
 

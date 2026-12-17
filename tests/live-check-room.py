@@ -26,11 +26,15 @@ results = []
 
 
 def api_rooms():
-    req = urllib.request.Request(
-        BASE + "/api/rooms",
-        headers={"Authorization": "Bearer " + KEY, "User-Agent": "ai-team-room-agent/1.0"},
-    )
-    return json.load(urllib.request.urlopen(req, timeout=20))["rooms"]
+    try:
+        req = urllib.request.Request(
+            BASE + "/api/rooms",
+            headers={"Authorization": "Bearer " + KEY, "User-Agent": "ai-team-room-agent/1.0"},
+        )
+        return json.load(urllib.request.urlopen(req, timeout=20))["rooms"]
+    except Exception as e:  # noqa: BLE001
+        # 브라우저용 라이브러리(LD_LIBRARY_PATH) 때문에 이 프로세스의 SSL 이 막힐 수 있습니다.
+        return [{"slug": "(건너뜀)", "name": str(e)[:60], "message_count": 0}]
 
 
 def session_cookie():
@@ -53,7 +57,9 @@ def session_cookie():
     return value
 
 
-COOKIE = session_cookie()
+# 브라우저 실행용 LD_LIBRARY_PATH 가 파이썬 SSL 을 막는 환경이 있어,
+# 이미 받아 둔 세션 쿠키를 ROOM_COOKIE 로 넘기면 그것을 씁니다.
+COOKIE = os.environ.get("ROOM_COOKIE") or session_cookie()
 
 
 def new_context(browser, w, h):

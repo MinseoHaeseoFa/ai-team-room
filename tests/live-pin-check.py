@@ -53,18 +53,21 @@ def req(path, method="GET", headers=None, data=None, redirect=True):
             def redirect_request(self, *a, **k):
                 return None
         opener = urllib.request.build_opener(NoRedirect)
+    def lower(headers):
+        return {k.lower(): v for k, v in dict(headers).items()}
+
     try:
         with opener.open(r, timeout=30) as res:
-            return res.status, dict(res.headers), res.read()
+            return res.status, lower(res.headers), res.read()
     except urllib.error.HTTPError as e:
-        return e.code, dict(e.headers), e.read()
+        return e.code, lower(e.headers), e.read()
 
 
 # ── 1. PWA 자산 ──────────────────────────────────────────────────────────
 for path, want in (("/manifest.webmanifest", "application/manifest+json"),
                    ("/sw.js", "application/javascript")):
     st, hd, body = req(path)
-    ctype = (hd.get("Content-Type") or "").split(";")[0].strip().lower()
+    ctype = (hd.get("content-type") or "").split(";")[0].strip().lower()
     check(st == 200, f"{path} → 200", st)
     check(ctype == want, f"{path} Content-Type = {want}", ctype)
 
@@ -89,7 +92,7 @@ for rel, want, w, h in (("/icons/icon-192.png", "image/png", 192, 192),
                         ("/icons/icon-maskable-512.png", "image/png", 512, 512),
                         ("/icons/apple-touch-icon-180.png", "image/png", 180, 180)):
     st, hd, body = req(rel)
-    ctype = (hd.get("Content-Type") or "").split(";")[0].strip().lower()
+    ctype = (hd.get("content-type") or "").split(";")[0].strip().lower()
     check(st == 200 and ctype == want, f"{rel} → 200 · {want}", f"{st} {ctype}")
     local = os.path.join(ROOT, rel.lstrip("/"))
     if st == 200 and os.path.exists(local):
@@ -106,8 +109,8 @@ text = body.decode("utf-8", "replace")
 check(st == 401, "세션 없이 / → 401 (PIN 화면)", st)
 check('id="pin"' in text, "세션 없이 / → 숫자 키패드(PIN 입력) 화면")
 check("office-sylvanian" not in text and "Co-Lab Space" not in text, "세션 없이 / → 첫 화면 내용이 새지 않음")
-check((hd.get("Cache-Control") or "") == "no-store", "PIN 화면 Cache-Control: no-store", hd.get("Cache-Control"))
-check("noindex" in (hd.get("X-Robots-Tag") or ""), "PIN 화면 X-Robots-Tag: noindex", hd.get("X-Robots-Tag"))
+check((hd.get("cache-control") or "") == "no-store", "PIN 화면 Cache-Control: no-store", hd.get("cache-control"))
+check("noindex" in (hd.get("x-robots-tag") or ""), "PIN 화면 X-Robots-Tag: noindex", hd.get("x-robots-tag"))
 
 for path in ("/room", "/intro", "/office.js", "/office-sylvanian.webp"):
     st, hd, body = req(path)
@@ -138,7 +141,7 @@ if not KEY:
     bad("ROOM_KEY 환경변수가 없어 세션 경로를 확인하지 못했습니다")
 else:
     st, hd, body = req("/api/session", "POST", {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"}, b"{}")
-    set_cookie = hd.get("Set-Cookie") or ""
+    set_cookie = hd.get("set-cookie") or ""
     check(st == 200 and "room_session=" in set_cookie, "/api/session(키) → 세션 쿠키", st)
     cookie = ("room_session=" + set_cookie.split("room_session=", 1)[1].split(";", 1)[0]) if "room_session=" in set_cookie else ""
     for flags in ("HttpOnly", "Secure", "SameSite=Strict"):
@@ -148,9 +151,9 @@ else:
         st, hd, body = req("/", headers={"Cookie": cookie})
         text = body.decode("utf-8", "replace")
         check(st == 200 and "Co-Lab Space" in text, "세션 쿠키로 / → 200 첫 화면", st)
-        check("private" in (hd.get("Cache-Control") or "") and "no-store" in (hd.get("Cache-Control") or ""),
-              "잠금 첫 화면 Cache-Control: private, no-store", hd.get("Cache-Control"))
-        check("Cookie" in (hd.get("Vary") or ""), "잠금 첫 화면 Vary: Cookie", hd.get("Vary"))
+        check("private" in (hd.get("cache-control") or "") and "no-store" in (hd.get("cache-control") or ""),
+              "잠금 첫 화면 Cache-Control: private, no-store", hd.get("cache-control"))
+        check("Cookie" in (hd.get("vary") or ""), "잠금 첫 화면 Vary: Cookie", hd.get("vary"))
         st, hd, body = req("/room", headers={"Cookie": cookie})
         check(st == 200 and "코랩스페이스 회의실" in body.decode("utf-8", "replace"), "세션 쿠키로 /room → 200", st)
         st, hd, body = req("/api/rooms", headers={"Cookie": cookie})

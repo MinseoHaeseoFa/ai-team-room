@@ -14,7 +14,18 @@
     if (sessionStorage.getItem(FLAG) === '1') return;           /* 이 창은 이미 PIN 으로 열렸습니다 */
   } catch (e) { return; }
   if (/(^|[?&])lock=1(&|$)/.test(location.search || '')) return;  /* 이미 잠금 화면입니다 */
-  location.replace('/?lock=1&next=' + encodeURIComponent((location.pathname || '/') + (location.search || '')));
+  /* M-4: 주소의 key·passcode 는 서버가 더 이상 받지 않습니다 — 잠금 화면 주소에 물려주지 않습니다. */
+  var q = '';
+  if (location.search) {
+    var parts = location.search.replace(/^\?/, '').split('&'), kept = [];
+    for (var i = 0; i < parts.length; i++) {
+      var k = parts[i].split('=')[0];
+      if (!parts[i] || k === 'key' || k === 'passcode') continue;
+      kept.push(parts[i]);
+    }
+    q = kept.length ? '?' + kept.join('&') : '';
+  }
+  location.replace('/?lock=1&next=' + encodeURIComponent((location.pathname || '/') + q));
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">

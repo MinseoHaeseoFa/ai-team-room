@@ -117,6 +117,12 @@ check(nav == "/?lock=1&next=%2Froom", "새 창: /room → 잠금 뒤 /room 복�
 nav = run(S, pathname="/room", search="?room=poly")
 check(nav == "/?lock=1&next=%2Froom%3Froom%3Dpoly", "새 창: 쿼리까지 next 로 전달", nav)
 
+# 3-1) 예전 ?key=·?passcode= 는 잠금 화면 주소로 옮기지 않음(M-4)
+nav = run(S, pathname="/room", search="?key=abcd1234&room=poly")
+check(nav == "/?lock=1&next=%2Froom%3Froom%3Dpoly", "새 창: ?key= 는 next 에서 제외(주소에 키가 남지 않음)", nav)
+nav = run(S, pathname="/room", search="?passcode=abcd1234")
+check(nav == "/?lock=1&next=%2Froom", "새 창: ?passcode= 만 있으면 next 는 경로만", nav)
+
 # 4) 같은 창(표시 있음) → 새로고침·같은 탭 이동 그대로
 for pathname, search in (("/", ""), ("/room", ""), ("/intro", ""), ("/room", "?a=1")):
     nav = run(S, pathname=pathname, search=search, unlocked=True)

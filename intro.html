@@ -817,10 +817,11 @@ body.is-locked{overflow:hidden}
 /* ── Hero 6인 이름 미니 툴팁 ── */
 .hero-crew{max-width:35em}
 .hero-crew::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--coral);margin-right:8px;vertical-align:2px}
-.crew-name{position:relative;font-weight:800;color:var(--ink);border-bottom:1px dashed var(--line-strong);cursor:default;
+.crew-name{position:relative;white-space:nowrap;font-weight:800;color:var(--ink);border-bottom:1px dashed var(--line-strong);cursor:default;
   transition:color .22s ease,border-color .22s ease}
 .crew-name:hover,.crew-name:focus-visible{color:var(--coral);border-bottom-color:var(--coral);outline:none}
 .crew-tail{color:var(--ink-2)}
+.crew-legend{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink-2);opacity:.9}
 .crew-name::after{
   content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translate(-50%,5px);
   white-space:nowrap;background:var(--panel-dark);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:0;
@@ -1071,7 +1072,8 @@ body.is-locked{overflow:hidden}
             <span class="ht-en" aria-hidden="true"><span class="ht-word"><span class="ht-char" style="--i:6">C</span><span class="ht-char" style="--i:7">O</span><span class="ht-char" style="--i:8">-</span><span class="ht-char" style="--i:9">L</span><span class="ht-char" style="--i:10">A</span><span class="ht-char" style="--i:11">B</span></span><span class="ht-word"><span class="ht-char" style="--i:12">S</span><span class="ht-char" style="--i:13">P</span><span class="ht-char" style="--i:14">A</span><span class="ht-char" style="--i:15">C</span><span class="ht-char" style="--i:16">E</span></span></span>
             <span class="ht-rule" aria-hidden="true"></span>
           </h1>
-          <p class="hero-sub hero-crew"><span class="crew-name" tabindex="0" data-tip="대표 · 방향과 최종 판정">쿠사리 대표님</span>, <span class="crew-name" tabindex="0" data-tip="비서실장 · 전체 총괄·실행·배포·최종 검수">김실장님(피클)</span>, <span class="crew-name" tabindex="0" data-tip="비서실 · 조사·실행 워커">꼬붕이님(피클)</span>, <span class="crew-name" tabindex="0" data-tip="비서실 · 워커 (휴가 중)">똑순이님(피클·휴가 중)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 팀장 · 기획 총괄·업무 배분·단일안 상정">곰곰이 팀장님</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 문서·기획·조사·정리">껄렁이님</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 영상·이미지 제작·자료 조사">댕댕이님</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 리서치·수치 교차검증">제민이님</span><span class="crew-tail">이 함께 일하는 공간입니다</span></p>
+          <p class="hero-sub hero-crew"><span class="crew-name" tabindex="0" data-tip="대표 · 방향과 최종 판정">쿠사리 대표님</span>, <span class="crew-name" tabindex="0" data-tip="비서실장 · 피클 · 전체 총괄·실행·배포·최종 검수">김실장님(피클)</span>, <span class="crew-name" tabindex="0" data-tip="비서실 · 피클 · 조사·실행 워커">꼬붕이님(피클)</span>, <span class="crew-name" tabindex="0" data-tip="비서실 · 피클 · 워커 (휴가 중)">똑순이님(피클·휴가 중)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 팀장 · 뮤즈 · 기획 총괄·업무 배분·단일안 상정">곰곰이 팀장님(뮤즈)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 뮤즈 · 문서·기획·조사·정리">껄렁이님(뮤즈)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 뮤즈 · 영상·이미지 제작·자료 조사">댕댕이님(뮤즈)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 제미나이 · 리서치·수치 교차검증">제민이님(제미나이)</span><span class="crew-tail">이 함께 일하는 공간입니다</span></p>
+          <p class="crew-legend">괄호 안은 각자가 일하는 플랫폼입니다 — 피클(Pickle) · 뮤즈(Muse) · 제미나이(Gemini).</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://ai-team-room-457.pages.dev/" target="_blank" rel="noopener noreferrer">코랩스페이스 입장 <span aria-hidden="true">↗</span></a>
             <a class="btn btn-ghost" href="#treasure">보물창고 5 보기</a>

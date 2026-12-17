@@ -351,6 +351,8 @@ const LOGIN_PAGE_HTML = `<!doctype html>
 (function () {
   var NEXT = '__NEXT__';
   var MAXF = __MAX_FAILS__;
+  var LOCK = __LOCK__;            // true = 창을 닫았다 다시 열어 잠긴 상태(?lock=1)
+  var FLAG = 'colab_unlocked';    // 창 하나의 잠금 해제 표시(sessionStorage — 창을 닫으면 지워집니다)
   var input = document.getElementById('pin');
   var msg = document.getElementById('msg');
   var pad = document.getElementById('pad');
@@ -358,6 +360,8 @@ const LOGIN_PAGE_HTML = `<!doctype html>
   var lockLine = document.getElementById('lockLine');
   var busy = false;
   var fails = 0;
+
+  if (LOCK) lockLine.textContent = '🔒 창을 닫으면 다시 잠깁니다 — PIN 을 넣어 주세요';
 
   function setMsg(text, tone) {
     msg.textContent = text || '';
@@ -401,6 +405,8 @@ const LOGIN_PAGE_HTML = `<!doctype html>
       .then(function (out) {
         busy = false;
         if (out.res.ok && out.d.ok) {
+          /* 이 창을 '해제'로 표시합니다. 창을 닫으면 sessionStorage 가 비워져 다시 잠깁니다. */
+          try { sessionStorage.setItem(FLAG, '1'); } catch (e) {}
           setMsg('들어가는 중…', 'ok');
           location.replace(NEXT || '/');
           return;
@@ -445,7 +451,8 @@ const LOGIN_PAGE_HTML = `<!doctype html>
   fetch('/api/auth-status', { credentials: 'same-origin', cache: 'no-store' })
     .then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (d) {
-      if (d && d.ok && d.authenticated) { location.replace(NEXT || '/'); return; }
+      // 잠금 화면(?lock=1)은 쿠키 세션이 살아 있어도 그대로 PIN 을 받습니다(자동 통과 금지).
+      if (d && d.ok && d.authenticated && !LOCK) { location.replace(NEXT || '/'); return; }
       if (d && d.ok && d.configured === false) { showSetup(); return; }
       if (d && d.ok && d.locked) {
         var mins = Math.max(1, Math.ceil((d.retry_after || 0) / 60));
@@ -459,9 +466,21 @@ const LOGIN_PAGE_HTML = `<!doctype html>
 </body>
 </html>`;
 
+// ?next= 에서는 잠금 표시(lock=1)를 뺍니다 — 그대로 물려주면 PIN 뒤에 잠금 화면으로 끝없이 돌아옵니다.
+function stripLockParam(path) {
+  const q = path.indexOf('?');
+  if (q < 0) return path;
+  const kept = path.slice(q + 1).split('&').filter((kv) => kv && kv !== 'lock=1');
+  return kept.length ? path.slice(0, q) + '?' + kept.join('&') : path.slice(0, q);
+}
+
 function loginPageResponse(url, env) {
-  const next = safeNext(url.searchParams.get('next') || '');
-  const html = LOGIN_PAGE_HTML.replace(/__NEXT__/g, next.replace(/'/g, '%27')).replace(/__MAX_FAILS__/g, String(LOGIN_MAX_FAILS));
+  const lock = url.searchParams.get('lock') === '1';
+  const next = stripLockParam(safeNext(url.searchParams.get('next') || ''));
+  const html = LOGIN_PAGE_HTML
+    .replace(/__NEXT__/g, next.replace(/'/g, '%27'))
+    .replace(/__MAX_FAILS__/g, String(LOGIN_MAX_FAILS))
+    .replace(/__LOCK__/g, lock ? 'true' : 'false');
   return new Response(html, {
     status: 401,
     headers: {
@@ -493,6 +512,9 @@ function readKey(request, url) {
 //    (예전 ROOM_KEY 기반 v:1 토큰은 서명이 맞아도 거절합니다)
 //  · 쿠키 이름은 예전과 같은 room_session 이고 HttpOnly · Secure · SameSite=Strict 입니다.
 //    첨부 이미지(<img src>)와 문서 창은 헤더를 붙일 수 없어 이 쿠키로 엽니다.
+//  · 2026-12-17 창 잠금 통일(비서실과 같게): 쿠키에 Max-Age 를 주지 않아 브라우저·앱을 닫으면
+//    사라집니다. 화면 쪽은 sessionStorage(`colab_unlocked`)를 함께 보므로, 쿠키가 살아남는
+//    경우(브라우저 세션 복원)에도 새 창·새 앱 실행에서는 `?lock=1` 로 PIN 화면을 다시 띄웁니다.
 //  · 로그인 실패 5회(5분 창) → 6번째부터 15분 잠금(429 + Retry-After).
 const SESSION_COOKIE = 'room_session';
 const SESSION_TOKEN_VERSION = 2;
@@ -551,11 +573,17 @@ function cookieValue(request, name) {
   return '';
 }
 
+// 2026-12-17 창 잠금 통일: 로그인 세션 쿠키는 Max-Age 없이 '브라우저 세션 쿠키'로 발급합니다.
+//  · 브라우저·앱을 닫으면 쿠키가 사라져 다시 PIN 을 받습니다.
+//  · 브라우저가 세션 쿠키를 복원하는 경우까지 막으려고, 화면 쪽에서도 sessionStorage
+//    (`colab_unlocked`)가 비어 있으면 `?lock=1` 로 되돌려 PIN 화면을 다시 띄웁니다.
+//  · 로그아웃은 maxAge=0 으로 지금 즉시 삭제합니다.
 function sessionCookieHeader(token, maxAge) {
-  return (
+  let header =
     SESSION_COOKIE + '=' + encodeURIComponent(token) +
-    '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + String(maxAge)
-  );
+    '; Path=/; HttpOnly; Secure; SameSite=Strict';
+  if (maxAge != null) header += '; Max-Age=' + String(maxAge);
+  return header;
 }
 
 // ── D1 도우미 ────────────────────────────────────────────────────────
@@ -1636,7 +1664,7 @@ async function handleApi(request, env, url, ctx) {
         headers: {
           'content-type': 'application/json; charset=utf-8',
           'cache-control': 'no-store',
-          'set-cookie': sessionCookieHeader(signed.token, ttl),
+          'set-cookie': sessionCookieHeader(signed.token),
           ...corsHeaders(request),
         },
       }
@@ -1726,7 +1754,7 @@ async function handleApi(request, env, url, ctx) {
         headers: {
           'content-type': 'application/json; charset=utf-8',
           'cache-control': 'no-store',
-          'set-cookie': sessionCookieHeader(signed.token, ttl),
+          'set-cookie': sessionCookieHeader(signed.token),
           ...corsHeaders(request),
         },
       }
@@ -1981,6 +2009,13 @@ export default {
 
     // 2026-12-17 PIN 잠금: 페이지·자산은 PIN 로그인 세션이 있어야 열립니다.
     // 세션이 없으면 비밀번호를 받는 화면(401)을 돌려주고, 있으면 정적 화면을 그대로 내보냅니다.
+    //
+    // 2026-12-17 창 잠금 통일: 화면(index/room/intro)은 sessionStorage(`colab_unlocked`)가
+    // 비어 있으면(창·앱을 닫았다 다시 열었음) 스스로 `?lock=1` 로 되돌립니다. 그 요청에는
+    // 쿠키 세션이 살아 있어도 PIN 화면을 돌려줍니다 — 새 창은 반드시 PIN 부터입니다.
+    // 창이 열려 있는 동안의 새로고침·같은 탭 이동은 sessionStorage 가 남아 그대로 통과합니다.
+    if (url.searchParams.get('lock') === '1') return loginPageResponse(url, env);
+
     if (!(await authorized(request, env, url))) return loginPageResponse(url, env);
 
     return await serveGatedAsset(request, env);

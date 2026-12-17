@@ -40,6 +40,9 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
     ctx.add_cookies([{"name": "room_session", "value": COOKIE, "url": BASE, "httpOnly": True,
                       "secure": True, "sameSite": "Strict"}])
+    # 2026-12-17 창 잠금 통일: 새 창은 sessionStorage 표시가 없으면 `?lock=1` 로 PIN 화면을 다시 띄웁니다.
+    # 이 검사는 "PIN 을 마친 창"을 흉내 내려고 표시를 먼저 심습니다(화면 자체를 보는 검사).
+    ctx.add_init_script("try { sessionStorage.setItem('colab_unlocked', '1'); } catch (e) {}")
     page = ctx.new_page()
     page.add_init_script("window.__bip = false; window.addEventListener('beforeinstallprompt', function(){ window.__bip = true; });")
     errors = []

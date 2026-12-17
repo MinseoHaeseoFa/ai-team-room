@@ -2,6 +2,21 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 창 잠금 (2026-12-17 · 비서실과 같은 규칙) — 창·앱을 닫으면 다시 PIN 부터.
+     창이 열려 있는 동안의 새로고침(F5)·같은 탭 페이지 이동은 sessionStorage 가 남아 그대로 이어집니다. -->
+<script>
+(function () {
+  var FLAG = 'colab_unlocked';
+  try {
+    sessionStorage.setItem('colab_probe', '1');
+    if (sessionStorage.getItem('colab_probe') !== '1') return;  /* 저장소가 없으면 잠그지 않습니다(무한 왕복 방지) */
+    sessionStorage.removeItem('colab_probe');
+    if (sessionStorage.getItem(FLAG) === '1') return;           /* 이 창은 이미 PIN 으로 열렸습니다 */
+  } catch (e) { return; }
+  if (/(^|[?&])lock=1(&|$)/.test(location.search || '')) return;  /* 이미 잠금 화면입니다 */
+  location.replace('/?lock=1&next=' + encodeURIComponent((location.pathname || '/') + (location.search || '')));
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f13">
 <link rel="manifest" href="/manifest.webmanifest">

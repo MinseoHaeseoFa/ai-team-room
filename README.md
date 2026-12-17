@@ -56,7 +56,8 @@
 ### 🔒 PIN 잠금 · 📲 홈 화면 앱(PWA) (2026-12-17)
 
 - 사이트 전체(`/`, `/room`, `/intro`, 모든 `/api/*`)가 PIN 으로 잠깁니다. 잠금 없이 열리는 것은 설치 자산(`/manifest.webmanifest`, `/sw.js`, `/icons/*.png`)과 `/api/login`, `/api/auth-status` 뿐입니다.
-- PIN 은 코드에 없습니다. Cloudflare 대시보드 → Workers & Pages → `ai-team-room-457` → Settings → **Variables and Secrets** 에 `ROOM_PIN` 을 추가하세요(4~8자리 권장). 선택: `SESSION_SECRET`(세션 서명키 — 없으면 D1 `app_meta` 에 난수를 한 번 만들어 둡니다), `SESSION_TTL_SECONDS`(기본 `43200` = 12시간).
+- PIN 은 코드에 없습니다. Cloudflare 대시보드 → Workers & Pages → `ai-team-room-457` → Settings → **Variables and Secrets** 에 `ROOM_PIN` 을 추가하세요(4~8자리 권장). 선택: `SESSION_SECRET`(세션 서명키 — 없으면 D1 `app_meta` 에 난수를 한 번 만들어 둡니다), `SESSION_TTL_SECONDS`(세션 서명 만료 — 기본 `43200` = 12시간. 쿠키 자체는 창을 닫으면 사라집니다).
+- **창을 닫으면 바로 잠깁니다(2026-12-17 · 쿠사리님 비서실과 같은 규칙).** 새 창·새 앱 실행은 쿠키 세션이 남아 있어도 `?lock=1` 잠금 화면으로 돌아가 PIN 부터 받습니다. 창이 열려 있는 동안의 새로고침(F5)·같은 탭 페이지 이동(`/`↔`/room`)은 그대로 이어지고, 첨부 이미지(`<img src>`)·문서 창도 같은 쿠키로 열립니다. 구조: ① 세션 쿠키는 `Max-Age` 없이 발급(브라우저·앱을 닫으면 소멸) ② 화면(`index.html`·`room.html`·`intro.html`)의 `<head>` 가 `sessionStorage` 의 `colab_unlocked` 표시를 보고, 없으면 `/?lock=1&next=<원래 주소>` 로 되돌림 ③ 서버는 `?lock=1` 요청에 쿠키가 유효해도 PIN 화면(401)을 돌려줌 ④ 로그아웃은 `Max-Age=0` 즉시 삭제.
 - `ROOM_PIN` 이 없으면 사이트는 잠긴 채로 남고 로그인은 500 `not_configured` 를 돌려줍니다(기본값·`0000` 같은 대체 PIN 없음).
 - PIN 을 5회 틀리면 6번째부터 15분 잠깁니다(IP 기준 · 429 + `Retry-After`). 성공하면 실패 횟수가 지워집니다.
 - AI·스크립트는 예전처럼 `Authorization: Bearer <API_KEY>` 로 붙습니다. `POST /api/session` 으로 같은 세션 쿠키를 받을 수도 있습니다.

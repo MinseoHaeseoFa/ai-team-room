@@ -127,14 +127,19 @@ configured = d.get("configured")
 print(f"[정보] ROOM_PIN 설정 여부(configured) = {configured}")
 
 # ── 3. 로그인 경로 ───────────────────────────────────────────────────────
-st, hd, body = req("/api/login", "POST", {"Content-Type": "application/json"},
-                   json.dumps({"pin": "0000"}).encode())
-d = json.loads(body.decode("utf-8")) if body else {}
-if configured:
-    check(st in (401, 429), "PIN 미설정 아님: 틀린 PIN → 401/429", st)
-    check(d.get("code") in ("pin_mismatch", "rate_limited"), "틀린 PIN 응답 code", d.get("code"))
+# 틀린 PIN 을 일부러 보내면 그 IP 의 실패 횟수가 1 늘어납니다(5회면 15분 잠금).
+#   운영 잠금을 건드리지 않도록 기본은 "보내지 않음" — 확인하려면 ROOM_LIVE_BAD_PIN=1.
+if os.environ.get("ROOM_LIVE_BAD_PIN") != "1":
+    print("[정보] 틀린 PIN 시험은 건너뜁니다(ROOM_LIVE_BAD_PIN=1 이면 실행 — 실패 횟수 1회 사용)")
 else:
-    check(st == 500 and d.get("code") == "not_configured", "ROOM_PIN 미설정: 로그인 500 not_configured", f"{st} {d.get('code')}")
+    st, hd, body = req("/api/login", "POST", {"Content-Type": "application/json"},
+                       json.dumps({"pin": "0000"}).encode())
+    d = json.loads(body.decode("utf-8")) if body else {}
+    if configured:
+        check(st in (401, 429), "PIN 미설정 아님: 틀린 PIN → 401/429", st)
+        check(d.get("code") in ("pin_mismatch", "rate_limited"), "틀린 PIN 응답 code", d.get("code"))
+    else:
+        check(st == 500 and d.get("code") == "not_configured", "ROOM_PIN 미설정: 로그인 500 not_configured", f"{st} {d.get('code')}")
 
 # ── 4. API 키로 세션 쿠키 → 통과 ────────────────────────────────────────
 if not KEY:
@@ -143,6 +148,8 @@ else:
     st, hd, body = req("/api/session", "POST", {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"}, b"{}")
     set_cookie = hd.get("set-cookie") or ""
     check(st == 200 and "room_session=" in set_cookie, "/api/session(키) → 세션 쿠키", st)
+    check("Max-Age" not in set_cookie and "Expires" not in set_cookie,
+          "세션 쿠키에 Max-Age·Expires 없음(브라우저 세션 쿠키)", set_cookie)
     cookie = ("room_session=" + set_cookie.split("room_session=", 1)[1].split(";", 1)[0]) if "room_session=" in set_cookie else ""
     for flags in ("HttpOnly", "Secure", "SameSite=Strict"):
         check(flags in set_cookie, f"세션 쿠키 {flags}", set_cookie)
@@ -151,6 +158,7 @@ else:
         st, hd, body = req("/", headers={"Cookie": cookie})
         text = body.decode("utf-8", "replace")
         check(st == 200 and "Co-Lab Space" in text, "세션 쿠키로 / → 200 첫 화면", st)
+        check("colab_unlocked" in text and "/?lock=1&next=" in text, "첫 화면 HTML: 창 잠금 스크립트 포함")
         check("private" in (hd.get("cache-control") or "") and "no-store" in (hd.get("cache-control") or ""),
               "잠금 첫 화면 Cache-Control: private, no-store", hd.get("cache-control"))
         check("Cookie" in (hd.get("vary") or ""), "잠금 첫 화면 Vary: Cookie", hd.get("vary"))
@@ -162,6 +170,17 @@ else:
         check(st == 200 and b'"ok":true' in body, "세션 쿠키로 /api/tasks → 200", st)
         st, hd, body = req("/manifest.webmanifest", headers={"Cookie": cookie})
         check(st == 200, "세션 쿠키로 /manifest.webmanifest → 200")
+
+        # ── 4-2. 창 잠금 통일 — 새 창은 쿠키가 살아 있어도 PIN 부터 ──────────
+        st, hd, body = req("/?lock=1&next=%2Froom", headers={"Cookie": cookie})
+        text = body.decode("utf-8", "replace")
+        check(st == 401 and 'id="pin"' in text, "쿠키가 살아 있어도 /?lock=1 → 401 PIN 화면", st)
+        check("office-sylvanian" not in text and "Co-Lab Space" not in text, "/?lock=1 → 첫 화면 내용이 새지 않음")
+        check("var LOCK = true" in text, "/?lock=1 → LOCK=true(자동 통과 없음)")
+        check("창을 닫으면 다시 잠깁니다" in text, "/?lock=1 → '창을 닫으면 다시 잠깁니다' 안내")
+        check("var NEXT = '/room'" in text, "/?lock=1&next=/room → PIN 뒤 회의실로")
+        st, hd, body = req("/room?lock=1", headers={"Cookie": cookie})
+        check(st == 401 and 'id="pin"' in body.decode("utf-8", "replace"), "/room?lock=1 → 401 PIN 화면", st)
     st, hd, body = req("/api/rooms", headers={"Authorization": "Bearer " + KEY})
     check(st == 200, "API 키(Bearer)로 /api/rooms → 200 (자동화 경로 유지)", st)
 

@@ -19,9 +19,20 @@ ROOT = os.path.dirname(HERE)
 OUT = os.environ.get("SHOT_DIR", os.path.join(ROOT, "..", "..", ".work", "pin-ui-shots"))
 os.makedirs(OUT, exist_ok=True)
 
-# 워커에서 뽑아 둔 로그인 화면 (없으면 직접 뽑습니다)
-PAGE = os.environ.get("LOGIN_HTML", os.path.join(ROOT, "..", "..", ".work", "login-page.html"))
-HTML = open(PAGE, encoding="utf-8").read()
+# 워커(_worker.js)의 LOGIN_PAGE_HTML 을 그대로 뽑아 씁니다 — 화면이 바뀌면 이 검사도 바로 따라갑니다.
+def pad_html(lock=False, next_path="/", max_fails=5):
+    src = open(os.path.join(ROOT, "_worker.js"), encoding="utf-8").read()
+    key = "const LOGIN_PAGE_HTML = `"
+    i = src.index(key) + len(key)
+    j = src.index("`;", i)
+    html = src[i:j]
+    return (html.replace("__NEXT__", next_path)
+                .replace("__MAX_FAILS__", str(max_fails))
+                .replace("__LOCK__", "true" if lock else "false"))
+
+
+HTML = pad_html()
+LOCK_HTML = pad_html(lock=True, next_path="/room")
 
 fails = []
 oks = []
@@ -193,6 +204,55 @@ with sync_playwright() as p:
 
     check(not [e for e in errors if "ERR_FAILED" not in e and "Failed to load resource" not in e],
           "콘솔·페이지 오류 0건", errors[:3])
+
+    # ── I. 창 잠금 화면(?lock=1) — 쿠키 세션이 살아 있어도 PIN 부터 ──
+    ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+    page2 = ctx2.new_page()
+    errors2 = []
+    page2.on("pageerror", lambda e: errors2.append(str(e)))
+    lock_state = {"docs": 0}
+
+    def lock_handler(route):
+        url = route.request.url
+        path = "/" + url.split("://", 1)[1].split("/", 1)[1] if "://" in url else "/"
+        path = path.split("?")[0]
+        if path.startswith("/icons/"):
+            route.fulfill(status=200, content_type="image/png", body=ICON)
+            return
+        if path == "/api/auth-status":
+            # 쿠키 세션은 살아 있음(authenticated=true) — 그래도 잠금 화면은 넘어가면 안 됩니다.
+            route.fulfill(status=200, content_type="application/json",
+                          body=json.dumps({"ok": True, "configured": True, "authenticated": True,
+                                           "locked": False, "retry_after": 0}))
+            return
+        if path == "/api/login":
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True}))
+            return
+        if path == "/":
+            lock_state["docs"] += 1
+            route.fulfill(status=401, content_type="text/html; charset=utf-8", body=LOCK_HTML)
+            return
+        route.fulfill(status=404, body="")
+
+    page2.route("**/*", lock_handler)
+    page2.goto("http://colab.test/?lock=1&next=%2Froom", wait_until="load")
+    page2.wait_for_timeout(800)
+    check(page2.locator("#pad").is_visible(), "잠금 화면: 숫자 키패드 보임")
+    line = page2.inner_text("#lockLine")
+    check("창을 닫으면 다시 잠깁니다" in line, "잠금 화면: '창을 닫으면 다시 잠깁니다' 안내", line)
+    check(lock_state["docs"] == 1, "잠금 화면: 로그인된 세션이어도 자동 통과 없음", lock_state["docs"])
+    check("lock=1" in page2.url, "잠금 화면: 주소 유지(넘어가지 않음)", page2.url)
+    page2.screenshot(path=os.path.join(OUT, "login-390-lock.png"))
+
+    # PIN 을 넣으면 이 창을 '해제'로 표시하고 원래 가려던 곳(/room)으로 갑니다.
+    page2.fill("#pin", "7319")
+    page2.click('#pad button[data-k="ok"]')
+    page2.wait_for_timeout(800)
+    flag = page2.evaluate("() => { try { return sessionStorage.getItem('colab_unlocked'); } catch (e) { return 'ERR'; } }")
+    check(flag == "1", "PIN 성공: 이 창에 colab_unlocked=1 표시", flag)
+    check(page2.url.startswith("http://colab.test/room"), "PIN 성공: next(/room)로 이동", page2.url)
+    check(not errors2, "잠금 화면: 콘솔·페이지 오류 0건", errors2[:3])
+    ctx2.close()
 
     ctx.close()
     browser.close()

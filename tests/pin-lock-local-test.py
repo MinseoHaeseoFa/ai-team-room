@@ -531,6 +531,50 @@ check(r["status"] == 401, "서명이 바뀐 쿠키 → 401", r["status"])
 r = h.call("/api/logout", "POST", {"cookie": cookie_pair})
 check(r["status"] == 200 and "Max-Age=0" in r["headers"].get("set-cookie", ""), "로그아웃: 쿠키 삭제(Max-Age=0)")
 
+# ── 4-2. 창 잠금 통일 (2026-12-17) — 창을 닫으면 다시 PIN ────────────────
+# 로그인 세션 쿠키는 '브라우저 세션 쿠키' — Max-Age·Expires 를 주지 않아 브라우저를 닫으면 사라집니다.
+headers3 = {"content-type": "application/json", "cf-connecting-ip": "198.51.100.8"}
+r = h.call("/api/login", "POST", headers3, json.dumps({"pin": PIN}))
+cookie3 = r["headers"].get("set-cookie", "")
+check("Max-Age" not in cookie3 and "Expires" not in cookie3,
+      "로그인 쿠키: Max-Age·Expires 없음(브라우저 세션 쿠키)", cookie3)
+check("HttpOnly" in cookie3 and "SameSite=Strict" in cookie3, "로그인 쿠키: HttpOnly·SameSite 유지", cookie3)
+cookie3_pair = cookie3.split(";")[0]
+r = h.call("/api/session", "POST", {"content-type": "application/json", "x-room-key": KEY}, "{}")
+cookie4 = r["headers"].get("set-cookie", "")
+check("Max-Age" not in cookie4 and "Expires" not in cookie4, "API 키 세션 쿠키도 Max-Age 없음", cookie4)
+
+# 새 창·새 앱 실행: 화면이 `?lock=1` 로 되돌리면 쿠키가 살아 있어도 PIN 화면(401)입니다.
+r = h.call("/?lock=1&next=%2Froom")
+check(r["status"] == 401 and "PIN" in r["text"] and "ROOM-SCREEN" not in r["text"],
+      "세션 없이 ?lock=1 → 401 PIN 화면", r["status"])
+r = h.call("/?lock=1&next=%2Froom", headers={"cookie": cookie3_pair})
+check(r["status"] == 401 and "ROOM-SCREEN" not in r["text"] and "OFFICE-INDEX" not in r["text"],
+      "쿠키가 살아 있어도 ?lock=1 → 401 PIN 화면(자동 통과 금지)", r["status"])
+check("var LOCK = true" in r["text"], "잠금 화면: LOCK=true 로 자동 이동을 막습니다")
+check("colab_unlocked" in r["text"], "잠금 화면: sessionStorage 표시(colab_unlocked) 를 남깁니다")
+check("var NEXT = '/room'" in r["text"], "?lock=1&next=/room → PIN 뒤 회의실로 복귀", r["text"][:0])
+check("창을 닫으면 다시 잠깁니다" in r["text"], "잠금 화면: '창을 닫으면 다시 잠깁니다' 안내")
+r = h.call("/room?lock=1", headers={"cookie": cookie3_pair})
+check(r["status"] == 401 and "ROOM-SCREEN" not in r["text"], "/room?lock=1 도 PIN 화면", r["status"])
+# 잠금 표시가 next 로 되돌아오면 PIN 뒤에 끝없이 돌아옵니다 — 서버가 next 에서 지웁니다.
+r = h.call("/?lock=1&next=%2Froom%3Flock%3D1", headers={"cookie": cookie3_pair})
+check("var NEXT = '/room'" in r["text"], "next 에 남은 lock=1 은 지웁니다(무한 왕복 방지)")
+# 같은 창에서 PIN 을 마친 뒤(쿠키 유효)에는 그대로 통과합니다.
+r = h.call("/", headers={"cookie": cookie3_pair})
+check(r["status"] == 200 and "OFFICE-INDEX" in r["text"], "PIN 을 마친 창: 쿠키로 첫 화면 200(그대로 이어짐)", r["status"])
+# 설치 자산은 잠금과 무관하게 계속 열립니다(PWA 설치·복구).
+r = h.call("/manifest.webmanifest?lock=1")
+check(r["status"] == 200, "manifest 는 ?lock=1 에도 200(설치 자산)", r["status"])
+
+# 화면 세 파일에 창 잠금 스크립트가 들어 있는지(정적 파일 그대로 검사)
+for name, mark in (("index.html", "OFFICE"), ("room.html", "ROOM"), ("intro.html", "INTRO")):
+    page_src = open(os.path.join(ROOT, name), encoding="utf-8").read()
+    check("colab_unlocked" in page_src and "/?lock=1&next=" in page_src,
+          "%s: 창 잠금 스크립트 포함" % name)
+    check(page_src.index("colab_unlocked") < page_src.index("<style"),
+          "%s: 잠금 스크립트가 스타일보다 앞(화면 깜빡임 없음)" % name)
+
 # ── 5. API 키 경로 유지 ─────────────────────────────────────────────────
 r = h.call("/api/rooms", headers={"authorization": "Bearer " + KEY})
 check(r["status"] == 200, "API 키(Bearer)로 /api/rooms → 200 (자동화·모니터링 유지)", r["status"])

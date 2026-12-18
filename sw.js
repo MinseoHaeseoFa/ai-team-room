@@ -11,7 +11,7 @@
  */
 
 const CACHE_PREFIX = 'colabspace-';
-const CACHE_VERSION = CACHE_PREFIX + 'v1';
+const CACHE_VERSION = CACHE_PREFIX + 'v2';
 
 const OFFLINE_HTML =
   '<!doctype html><html lang="ko"><head><meta charset="utf-8">' +

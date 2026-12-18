@@ -381,6 +381,53 @@ if "isLater" in js and "msgTime" in js and "kstDayKey" in js:
 else:
     fails.append("office.js 상태 계산 도우미(msgTime/isLater/kstDayKey) 누락")
 
+try:
+    import esprima as _esp
+    _esp.parseScript(read("usage.js"))
+    oks.append("문법 usage.js: OK")
+except ImportError:
+    pass
+except Exception as _e:  # noqa: BLE001
+    fails.append("문법 usage.js: %s" % _e)
+
+# 19) 2026-12-18 하단 독(소개·프리셋·토큰 사용량) · 📊 토큰 사용량 팝업
+usage_js = read("usage.js") if os.path.exists(os.path.join(ROOT, "usage.js")) else ""
+usage_css = read("usage.css") if os.path.exists(os.path.join(ROOT, "usage.css")) else ""
+(oks if usage_js and usage_css else fails).append("토큰 사용량 UI 파일 usage.js · usage.css 있음")
+for tok, label in (('href="./usage.css"', "usage.css 포함"), ('src="./usage.js"', "usage.js 포함"),
+                   ('class="hud dock"', "하단 독(.dock) 컨테이너"), ('data-usage-open', "📊 토큰 사용량 버튼"),
+                   ('class="intro-link"', "📖 소개 버튼")):
+    (oks if tok in html else fails).append("index.html " + label + (": 있음" if tok in html else ": 없음"))
+if re.search(r'<div class="hud dock"[^>]*>\s*<a class="intro-link"[\s\S]*?<nav class="presets"[\s\S]*?</nav>[\s\S]*?<button[^>]*data-usage-open', html):
+    oks.append("index.html 하단 독 순서: 📖 소개 → 시점 프리셋 → 📊 토큰 사용량")
+else:
+    fails.append("index.html 하단 독 순서가 소개 → 프리셋 → 토큰 사용량이 아닙니다")
+if ".dock{" in html and "gap:14px" in html and "max-width:759px" in html:
+    oks.append("index.html 하단 독: 14px 간격 · 759px 이하 모바일 배치")
+else:
+    fails.append("index.html 하단 독 반응형(간격 14px · 759px) 누락")
+for tok, label in (("/api/token-usage", "토큰 사용량 API 경로"), ("create table if not exists token_usage", "token_usage 테이블 생성"),
+                   ("TOKEN_USAGE_TEAMS", "비서실·폴리코드팀 묶음"), ("'hold'", "상태 hold"), ("'unavailable'", "상태 unavailable"),
+                   ("env.SECRETARY_API_KEY", "비서실 앱 즉시 푸시 비밀키"), ("warn: 80, danger: 95", "임계치 80·95")):
+    (oks if tok in worker else fails).append("_worker.js " + label)
+(oks if "create table if not exists token_usage" in read("schema.sql") else fails).append("schema.sql token_usage 테이블")
+for tok, label in (("data-usage-open", "버튼 열기"), ("GET /api/token-usage", "수동 조회 주석"),
+                   ("80", "80% 임계치"), ("95", "95% 임계치"), ("갱신 보류", "갱신 보류 배지"),
+                   ("확인 불가", "확인 불가 배지"), ("이전 주기", "이전 주기 배지"), ("초기화", "초기화 버튼"),
+                   ("매일 09:00", "안내 문구는 서버 note 로 채움")):
+    if tok == "매일 09:00":
+        (oks if tok in worker else fails).append("_worker.js 폴리코드팀 안내 문구(매일 09:00 · 17:00)")
+    else:
+        (oks if tok in usage_js else fails).append("usage.js " + label)
+for tok, label in ((".us-pct", "사용률 %"), (".us-bar", "사용률 바"), ('[data-level="warn"]', "80%↑ 노랑"),
+                   ('[data-level="danger"]', "95%↑ 빨강"), (".us-edit", "비서실 직접 입력"), (".us-badge.is-hold", "갱신 보류 배지"),
+                   (".us-badge.is-unavail", "확인 불가 배지"), (".us-badge.is-stale", "이전 주기 배지")):
+    (oks if tok in usage_css else fails).append("usage.css " + label)
+if "setInterval" not in usage_js and "setTimeout" in usage_js:
+    oks.append("usage.js 자동 새로고침(폴링) 없음")
+else:
+    fails.append("usage.js 에 폴링(setInterval)이 들어 있습니다")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

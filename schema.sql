@@ -60,6 +60,22 @@ create table if not exists tasks (
 
 create index if not exists idx_tasks_status on tasks(status);
 
+-- 토큰 사용량 (2026-12-18 추가 — _worker.js 의 ensureTokenUsageTable 로도 자동 생성됩니다)
+-- 비서실 3인(kim·kkobung·ttoksoon): 대표님 직접 입력 · 매일 04:00 KST 일일 리셋 기준 · 비서실 앱 staff_status 와 양방향 동기화
+-- 폴리코드팀 4인(gomgomi·kkulreong·daengdaengi·jaemin): 매일 09:00 · 17:00 각자 API 로 본인 줄 보고
+-- status: normal / hold(갱신 보류) / unavailable(확인 불가) · usage_pct 0~100 (hold·unavailable 은 null)
+create table if not exists token_usage (
+  member      text primary key,
+  team        text not null,
+  name        text not null,
+  usage_pct   integer,
+  status      text not null default 'normal',
+  reset_at    text,
+  note        text not null default '',
+  updated_at  text,
+  updated_by  text not null default ''
+);
+
 -- PIN 잠금 · 로그인 시도 제한 (2026-12-17 추가 — _worker.js 의 ensureAuthTables 로도 자동 생성됩니다)
 -- PIN 값은 DB 가 아니라 Cloudflare 환경변수 ROOM_PIN 에만 둡니다. 여기에는 값이 들어가지 않습니다.
 create table if not exists app_meta (

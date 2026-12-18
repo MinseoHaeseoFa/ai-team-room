@@ -307,22 +307,34 @@
   .hud-link.office-link:hover{background:rgba(86,34,28,.92);border-color:#e8695c}
   .hud-link .short{display:none}
 
-  /* ---------- 소개 바로가기 (📖) — 오른쪽 아래, 시점 버튼과 겹치지 않게 ---------- */
-  .intro-link{
-    right:16px; bottom:calc(18px + env(safe-area-inset-bottom, 0px));
-    display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:8px 13px; border-radius:20px;
-    font-size:12px; font-weight:700; text-decoration:none; color:#ffe9d2; white-space:nowrap;
+  /* ---------- 하단 독 (2026-12-18): [📖 소개] — [시점 프리셋] — [📊 토큰 사용량] ----------
+     넓은 화면(≥ 760px): 하단 중앙 한 줄에 14px 간격으로 나란히.
+     모바일(≤ 759px): 시점 프리셋 바 바로 위 왼쪽에 📖 소개, 오른쪽에 📊 토큰 사용량. */
+  .dock{
+    left:50%; bottom:calc(18px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%);
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    max-width:calc(100vw - 24px); pointer-events:none;
+  }
+  .dock > *{pointer-events:auto}
+  .dock .presets{position:static; left:auto; bottom:auto; transform:none; max-width:none}
+  .intro-link, .usage-link{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-height:44px; padding:8px 14px; border-radius:20px;
+    font-size:12.5px; font-weight:700; white-space:nowrap; text-decoration:none; color:#ffe9d2;
     background:var(--glass); border:1px solid var(--line);
     backdrop-filter:blur(14px) saturate(1.1); -webkit-backdrop-filter:blur(14px) saturate(1.1);
     box-shadow:0 10px 26px rgba(10,12,18,.26);
     transition:background .18s, border-color .18s;
   }
   .intro-link:hover{background:rgba(58,44,31,.86); border-color:#e9b06a}
-  .intro-link:focus-visible{outline:2px solid var(--accent2); outline-offset:2px}
+  .intro-link:focus-visible, .usage-link:focus-visible{outline:2px solid var(--accent2); outline-offset:2px}
+  .usage-link{color:#d6f1ff; cursor:pointer}
+  .usage-link:hover{background:rgba(29,48,58,.86); border-color:#7fd6ff}
+  .usage-link:active{transform:scale(.97)}
 
   /* ---------- 시점 프리셋 ---------- */
   .presets{
-    left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:flex;gap:6px;padding:6px;
+    display:flex;gap:6px;padding:6px;
     background:var(--glass);border:1px solid var(--line);border-radius:22px;
     backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);
     box-shadow:0 12px 34px rgba(10,12,18,.34);max-width:calc(100vw - 24px);
@@ -343,10 +355,20 @@
     padding:8px 11px;border-radius:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   }
   .hint b{color:#3a2c20}
-  @media (max-width:1120px){ .hint{display:none} }
-  /* 소개 바로가기 — 좁은 화면에서는 시점 버튼 위로 올려 HUD 한 줄 유지 */
-  @media (max-width:760px){
-    .intro-link{bottom:calc(66px + env(safe-area-inset-bottom, 0px)); right:8px; min-height:40px; padding:8px 11px; font-size:11.5px}
+  /* 왼쪽 안내 박스(최대 266px)와 하단 독(한 줄)이 겹칠 수 있는 폭은 숨깁니다 — 1280px 이상에서만 함께 보입니다. */
+  @media (max-width:1279px){ .hint{display:none} }
+  /* 모바일: 시점 프리셋 바 바로 위 양쪽에 📖 소개(왼쪽) · 📊 토큰 사용량(오른쪽). */
+  @media (max-width:759px){
+    .dock{
+      left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+      transform:none; max-width:none; display:block;
+    }
+    .dock .intro-link, .dock .usage-link{
+      position:fixed; bottom:calc(66px + env(safe-area-inset-bottom, 0px));
+      min-height:40px; padding:7px 12px; font-size:11.5px; border-radius:18px;
+    }
+    .dock .intro-link{left:8px; right:auto}
+    .dock .usage-link{right:8px; left:auto}
   }
 
   /* ---------- 정보 패널 ---------- */
@@ -470,7 +492,7 @@
   .noimg.show{display:block}
 
   /* ---------- 좁은 화면 ---------- */
-  @media (max-width:760px){
+  @media (max-width:759px){
     .topbar{padding:10px 10px 0;gap:7px}
     .brand{padding:7px 11px 7px 9px;border-radius:12px;gap:7px}
     .brand .mark{width:26px;height:26px;border-radius:9px;font-size:14px}
@@ -484,9 +506,9 @@
     .hud-link .full{display:none}
     .hud-link .short{display:inline}
     .row .go{min-height:36px;display:inline-flex;align-items:center;padding:3px 10px;font-size:11.5px}
-    .presets{
-      left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom, 0px));transform:none;max-width:none;
+    .dock .presets{
       overflow-x:auto;justify-content:space-between;border-radius:18px;padding:5px;scrollbar-width:none;
+      width:100%;
     }
     .presets::-webkit-scrollbar{display:none}
     .presets button{padding:8px 9px;font-size:12px;min-height:44px;border-radius:14px}
@@ -547,6 +569,7 @@
   }
 </style>
 <link rel="stylesheet" href="./tasks.css">
+<link rel="stylesheet" href="./usage.css">
 </head>
 <body>
 <div id="stage" aria-label="코랩스페이스 (Co-Lab Space) 장면 — 김실장 중앙 총괄석, 비서실, 폴리코드팀, 휴게공간"></div>
@@ -573,20 +596,22 @@
   </div>
 </header>
 
-<nav class="hud presets" id="presets" aria-label="시점">
-  <button type="button" data-view="all" aria-pressed="true">전체</button>
-  <button type="button" data-view="kim" aria-pressed="false"><span class="full">김실장 중앙석</span><span class="short">중앙석</span></button>
-  <button type="button" data-view="secretariat" aria-pressed="false">비서실</button>
-  <button type="button" data-view="poly" aria-pressed="false"><span class="full">폴리코드팀</span><span class="short">폴리코드</span></button>
-  <button type="button" data-view="common" aria-pressed="false"><span class="full">휴게공간</span><span class="short">휴게</span></button>
-</nav>
+<div class="hud dock" id="dock">
+  <a class="intro-link" href="/intro" title="코랩스페이스 공식 소개 보기" aria-label="📖 코랩스페이스 소개 보기">📖 <span>소개</span></a>
+  <nav class="presets" id="presets" aria-label="시점">
+    <button type="button" data-view="all" aria-pressed="true">전체</button>
+    <button type="button" data-view="kim" aria-pressed="false"><span class="full">김실장 중앙석</span><span class="short">중앙석</span></button>
+    <button type="button" data-view="secretariat" aria-pressed="false">비서실</button>
+    <button type="button" data-view="poly" aria-pressed="false"><span class="full">폴리코드팀</span><span class="short">폴리코드</span></button>
+    <button type="button" data-view="common" aria-pressed="false"><span class="full">휴게공간</span><span class="short">휴게</span></button>
+  </nav>
+  <button type="button" class="usage-link" id="usageOpen" data-usage-open title="토큰 사용량 보기" aria-label="📊 토큰 사용량 보기" aria-haspopup="dialog">📊 <span>토큰 사용량</span></button>
+</div>
 
 <div class="hud hint">
   <b>드래그</b> 기울여 보기 · <b>휠·두 손가락</b> 확대·이동<br>
   캐릭터 이름표·벽 현판·찻상·벽시계를 눌러 보세요.
 </div>
-
-<a class="hud intro-link" href="/intro" title="코랩스페이스 공식 소개 보기" aria-label="📖 코랩스페이스 소개 보기">📖 <span>소개</span></a>
 
 <aside class="inspector" id="inspector" aria-live="polite" aria-hidden="true"></aside>
 
@@ -622,6 +647,7 @@
 
 <script type="module" src="./office.js"></script>
 <script src="./tasks.js"></script>
+<script src="./usage.js"></script>
 <script>
 /* 홈 화면 앱(PWA) — 서비스 워커를 등록합니다. 등록이 실패해도 화면은 그대로 동작합니다. */
 if ('serviceWorker' in navigator) {

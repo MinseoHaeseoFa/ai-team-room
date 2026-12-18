@@ -1366,6 +1366,29 @@ POST /api/rooms/:slug/messages 본문에 attachment: { filename, mime_type, data
 - mime_type 은 비워도 됩니다. 서버가 확장자로 정확한 형식을 정합니다(.hwpx → application/hwp+zip).
 - 받은 파일은 GET /api/attachments/:id 로 내려받고, Content-Disposition 에 원래 파일명(한글 포함)이 들어갑니다.
 
+## 5-1) 토큰 사용량 (token_usage, 2026-12-18)
+팝업(📊 토큰 사용량)은 수동 조회입니다 — 열 때와 \`↻ 새로고침\` 을 누를 때만 GET 합니다(자동 폴링 없음).
+- 비서실(김실장·꼬붕이·똑순이): 매일 04:00 KST 일일 리셋 기준 · 대표님이 팝업에서 0~100% 입력·저장·초기화(초기화 = usage_pct null). 비서실 앱 staff_status 와 양방향 동기화됩니다.
+- 폴리코드팀(곰곰이 팀장·껄렁이·댕댕이·제민이): 매일 09:00 · 17:00 팀원 보고 기준 · 각자 본인 줄만 POST.
+
+# 읽기
+curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/token-usage"
+
+# 폴리코드팀 — 본인 줄 보고 (usage_pct 0~100, reset_at 선택, status normal|hold|unavailable)
+curl -s -X POST "__BASE__/api/token-usage" \\
+  -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
+  -d '{"member":"제민이","actor":"제민이","usage_pct":42,"reset_at":"2026-12-19T00:00:00+09:00","status":"normal"}'
+
+# 100% 근접 등으로 보고를 건너뛸 때(갱신 보류) · 확인 불가
+curl -s -X POST "__BASE__/api/token-usage" \\
+  -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
+  -d '{"member":"제민이","actor":"제민이","usage_pct":null,"status":"hold"}'
+
+- 응답: GET → { ok, server_time, thresholds{warn:80,danger:95}, groups[2] } · POST → { ok, member, pushed_to_secretary }
+- 각 줄: id, name, emoji, team, usage_pct(또는 null), level(normal|warn|danger|none), status(normal|hold|unavailable), reset_at, updated_at, updated_by, stale(비서실 이전 주기 여부)
+- POST 에 \`actor\` 가 있으면 \`member\` 와 같아야 합니다(다르면 403 actor_mismatch).
+- 호출 실패 시 재시도를 반복하지 말고 마지막 값과 갱신 시각을 그대로 둡니다(사용량 조회 자체가 사용량을 씁니다).
+
 ## 5) 폴리코드팀 업무지시 (tasks)
 폴리코드팀 전용 업무지시 판입니다. 대표님(회의실 화면) 상단 \`📋 업무지시\` 또는 아래 API 로 읽고 갱신합니다.
 - 담당(assignee): \`곰곰이 팀장\` · \`껄렁이\` · \`댕댕이\` · \`제민이\` · \`폴리코드팀 전체\`
@@ -1554,6 +1577,314 @@ async function handleTasksApi(request, env, url, parts, method) {
     }
 
     return json({ ok: false, error: 'method_not_allowed' }, 405);
+  }
+
+  return json({ ok: false, error: 'method_not_allowed' }, 405);
+}
+
+// ---------- 토큰 사용량 (token_usage, 2026-12-18) ----------
+// GET  /api/token-usage : 묶음 2개(비서실 · 폴리코드팀)의 최신 사용률 (수동 조회용 — 화면은 폴링하지 않습니다)
+// POST /api/token-usage : 한 명 줄 갱신
+//   · 비서실(kim·kkobung·ttoksoon) — 대표님이 팝업에서 직접 입력(세션). 비서실 앱 staff_status 와 양방향 동기화.
+//   · 폴리코드팀(gomgomi·kkulreong·daengdaengi·jaemin) — 각자 본인 줄만 API 로 보고. actor 가 있으면 member 와 같아야(다르면 403).
+//   · env.SECRETARY_API_KEY 가 있으면 비서실 저장을 즉시 https://kusari-secretary-office.pages.dev/api/status-sync 로 푸시.
+//     (키가 없어도 모니터링 check.sh 의 token-sync.py 가 09:00~23:00 5분마다 양방향 동기화합니다)
+const TOKEN_USAGE_TEAMS = [
+  {
+    id: 'secretary',
+    title: '비서실',
+    subtitle: '김실장 · 꼬붕이 · 똑순이',
+    note: '매일 04:00 KST 일일 리셋 기준 · 대표님 직접 입력',
+    editable: true,
+    members: [
+      { id: 'kim', name: '김실장', emoji: '🌸' },
+      { id: 'kkobung', name: '꼬붕이', emoji: '🐣' },
+      { id: 'ttoksoon', name: '똑순이', emoji: '🐱' },
+    ],
+  },
+  {
+    id: 'poly',
+    title: '폴리코드팀',
+    subtitle: '곰곰이 팀장 · 껄렁이 · 댕댕이 · 제민이',
+    note: '매일 09:00 · 17:00 팀원 보고 기준',
+    editable: false,
+    members: [
+      { id: 'gomgomi', name: '곰곰이 팀장', emoji: '🐻' },
+      { id: 'kkulreong', name: '껄렁이', emoji: '😎' },
+      { id: 'daengdaengi', name: '댕댕이', emoji: '🐶' },
+      { id: 'jaemin', name: '제민이', emoji: '💎' },
+    ],
+  },
+];
+const TOKEN_USAGE_STATUSES = ['normal', 'hold', 'unavailable'];
+const TOKEN_USAGE_ALIASES = {
+  kim: 'kim', '김실장': 'kim', '김팀장': 'kim', '김비서': 'kim',
+  kkobung: 'kkobung', '꼬붕이': 'kkobung',
+  ttoksoon: 'ttoksoon', '똑순이': 'ttoksoon',
+  gomgomi: 'gomgomi', '곰곰이': 'gomgomi', '곰곰이 팀장': 'gomgomi',
+  kkulreong: 'kkulreong', '껄렁이': 'kkulreong', '뮤즈': 'kkulreong',
+  daengdaengi: 'daengdaengi', '댕댕이': 'daengdaengi',
+  jaemin: 'jaemin', '제민이': 'jaemin', '제미나이': 'jaemin',
+};
+const TOKEN_USAGE_COLS = 'member, team, name, usage_pct, status, reset_at, note, updated_at, updated_by';
+const TOKEN_SECRETARY_SYNC_URL = 'https://kusari-secretary-office.pages.dev/api/status-sync';
+let tokenUsageTableReady = false;
+
+function tokenUsageMember(id) {
+  for (let i = 0; i < TOKEN_USAGE_TEAMS.length; i++) {
+    const team = TOKEN_USAGE_TEAMS[i];
+    for (let j = 0; j < team.members.length; j++) {
+      const m = team.members[j];
+      if (m.id === id) return { id: m.id, name: m.name, emoji: m.emoji, team: team.id };
+    }
+  }
+  return null;
+}
+
+function resolveTokenMember(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (Object.prototype.hasOwnProperty.call(TOKEN_USAGE_ALIASES, s)) return TOKEN_USAGE_ALIASES[s];
+  const low = s.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(TOKEN_USAGE_ALIASES, low) ? TOKEN_USAGE_ALIASES[low] : '';
+}
+
+async function ensureTokenUsageTable(env) {
+  if (tokenUsageTableReady) return;
+  await env.DB.prepare(
+    `create table if not exists token_usage (
+       member      text primary key,
+       team        text not null,
+       name        text not null,
+       usage_pct   integer,
+       status      text not null default 'normal',
+       reset_at    text,
+       note        text not null default '',
+       updated_at  text,
+       updated_by  text not null default ''
+     )`
+  ).run();
+  for (let i = 0; i < TOKEN_USAGE_TEAMS.length; i++) {
+    const team = TOKEN_USAGE_TEAMS[i];
+    for (let j = 0; j < team.members.length; j++) {
+      const m = team.members[j];
+      await env.DB.prepare(
+        `insert or ignore into token_usage (member, team, name, usage_pct, status, reset_at, note, updated_at, updated_by)
+         values (?, ?, ?, null, 'normal', null, '', null, '')`
+      ).bind(m.id, team.id, m.name).run();
+    }
+  }
+  tokenUsageTableReady = true;
+}
+
+// 비서실 3인은 매일 04:00 KST 일일 리셋. 지금 시각이 속한 주기의 시작(cycle_start)·다음 리셋(next_reset_at)을 계산합니다.
+function kstDailyResetCycle(nowMs, hourKst) {
+  const KST = 9 * 3600 * 1000;
+  const DAY = 24 * 3600 * 1000;
+  const local = nowMs + KST;
+  const dayStart = Math.floor(local / DAY) * DAY;
+  let startLocal = dayStart + hourKst * 3600 * 1000;
+  if (local < startLocal) startLocal -= DAY;
+  const startUtc = startLocal - KST;
+  return {
+    cycle_start: new Date(startUtc).toISOString(),
+    next_reset_at: new Date(startUtc + DAY).toISOString(),
+  };
+}
+
+function tokenLevel(pct) {
+  if (pct == null) return 'none';
+  if (pct >= 95) return 'danger';
+  if (pct >= 80) return 'warn';
+  return 'normal';
+}
+
+function tokenMemberOut(row, spec, team, cycle) {
+  const updatedAt = row && row.updated_at ? String(row.updated_at) : null;
+  const num = row && row.usage_pct != null && row.usage_pct !== '' ? Number(row.usage_pct) : NaN;
+  const pct = Number.isFinite(num) ? Math.round(num) : null;
+  const status = row && TOKEN_USAGE_STATUSES.indexOf(row.status) >= 0 ? row.status : 'normal';
+  let stale = false;
+  if (team.id === 'secretary' && cycle && updatedAt) {
+    const t = Date.parse(updatedAt);
+    stale = Number.isFinite(t) && t < Date.parse(cycle.cycle_start);
+  }
+  return {
+    id: spec.id,
+    name: spec.name,
+    emoji: spec.emoji,
+    team: team.id,
+    usage_pct: pct,
+    level: tokenLevel(pct),
+    status: status,
+    reset_at: team.id === 'poly' && row && row.reset_at ? String(row.reset_at) : null,
+    note: row && row.note ? String(row.note) : '',
+    updated_at: updatedAt,
+    updated_by: row && row.updated_by ? String(row.updated_by) : '',
+    stale: stale,
+  };
+}
+
+async function tokenUsageGroups(env) {
+  const res = await env.DB.prepare(`select ${TOKEN_USAGE_COLS} from token_usage`).all();
+  const byId = {};
+  const rows = (res && res.results) || [];
+  for (let i = 0; i < rows.length; i++) byId[rows[i].member] = rows[i];
+  const cycle = kstDailyResetCycle(Date.now(), 4);
+  const groups = [];
+  for (let i = 0; i < TOKEN_USAGE_TEAMS.length; i++) {
+    const team = TOKEN_USAGE_TEAMS[i];
+    const members = [];
+    for (let j = 0; j < team.members.length; j++) {
+      const spec = team.members[j];
+      members.push(tokenMemberOut(byId[spec.id], spec, team, team.id === 'secretary' ? cycle : null));
+    }
+    const group = {
+      id: team.id,
+      title: team.title,
+      subtitle: team.subtitle,
+      note: team.note,
+      editable: team.editable,
+      members: members,
+    };
+    if (team.id === 'secretary') {
+      group.reset_rule = {
+        kind: 'daily',
+        time: '04:00',
+        timezone: 'Asia/Seoul',
+        cycle_start: cycle.cycle_start,
+        next_reset_at: cycle.next_reset_at,
+      };
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
+async function pushSecretaryStaff(env, id, pct) {
+  if (!env.SECRETARY_API_KEY) return null;
+  try {
+    const res = await fetch(TOKEN_SECRETARY_SYNC_URL, {
+      method: 'POST',
+      headers: {
+        'authorization': 'Bearer ' + env.SECRETARY_API_KEY,
+        'content-type': 'application/json',
+        'user-agent': 'ai-team-room/1.0',
+      },
+      body: JSON.stringify({ staff: [{ id: id, quota_pct: pct }] }),
+    });
+    if (!res || !res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(data && data.ok);
+  } catch (e) {
+    return false;
+  }
+}
+
+async function handleTokenUsageApi(request, env, url, parts, method, via) {
+  await ensureTokenUsageTable(env);
+  const invalid = (message, code) =>
+    json({ ok: false, error: code || 'invalid_request', code: code || 'invalid_request', message: message }, 400);
+
+  if (parts.length === 2 && method === 'GET') {
+    const groups = await tokenUsageGroups(env);
+    return json({
+      ok: true,
+      server_time: new Date().toISOString(),
+      thresholds: { warn: 80, danger: 95 },
+      groups: groups,
+    });
+  }
+
+  if (parts.length === 2 && method === 'POST') {
+    let body;
+    try {
+      body = await request.json();
+    } catch (e) {
+      return invalid('JSON 본문이 필요합니다.', 'bad_json');
+    }
+    if (!body || typeof body !== 'object') return invalid('JSON 본문이 필요합니다.', 'bad_json');
+    const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+
+    const rawMember = has('member') ? body.member : has('user') ? body.user : has('name') ? body.name : body.id;
+    const memberId = resolveTokenMember(rawMember);
+    if (!memberId) {
+      return invalid(
+        'member 는 김실장(kim)·꼬붕이(kkobung)·똑순이(ttoksoon)·곰곰이 팀장(gomgomi)·껄렁이(kkulreong)·댕댕이(daengdaengi)·제민이(jaemin) 중 하나입니다.',
+        'bad_member'
+      );
+    }
+
+    // actor 가 있으면 본인 줄만 갱신할 수 있습니다.
+    if (has('actor') && String(body.actor == null ? '' : body.actor).trim() !== '') {
+      const actorId = resolveTokenMember(body.actor);
+      if (actorId !== memberId) {
+        return json(
+          {
+            ok: false,
+            error: 'actor_mismatch',
+            code: 'actor_mismatch',
+            message: 'actor 가 member 와 다릅니다. 각자 본인 줄만 갱신할 수 있습니다.',
+          },
+          403
+        );
+      }
+    }
+
+    const spec = tokenUsageMember(memberId);
+    const teamId = spec.team;
+
+    const rawPct = has('usage_pct') ? body.usage_pct : has('usage') ? body.usage : has('pct') ? body.pct : null;
+    let pct = null;
+    if (rawPct !== null && rawPct !== undefined && rawPct !== '') {
+      const n = Number(rawPct);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        return invalid('usage_pct 는 0~100 사이 숫자여야 합니다.', 'bad_usage_pct');
+      }
+      pct = Math.round(n);
+    }
+
+    let status = String(body.status == null || body.status === '' ? 'normal' : body.status).trim().toLowerCase();
+    if (TOKEN_USAGE_STATUSES.indexOf(status) < 0) {
+      return invalid('status 는 normal · hold · unavailable 중 하나입니다.', 'bad_status');
+    }
+    if (status !== 'normal' && pct !== null) {
+      return invalid('status 가 hold · unavailable 이면 usage_pct 는 비워 주세요(null).', 'pct_with_status');
+    }
+
+    let resetAt = null;
+    if (teamId === 'poly' && body.reset_at != null && String(body.reset_at).trim() !== '') {
+      resetAt = String(body.reset_at).trim().slice(0, 80);
+    }
+    const note = String(body.note == null ? '' : body.note).trim().slice(0, 200);
+    const nowIso = new Date().toISOString();
+    const actorSet = has('actor') && String(body.actor == null ? '' : body.actor).trim() !== '';
+    const updatedBy = via === 'session' ? 'manual' : actorSet ? 'api:' + memberId : 'api';
+
+    await env.DB.prepare(
+      `update token_usage
+          set usage_pct = ?, status = ?, reset_at = ?, note = ?, updated_at = ?, updated_by = ?, name = ?, team = ?
+        where member = ?`
+    )
+      .bind(pct, status, resetAt, note, nowIso, updatedBy, spec.name, teamId, memberId)
+      .run();
+
+    let pushed = null;
+    if (teamId === 'secretary' && env.SECRETARY_API_KEY) {
+      pushed = await pushSecretaryStaff(env, memberId, pct);
+    }
+
+    const groups = await tokenUsageGroups(env);
+    let memberOut = null;
+    for (let i = 0; i < groups.length && !memberOut; i++) {
+      for (let j = 0; j < groups[i].members.length; j++) {
+        if (groups[i].members[j].id === memberId) {
+          memberOut = groups[i].members[j];
+          break;
+        }
+      }
+    }
+    return json({ ok: true, member: memberOut, pushed_to_secretary: pushed });
   }
 
   return json({ ok: false, error: 'method_not_allowed' }, 405);
@@ -1785,6 +2116,17 @@ async function handleApi(request, env, url, ctx) {
           { method: 'POST', path: '/api/tasks', body: { title: '주간 브리핑 문서', description: '...', assignee: '껄렁이', priority: '높음' }, note: '업무지시 등록' },
           { method: 'PATCH', path: '/api/tasks/:id', body: { status: 'in_progress', result_note: '초안 작성 중' }, note: '업무지시 상태·담당·결과 메모 수정' },
           { method: 'DELETE', path: '/api/tasks/:id', note: '업무지시 삭제 (관리용)' },
+          {
+            method: 'GET',
+            path: '/api/token-usage',
+            note: '토큰 사용량 — 비서실 3인(대표님 직접 입력·비서실 앱 동기화) + 폴리코드팀 4인(09:00·17:00 각자 보고). 수동 조회용, 화면 폴링 없음',
+          },
+          {
+            method: 'POST',
+            path: '/api/token-usage',
+            body: { member: '제민이', actor: '제민이', usage_pct: 42, reset_at: '2026-12-19T00:00:00+09:00', status: 'normal' },
+            note: '한 명 줄 갱신. actor 가 있으면 member 와 같아야 함(다르면 403). status normal|hold|unavailable, hold/unavailable 이면 usage_pct null',
+          },
           { method: 'GET', path: '/api/attachments/:id', note: '첨부 다운로드(세션 쿠키 또는 Authorization, ?download=1 강제 다운로드)' },
           { method: 'GET', path: '/api/health', note: '상태 확인(인증 불필요)' },
         ],
@@ -1881,6 +2223,10 @@ async function handleApi(request, env, url, ctx) {
         502
       );
     }
+  }
+
+  if (parts[1] === 'token-usage') {
+    return handleTokenUsageApi(request, env, url, parts, method, via);
   }
 
   if (parts[1] === 'tasks') {

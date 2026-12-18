@@ -413,15 +413,19 @@ for tok, label in (("/api/token-usage", "토큰 사용량 API 경로"), ("create
 (oks if "create table if not exists token_usage" in read("schema.sql") else fails).append("schema.sql token_usage 테이블")
 for tok, label in (("data-usage-open", "버튼 열기"), ("GET /api/token-usage", "수동 조회 주석"),
                    ("80", "80% 임계치"), ("95", "95% 임계치"), ("갱신 보류", "갱신 보류 배지"),
-                   ("확인 불가", "확인 불가 배지"), ("이전 주기", "이전 주기 배지"), ("초기화", "초기화 버튼"),
+                   ("확인 불가", "확인 불가 배지"), ("이전 주기", "이전 주기 배지"), ("초기화", "빈 값 저장=미확인 초기화"),
+                   ("미보고", "미보고(보고 전) 표시"), ("data-us-edit-open", "도넛 카드 클릭 편집"),
                    ("매일 09:00", "안내 문구는 서버 note 로 채움")):
     if tok == "매일 09:00":
         (oks if tok in worker else fails).append("_worker.js 폴리코드팀 안내 문구(매일 09:00 · 17:00)")
     else:
         (oks if tok in usage_js else fails).append("usage.js " + label)
-for tok, label in ((".us-pct", "사용률 %"), (".us-bar", "사용률 바"), ('[data-level="warn"]', "80%↑ 노랑"),
-                   ('[data-level="danger"]', "95%↑ 빨강"), (".us-edit", "비서실 직접 입력"), (".us-badge.is-hold", "갱신 보류 배지"),
-                   (".us-badge.is-unavail", "확인 불가 배지"), (".us-badge.is-stale", "이전 주기 배지")):
+for tok, label in ((".us-pct", "사용률 %"), (".us-ring-arc", "원형 도넛 진행 링"), ("stroke-linecap:round", "둥근 끝선"),
+                   (".us-grid", "도넛 그리드"), ("stroke-dasharray", "점선 트랙"),
+                   ('[data-level="warn"]', "80%↑ 앰버"), ('[data-level="danger"]', "95%↑ 코랄"),
+                   (".us-edit", "비서실 직접 입력 편집 바"), (".us-badge.is-hold", "갱신 보류 배지"),
+                   (".us-badge.is-unavail", "확인 불가 배지"), (".us-badge.is-stale", "이전 주기 배지"),
+                   (".us-badge.is-none", "미보고·미확인 배지")):
     (oks if tok in usage_css else fails).append("usage.css " + label)
 if "setInterval" not in usage_js and "setTimeout" in usage_js:
     oks.append("usage.js 자동 새로고침(폴링) 없음")

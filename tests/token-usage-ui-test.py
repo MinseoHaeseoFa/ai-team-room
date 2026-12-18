@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""코랩스페이스 📊 토큰 사용량 팝업 · 하단 버튼 배치 — 로컬 브라우저 실측 (2026-12-18)
+"""코랩스페이스 📊 토큰 사용량 팝업 v2 — 원형 도넛 게이지 그리드 · 로컬 브라우저 실측 (2026-12-18)
 
     python3 tests/token-usage-ui-test.py
 
 work/ai-team-room 정적 파일을 로컬 HTTP 서버로 서빙하고 /api/* 는 목 응답으로 채워
-실제 브라우저(Playwright Chromium)에서 배치·팝업·저장·반응형을 확인합니다.
+실제 브라우저(Playwright Chromium)에서 배치·팝업·도넛·편집 바·반응형을 확인합니다.
 (실제 회의실 D1·라이브 사이트에는 아무것도 쓰지 않습니다.)
 
 확인하는 것
   A. 하단 버튼 배치 — 1440·1280·1024·800·760(한 줄) / 759·390(프리셋 위 양쪽)
      12~16px 간격 · 가운데 정렬 · .hint 와 겹침 0 · 가로 넘침 0
   B. 팝업 열기 — 열 때 GET /api/token-usage 1회 · 자동 폴링 없음(대기해도 1회) · 새로고침 버튼에만 2회
-  C. 표시 — 비서실(직접 입력·이전 주기 배지·04:00 다음 리셋) / 폴리코드팀(바·%·80↑ 노랑·95↑ 빨강·리셋·마지막 갱신)
-     상태 hold(갱신 보류)·unavailable(확인 불가) · 안내 문구
-  D. 비서실 편집 — 저장 POST · 초기화(null) POST · 잘못된 입력 거부 · 저장 뒤 추가 GET 없음
+  C. 원형 도넛 그리드 — 비서실 3열(모바일도 3열 한 줄) · 폴리코드팀 4열(모바일 2×2)
+     7명 전원 · 1280×800 스크롤 없이 한 화면 · 390×844 도 스크롤 없이 한 화면
+     상태 색: 정상 민트 · 80%↑ 앰버 · 95%↑ 코랄 · 이전 주기 회색 · hold/unavailable/미보고 점선 트랙
+     곰곰이 팀장 리스크(#873): usage_pct null + status normal 은 '정상'이 아니라 '미보고'
+  D. 비서실 편집 — 별도 초기화 버튼 없음 · 카드를 누르면 컴팩트 편집 바
+     0~100 저장 POST · 빈 값 저장 = 미확인(null) 초기화 · 잘못된 입력 거부 · 저장 버튼은 차분한 보조톤
   E. 401 → 회의실 비밀번호 연결(/api/session) → 다시 불러오기
-  F. ESC·배경·닫기 버튼으로 닫기
-  G. 390px 팝업이 화면 밖으로 넘치지 않음 + 스크린샷(390 · 1280)
+  F. ESC(편집 중엔 편집 취소) · 배경 · 닫기 버튼으로 닫기
+  G. 390px 팝업이 화면 밖으로 넘치지 않음 + 스크린샷(1280 · 390 · 편집 상태)
 """
 import copy
 import json
@@ -63,8 +66,9 @@ def mk_usage(status_overrides=None):
                 "id": "poly", "title": "폴리코드팀", "subtitle": "곰곰이 팀장 · 껄렁이 · 댕댕이 · 제민이",
                 "note": "매일 09:00 · 17:00 팀원 보고 기준", "editable": False,
                 "members": [
-                    {"id": "gomgomi", "name": "곰곰이 팀장", "emoji": "🐻", "team": "poly", "usage_pct": 42, "level": "normal",
-                     "status": "normal", "reset_at": "2026-12-19T00:00:00+09:00", "note": "", "updated_at": "2026-12-18T05:51:00.000Z", "updated_by": "api:gomgomi", "stale": False},
+                    # 곰곰이 팀장: 아직 첫 보고 전 — usage_pct null + status normal (#873) → '미보고'
+                    {"id": "gomgomi", "name": "곰곰이 팀장", "emoji": "🐻", "team": "poly", "usage_pct": None, "level": "none",
+                     "status": "normal", "reset_at": "2026-12-19T00:00:00+09:00", "note": "", "updated_at": None, "updated_by": "", "stale": False},
                     {"id": "kkulreong", "name": "껄렁이", "emoji": "😎", "team": "poly", "usage_pct": 80, "level": "warn",
                      "status": "normal", "reset_at": "2026-12-19T09:00:00+09:00", "note": "", "updated_at": "2026-12-18T05:52:00.000Z", "updated_by": "api:kkulreong", "stale": False},
                     {"id": "daengdaengi", "name": "댕댕이", "emoji": "🐶", "team": "poly", "usage_pct": 95, "level": "danger",
@@ -231,7 +235,6 @@ def main():
             if not ok:
                 continue
             same_row = abs(m["intro"]["top"] - m["presets"]["top"]) < 70 and abs(m["presets"]["bottom"] - m["usage"]["bottom"]) < 40
-            # 세로 중심 정렬 확인
             ci = (m["intro"]["top"] + m["intro"]["bottom"]) / 2
             cu = (m["usage"]["top"] + m["usage"]["bottom"]) / 2
             cp = (m["presets"]["top"] + m["presets"]["bottom"]) / 2
@@ -251,7 +254,6 @@ def main():
             else:
                 note(True, "%dpx: .hint 숨김(겹침 없음)" % w)
 
-        # 1279px: hint 숨김 확인
         pg.set_viewport_size({"width": 1279, "height": 800})
         pg.wait_for_timeout(120)
         m = metrics()
@@ -290,10 +292,11 @@ def main():
         pg.wait_for_timeout(300)
         note(STATE["gets"] == 1, "팝업 열 때 GET /api/token-usage 정확히 1회", STATE["gets"])
         note(pg.locator(".us-group").count() == 2, "묶음 2개(비서실 · 폴리코드팀)")
-        note(pg.locator(".us-group[data-group='secretary'] .us-row").count() == 3, "비서실 3줄")
-        note(pg.locator(".us-group[data-group='poly'] .us-row").count() == 4, "폴리코드팀 4줄")
-        note(pg.locator(".us-group[data-group='secretary'] form[data-us-edit]").count() == 3, "비서실 3줄 모두 직접 입력 폼")
-        note(pg.locator(".us-group[data-group='poly'] form").count() == 0, "폴리코드팀 줄에는 편집 폼 없음")
+        note(pg.locator(".us-group[data-group='secretary'] .us-card").count() == 3, "비서실 도넛 카드 3장")
+        note(pg.locator(".us-group[data-group='poly'] .us-card").count() == 4, "폴리코드팀 도넛 카드 4장")
+        note(pg.locator(".us-card").count() == 7, "한 화면 그리드에 7명 전원")
+        note(pg.locator("form[data-us-edit]").count() == 0, "평소에는 편집 폼이 자리를 차지하지 않음(폼 0)")
+        note(pg.locator("[data-us-reset]").count() == 0, "초기화 버튼 없음(완전 제거)")
 
         pg.wait_for_timeout(2500)
         note(STATE["gets"] == 1, "열어 둔 2.5초 동안 추가 GET 없음(자동 폴링 없음)", STATE["gets"])
@@ -301,131 +304,273 @@ def main():
         txt = pg.inner_text("#usageBody")
         note("매일 09:00 · 17:00 팀원 보고 기준" in txt, "폴리코드팀 안내 문구: 매일 09:00 · 17:00 팀원 보고 기준")
         note("매일 04:00 KST 일일 리셋 기준" in txt, "비서실 안내 문구: 매일 04:00 KST 일일 리셋 기준")
-        note("12.19 00:00 KST" in txt, "리셋 일시 표시 (12.19 00:00 KST)")
-        note("12.18 14:51 KST" in txt, "마지막 갱신 시각 표시 (12.18 14:51 KST)")
-        note("12.19 04:00 KST" in txt, "비서실 다음 리셋 표시 (12.19 04:00 KST)")
+        note("12.19 00:00" in txt, "리셋 일시 표시 (12.19 00:00)")
+        note("12.18 14:54" in txt, "마지막 갱신 시각 표시 (12.18 14:54)")
+        note("12.19 04:00" in txt, "비서실 다음 리셋 표시 (12.19 04:00)")
+        note("04:00" in txt, "비서실 04:00 리셋 표기")
 
-        rows = pg.evaluate("""() => {
+        # ── C. 도넛 카드 상태 · 색 ──────────────────────────────────────
+        cards = pg.evaluate("""() => {
           const out = {};
-          document.querySelectorAll('.us-row').forEach(el => {
+          document.querySelectorAll('.us-card').forEach(el => {
             const pctEl = el.querySelector('.us-pct');
-            const bar = el.querySelector('.us-bar > span');
+            const wordEl = el.querySelector('.us-ring-word');
+            const arc = el.querySelector('.us-ring-arc');
+            const track = el.querySelector('.us-ring-track');
+            const badge = el.querySelector('.us-badge');
+            const stop = el.querySelector('.us-grad-a');
             out[el.getAttribute('data-member')] = {
               level: el.getAttribute('data-level'), status: el.getAttribute('data-status'),
-              stale: el.getAttribute('data-stale'),
+              state: el.getAttribute('data-state'), stale: el.getAttribute('data-stale'),
               pct: pctEl ? pctEl.textContent.trim() : null,
-              barW: bar ? bar.style.width : null,
-              barBg: bar ? getComputedStyle(bar).backgroundImage : null,
-              barVisible: el.querySelector('.us-bar') ? getComputedStyle(el.querySelector('.us-bar')).display !== 'none' : false,
-              badgeStale: !!el.querySelector('.us-badge.is-stale'),
-              badgeHold: !!el.querySelector('.us-badge.is-hold'),
-              badgeUnavail: !!el.querySelector('.us-badge.is-unavail'),
+              word: wordEl ? wordEl.textContent.trim() : null,
+              badge: badge ? badge.textContent.trim() : '',
+              badgeCls: badge ? badge.className : '',
+              arcDisplay: arc ? getComputedStyle(arc).display : null,
+              arcOffset: arc ? Number(arc.getAttribute('stroke-dashoffset')) : null,
+              arcDashArray: arc ? arc.getAttribute('stroke-dasharray') : null,
+              arcStrokeAttr: arc ? arc.getAttribute('stroke') : null,
+              trackDash: track ? getComputedStyle(track).strokeDasharray : null,
+              stopColor: stop ? getComputedStyle(stop).stopColor : null,
               text: el.textContent.replace(/\\s+/g, ' ').trim()
             };
           });
           return out;
         }""")
-        note(rows["gomgomi"]["level"] == "normal" and rows["gomgomi"]["barW"] == "42%" and rows["gomgomi"]["pct"] == "42%",
-             "곰곰이 42% · 기본색 바", rows["gomgomi"])
-        note(rows["kkulreong"]["level"] == "warn" and rows["kkulreong"]["pct"] == "80%", "껄렁이 80% → warn(노랑)", rows["kkulreong"]["level"])
-        note(rows["daengdaengi"]["level"] == "danger" and rows["daengdaengi"]["pct"] == "95%", "댕댕이 95% → danger(빨강)", rows["daengdaengi"]["level"])
-        note("240, 169, 28" in (rows["kkulreong"]["barBg"] or ""), "80% 바 실제 색 노랑(#f0a91c 계열)", rows["kkulreong"]["barBg"])
-        note("240, 54, 77" in (rows["daengdaengi"]["barBg"] or ""), "95% 바 실제 색 빨강(#f0364d 계열)", rows["daengdaengi"]["barBg"])
-        note("52, 201, 139" in (rows["gomgomi"]["barBg"] or ""), "기본 바 초록 계열", rows["gomgomi"]["barBg"])
-        note(rows["jaemin"]["status"] == "hold" and rows["jaemin"]["badgeHold"] and not rows["jaemin"]["barVisible"],
-             "제민이 hold → 갱신 보류 배지 · 바 숨김", rows["jaemin"])
-        note("100% 근접으로 이번 보고 생략" in rows["jaemin"]["text"], "제민이 note 표시")
-        note(rows["kim"]["stale"] == "false" and rows["kim"]["pct"] == "51%" and not rows["kim"]["badgeStale"], "김실장 51% · 현재 주기")
-        note(rows["ttoksoon"]["stale"] == "true" and rows["ttoksoon"]["badgeStale"] and "지난 주기" in rows["ttoksoon"]["text"],
-             "똑순이 이전 주기 배지 · 지난 주기 안내", rows["ttoksoon"])
 
-        # ── 팝업 스크린샷 (1280 · 첫 상태 그대로) ────────────────────
-        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-1280.png"))
-        pg.evaluate("() => { const b=document.querySelector('.us-body'); b.scrollTop = b.scrollHeight; }")
-        pg.wait_for_timeout(200)
-        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-1280-bottom.png"))
-        pg.evaluate("() => { const b=document.querySelector('.us-body'); b.scrollTop = 0; }")
-        pg.wait_for_timeout(120)
+        note(cards["gomgomi"]["state"] == "missed" and cards["gomgomi"]["status"] == "normal" and cards["gomgomi"]["level"] == "none",
+             "곰곰이 팀장(#873): null+normal → 상태 missed", cards["gomgomi"])
+        note(cards["gomgomi"]["badge"] == "미보고" and "is-none" in cards["gomgomi"]["badgeCls"],
+             "곰곰이 팀장: '정상'이 아니라 '미보고' 배지", cards["gomgomi"]["badge"])
+        note("정상" not in cards["gomgomi"]["text"], "곰곰이 팀장 카드에 '정상' 문구 없음", cards["gomgomi"]["text"])
+        note(cards["gomgomi"]["word"] == "미보고" and cards["gomgomi"]["arcDisplay"] == "none" and cards["gomgomi"]["trackDash"] not in ("none", ""),
+             "곰곰이 팀장: 점선 트랙 + 가운데 '미보고' + 진행 링 없음", (cards["gomgomi"]["arcDisplay"], cards["gomgomi"]["trackDash"]))
+
+        note(cards["kkulreong"]["level"] == "warn" and cards["kkulreong"]["state"] == "warn" and cards["kkulreong"]["pct"] == "80%",
+             "껄렁이 80% → warn · 80%", cards["kkulreong"])
+        note(cards["kkulreong"]["stopColor"] == "rgb(240, 169, 28)", "80% 링 색 앰버(#f0a91c 계열)", cards["kkulreong"]["stopColor"])
+        note(cards["daengdaengi"]["level"] == "danger" and cards["daengdaengi"]["state"] == "danger" and cards["daengdaengi"]["pct"] == "95%",
+             "댕댕이 95% → danger · 95%", cards["daengdaengi"])
+        note(cards["daengdaengi"]["stopColor"] == "rgb(240, 54, 77)", "95% 링 색 코랄(#f0364d 계열)", cards["daengdaengi"]["stopColor"])
+        note(cards["kim"]["state"] == "normal" and cards["kim"]["pct"] == "51%" and cards["kim"]["badge"] == "정상"
+             and cards["kim"]["stopColor"] == "rgb(47, 208, 139)", "김실장 51% 정상 · 민트 링", cards["kim"])
+        note(abs(cards["kim"]["arcOffset"] - 289.03 * (1 - 0.51)) < 0.05, "김실장 51% 링 dashoffset 계산 일치", cards["kim"]["arcOffset"])
+        note(cards["kim"]["arcStrokeAttr"].startswith("url(#usg-kim)"), "도넛 진행 링 그라디언트 참조", cards["kim"]["arcStrokeAttr"])
+        note(cards["jaemin"]["status"] == "hold" and cards["jaemin"]["state"] == "hold" and cards["jaemin"]["arcDisplay"] == "none"
+             and cards["jaemin"]["badge"] == "갱신 보류" and "is-hold" in cards["jaemin"]["badgeCls"],
+             "제민이 hold → 갱신 보류 배지 · 점선 트랙", cards["jaemin"])
+        note("100% 근접으로 이번 보고 생략" in cards["jaemin"]["text"], "제민이 note 표시", cards["jaemin"]["text"])
+        note(cards["ttoksoon"]["stale"] == "true" and cards["ttoksoon"]["state"] == "stale" and cards["ttoksoon"]["badge"] == "이전 주기"
+             and "is-stale" in cards["ttoksoon"]["badgeCls"] and cards["ttoksoon"]["pct"] == "23%"
+             and cards["ttoksoon"]["stopColor"] == "rgb(111, 122, 139)",
+             "똑순이 이전 주기 → 회색 링 · 이전 주기 배지", cards["ttoksoon"])
+
+        # ── 그리드 배치 · 1280×800 한 화면(스크롤 없음) ────────────────
+        def layout():
+            return pg.evaluate("""() => {
+              const body = document.querySelector('.us-body');
+              const br = body.getBoundingClientRect();
+              const panel = document.querySelector('.us-panel').getBoundingClientRect();
+              const cards = [...document.querySelectorAll('.us-card')].map(el => {
+                const r = el.getBoundingClientRect();
+                return {member: el.getAttribute('data-member'), top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+                        width: r.width, height: r.height};
+              });
+              const over = [];
+              document.querySelectorAll('.us-panel *').forEach(el => {
+                const b = el.getBoundingClientRect();
+                if (b.width > 0 && (b.right > window.innerWidth + 0.5 || b.left < -0.5)) over.push(el.className || el.tagName);
+              });
+              return {
+                panel: {left: panel.left, right: panel.right, top: panel.top, bottom: panel.bottom, width: panel.width, height: panel.height},
+                bodyTop: br.top, bodyBottom: br.bottom, bodyScrollH: body.scrollHeight, bodyClientH: body.clientHeight,
+                bodyScrollW: body.scrollWidth, bodyClientW: body.clientWidth,
+                vw: window.innerWidth, vh: window.innerHeight, cards, over: over.slice(0, 5)
+              };
+            }""")
+
+        L = layout()
+        sec = [c for c in L["cards"] if c["member"] in ("kim", "kkobung", "ttoksoon")]
+        poly = [c for c in L["cards"] if c["member"] in ("gomgomi", "kkulreong", "daengdaengi", "jaemin")]
+        note(max(c["top"] for c in sec) - min(c["top"] for c in sec) <= 1 and len({round(c["left"]) for c in sec}) == 3,
+             "1280px: 비서실 3열 도넛 그리드(한 줄)", [(round(c["top"]), round(c["left"])) for c in sec])
+        note(max(c["top"] for c in poly) - min(c["top"] for c in poly) <= 1 and len({round(c["left"]) for c in poly}) == 4,
+             "1280px: 폴리코드팀 4열 도넛 그리드(한 줄)", [(round(c["top"]), round(c["left"])) for c in poly])
+        note(L["bodyScrollH"] <= L["bodyClientH"] + 1, "1280×800: 팝업 본문 스크롤 없음 (scrollH %d ≤ clientH %d)" % (L["bodyScrollH"], L["bodyClientH"]),
+             (L["bodyScrollH"], L["bodyClientH"]))
+        note(all(c["top"] >= L["bodyTop"] - 0.5 and c["bottom"] <= L["bodyBottom"] + 0.5 for c in L["cards"]),
+             "1280×800: 7명 카드 전부가 한 화면 본문 안에 있음",
+             [(c["member"], round(c["bottom"], 1), round(L["bodyBottom"], 1)) for c in L["cards"]])
+        note(L["panel"]["top"] >= 0 and L["panel"]["bottom"] <= L["vh"] + 0.5 and L["panel"]["left"] >= 0 and L["panel"]["right"] <= L["vw"] + 0.5,
+             "1280×800: 팝업이 화면 안에 있음", L["panel"])
+        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-v2-1280.png"))
 
         # ── 새로고침 버튼 → 2회째 GET + 상태 변경 반영 ──────────────────
         STATE["usage"] = mk_usage({
+            "gomgomi": {"usage_pct": 42, "level": "normal", "status": "normal", "updated_at": "2026-12-18T05:51:00.000Z", "updated_by": "api:gomgomi"},
             "daengdaengi": {"usage_pct": None, "level": "none", "status": "unavailable", "note": "조회 실패"},
             "jaemin": {"usage_pct": 12, "level": "normal", "status": "normal", "note": "", "updated_at": "2026-12-18T06:05:00.000Z"},
         })
         pg.click("#usageRefresh")
-        pg.wait_for_function("() => { const el=document.querySelector('.us-row[data-member=\"jaemin\"] .us-pct'); return el && el.textContent.indexOf('12') >= 0; }", timeout=5000)
+        pg.wait_for_function("() => { const el=document.querySelector('.us-card[data-member=\"jaemin\"] .us-pct'); return el && el.textContent.indexOf('12') >= 0; }", timeout=5000)
         pg.wait_for_timeout(200)
         note(STATE["gets"] == 2, "↻ 새로고침 버튼 → GET 2회째", STATE["gets"])
-        rows = pg.evaluate("""() => {
+        cards = pg.evaluate("""() => {
           const out = {};
-          document.querySelectorAll('.us-row').forEach(el => {
+          document.querySelectorAll('.us-card').forEach(el => {
+            const arc = el.querySelector('.us-ring-arc');
+            const track = el.querySelector('.us-ring-track');
+            const stop = el.querySelector('.us-grad-a');
             out[el.getAttribute('data-member')] = {
-              status: el.getAttribute('data-status'), text: el.textContent.replace(/\\s+/g, ' ').trim(),
-              badgeUnavail: !!el.querySelector('.us-badge.is-unavail'),
-              barVisible: el.querySelector('.us-bar') ? getComputedStyle(el.querySelector('.us-bar')).display !== 'none' : false
+              state: el.getAttribute('data-state'), status: el.getAttribute('data-status'),
+              badge: el.querySelector('.us-badge') ? el.querySelector('.us-badge').textContent.trim() : '',
+              badgeCls: el.querySelector('.us-badge') ? el.querySelector('.us-badge').className : '',
+              arcDisplay: arc ? getComputedStyle(arc).display : null,
+              trackDash: track ? getComputedStyle(track).strokeDasharray : null,
+              stopColor: stop ? getComputedStyle(stop).stopColor : null,
+              pct: el.querySelector('.us-pct') ? el.querySelector('.us-pct').textContent.trim() : null,
+              text: el.textContent.replace(/\\s+/g, ' ').trim()
             };
           });
           return out;
         }""")
-        note(rows["daengdaengi"]["status"] == "unavailable" and rows["daengdaengi"]["badgeUnavail"] and "확인 불가" in rows["daengdaengi"]["text"]
-             and not rows["daengdaengi"]["barVisible"], "새로고침 뒤 댕댕이 unavailable(확인 불가) · 바 숨김", rows["daengdaengi"])
-        note(rows["jaemin"]["status"] == "normal" and "12%" in rows["jaemin"]["text"], "새로고침 뒤 제민이 12% normal 표시", rows["jaemin"])
+        note(cards["gomgomi"]["state"] == "normal" and cards["gomgomi"]["pct"] == "42%" and cards["gomgomi"]["stopColor"] == "rgb(47, 208, 139)",
+             "새로고침 뒤 곰곰이 42% 정상(민트 링)", cards["gomgomi"])
+        note(cards["daengdaengi"]["status"] == "unavailable" and cards["daengdaengi"]["state"] == "unavail"
+             and cards["daengdaengi"]["badge"] == "확인 불가" and "is-unavail" in cards["daengdaengi"]["badgeCls"]
+             and cards["daengdaengi"]["arcDisplay"] == "none" and cards["daengdaengi"]["trackDash"] not in ("none", ""),
+             "새로고침 뒤 댕댕이 unavailable(확인 불가) · 점선 트랙", cards["daengdaengi"])
+        note(cards["jaemin"]["state"] == "normal" and cards["jaemin"]["pct"] == "12%" and cards["jaemin"]["badge"] == "정상",
+             "새로고침 뒤 제민이 12% 정상 표시", cards["jaemin"])
 
-        # ── D. 비서실 저장 · 초기화 ────────────────────────────────────
+        # ── D. 비서실 편집 바 — 저장 · 빈 값 초기화 · 검증 ───────────────
         STATE["posts"].clear()
         gets_before = STATE["gets"]
+        pg.click(".us-card[data-member='kim'] [data-us-edit-open]")
+        pg.wait_for_selector("form[data-us-edit][data-member='kim']")
+        pg.wait_for_timeout(120)
+        note(pg.locator("form[data-us-edit]").count() == 1, "비서실 카드를 누르면 컴팩트 편집 바 1개가 열림")
+        note(pg.locator(".us-card[data-member='kim'].is-editing").count() == 1, "편집 중인 카드에 is-editing 표시")
+        note(pg.input_value("#us-num-kim") == "51", "편집 바 입력칸에 현재 값 51 프리필", pg.input_value("#us-num-kim"))
+        note(pg.evaluate("() => document.activeElement && document.activeElement.id") == "us-num-kim", "편집 바를 열면 입력칸에 포커스")
+        note(pg.locator("[data-us-reset]").count() == 0, "편집 바에도 초기화 버튼 없음")
+
+        btn_style = pg.evaluate("""() => {
+          const b = document.querySelector('form[data-us-edit] [data-us-save]');
+          const cs = getComputedStyle(b);
+          return {bg: cs.backgroundColor, bgImg: cs.backgroundImage, color: cs.color, border: cs.borderColor};
+        }""")
+        note(btn_style["bgImg"] == "none" and btn_style["bg"] not in ("rgb(255, 176, 102)", "rgb(255, 194, 137)")
+             and "rgba(199, 211, 227" in btn_style["bg"],
+             "저장 버튼은 강조 오렌지가 아닌 차분한 슬레이트 유리 보조톤", btn_style)
+
         pg.fill("#us-num-kim", "63")
-        pg.click(".us-row[data-member='kim'] [data-us-save]")
-        pg.wait_for_function("() => { const el=document.querySelector('.us-row[data-member=\"kim\"] .us-pct'); return el && el.textContent.indexOf('63') >= 0; }", timeout=5000)
+        pg.click("form[data-us-edit][data-member='kim'] [data-us-save]")
+        pg.wait_for_function("() => { const el=document.querySelector('.us-card[data-member=\"kim\"] .us-pct'); return el && el.textContent.indexOf('63') >= 0; }", timeout=5000)
         pg.wait_for_timeout(200)
         note(STATE["posts"] == [{"member": "kim", "usage_pct": 63}], "김실장 저장 → POST {member:'kim', usage_pct:63}", STATE["posts"])
         note(STATE["gets"] == gets_before, "저장 뒤 추가 GET 없음(응답의 member 로 바로 갱신)", (STATE["gets"], gets_before))
-        note("저장했습니다" in pg.inner_text(".us-row[data-member='kim'] .us-edit-msg"), "저장 확인 문구 표시")
+        note(pg.locator("form[data-us-edit]").count() == 0, "저장 뒤 편집 바가 닫힘")
+        note("저장했습니다" in pg.inner_text(".us-group[data-group='secretary'] .us-group-msg"), "저장 확인 문구 표시")
+        note(pg.evaluate("() => document.querySelector('.us-card[data-member=\"kim\"] .us-pct').textContent.trim()") == "63%", "카드 숫자 63% 갱신", pg.evaluate("() => document.querySelector('.us-card[data-member=\"kim\"] .us-pct').textContent"))
 
+        # 빈 값 저장 = 미확인 초기화 (초기화 버튼 없이)
         STATE["posts"].clear()
-        pg.click(".us-row[data-member='kim'] [data-us-reset]")
-        pg.wait_for_function("() => { const el=document.querySelector('.us-row[data-member=\"kim\"] .us-pct'); return el && el.textContent.indexOf('미확인') >= 0; }", timeout=5000)
+        pg.click(".us-card[data-member='kkobung'] [data-us-edit-open]")
+        pg.wait_for_selector("form[data-us-edit][data-member='kkobung']")
+        pg.fill("#us-num-kkobung", "")
+        pg.click("form[data-us-edit][data-member='kkobung'] [data-us-save]")
+        pg.wait_for_function("() => { const el=document.querySelector('.us-card[data-member=\"kkobung\"] .us-ring-word'); return el && el.textContent.indexOf('미확인') >= 0; }", timeout=5000)
         pg.wait_for_timeout(200)
-        note(STATE["posts"] == [{"member": "kim", "usage_pct": None}], "초기화 → POST {member:'kim', usage_pct:null}", STATE["posts"])
-        note(pg.locator(".us-row[data-member='kim'] [data-us-reset]").is_disabled(), "초기화 뒤 초기화 버튼 비활성")
-        note(pg.input_value("#us-num-kim") == "", "초기화 뒤 입력칸 비움")
+        note(STATE["posts"] == [{"member": "kkobung", "usage_pct": None}], "빈 값 저장 → POST {member:'kkobung', usage_pct:null}", STATE["posts"])
+        kk = pg.evaluate("""() => { const el = document.querySelector('.us-card[data-member="kkobung"]');
+            return {state: el.getAttribute('data-state'), badge: el.querySelector('.us-badge').textContent.trim(),
+                    word: el.querySelector('.us-ring-word').textContent.trim(),
+                    arcDisplay: getComputedStyle(el.querySelector('.us-ring-arc')).display}; }""")
+        note(kk["state"] == "unknown" and kk["badge"] == "미확인" and kk["word"] == "미확인" and kk["arcDisplay"] == "none",
+             "빈 값 저장 뒤 카드가 미확인(점선 트랙)으로 바뀜", kk)
+        note("초기화했습니다" in pg.inner_text(".us-group[data-group='secretary'] .us-group-msg"), "미확인 초기화 확인 문구")
 
+        # 잘못된 입력 거부 · 취소
         STATE["posts"].clear()
+        pg.click(".us-card[data-member='kkobung'] [data-us-edit-open]")
+        pg.wait_for_selector("form[data-us-edit][data-member='kkobung']")
         pg.fill("#us-num-kkobung", "150")
-        pg.click(".us-row[data-member='kkobung'] [data-us-save]")
+        pg.click("form[data-us-edit][data-member='kkobung'] [data-us-save]")
         pg.wait_for_timeout(250)
         note(STATE["posts"] == [], "150 입력 → POST 없음")
-        note("0~100" in pg.inner_text(".us-row[data-member='kkobung'] .us-edit-msg"), "150 입력 → 오류 문구")
-        pg.fill("#us-num-kkobung", "")
-        pg.click(".us-row[data-member='kkobung'] [data-us-save]")
-        pg.wait_for_timeout(250)
-        note(STATE["posts"] == [], "빈 값 저장 → POST 없음")
-
-        # ── G. 390px 팝업 ──────────────────────────────────────────────
-        pg.set_viewport_size({"width": 390, "height": 844})
-        pg.wait_for_timeout(300)
-        box = pg.evaluate("""() => {
-          const p = document.querySelector('.us-panel').getBoundingClientRect();
-          const body = document.querySelector('.us-body');
-          const over = [];
-          document.querySelectorAll('.us-panel *').forEach(el => {
-            const b = el.getBoundingClientRect();
-            if (b.width > 0 && (b.right > window.innerWidth + 0.5 || b.left < -0.5)) over.push(el.className || el.tagName);
-          });
-          return {left:p.left, right:p.right, top:p.top, bottom:p.bottom, vw:innerWidth, vh:innerHeight,
-                  bodyScrollW: body.scrollWidth, bodyClientW: body.clientWidth,
-                  docScrollW: document.documentElement.scrollWidth, overflow: over.slice(0, 5)};
-        }""")
-        note(box["left"] >= 0 and box["right"] <= 390.5, "390px: 팝업이 화면 가로 안에 있음", box)
-        note(box["top"] >= 0 and box["bottom"] <= 844.5, "390px: 팝업이 화면 세로 안에 있음", box)
-        note(box["bodyScrollW"] <= box["bodyClientW"] + 1, "390px: 팝업 본문 가로 넘침 없음", box)
-        note(not box["overflow"], "390px: 팝업 안 요소가 화면 밖으로 나가지 않음", box["overflow"])
-        note(pg.locator(".us-row[data-member='kim'] .us-edit-ctl").is_visible(), "390px: 저장·초기화 조작칸 보임")
-        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-390.png"))
-        # 팝업 내부 스크롤로 아래(폴리코드팀) 확인 후 두 번째 스크린샷
-        pg.evaluate("() => { const b=document.querySelector('.us-body'); b.scrollTop = b.scrollHeight; }")
+        note("0~100" in pg.inner_text("form[data-us-edit][data-member='kkobung'] .us-edit-msg"), "150 입력 → 오류 문구")
+        note(pg.locator("form[data-us-edit][data-member='kkobung']").count() == 1, "오류 뒤 편집 바 유지")
+        pg.fill("#us-num-kkobung", "60.5")
+        pg.click("form[data-us-edit][data-member='kkobung'] [data-us-save]")
         pg.wait_for_timeout(200)
-        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-390-bottom.png"))
+        note(STATE["posts"] == [], "60.5(정수 아님) → POST 없음")
+        pg.click("form[data-us-edit][data-member='kkobung'] [data-us-cancel]")
+        pg.wait_for_timeout(150)
+        note(pg.locator("form[data-us-edit]").count() == 0, "취소 버튼 → 편집 바 닫힘")
+
+        # ESC 는 편집 중이면 편집만 닫는다
+        pg.click(".us-card[data-member='kim'] [data-us-edit-open]")
+        pg.wait_for_selector("form[data-us-edit][data-member='kim']")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(150)
+        note(pg.locator("form[data-us-edit]").count() == 0, "편집 중 ESC → 편집 바만 닫힘")
+        note(pg.locator("#usageBackdrop").get_attribute("hidden") is None, "편집 중 ESC 로 팝업은 닫히지 않음")
+
+        # 편집 상태 스크린샷 (1280)
+        pg.click(".us-card[data-member='kim'] [data-us-edit-open]")
+        pg.wait_for_selector("form[data-us-edit][data-member='kim']")
+        pg.wait_for_timeout(150)
+        L2 = layout()
+        note(L2["bodyScrollH"] <= L2["bodyClientH"] + 1, "1280×800: 편집 바가 열려도 본문 스크롤 없음 (%d ≤ %d)" % (L2["bodyScrollH"], L2["bodyClientH"]),
+             (L2["bodyScrollH"], L2["bodyClientH"]))
+        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-v2-edit-1280.png"))
+        pg.click("form[data-us-edit][data-member='kim'] [data-us-cancel]")
+        pg.wait_for_timeout(120)
+
+        # ── G. 390×844 — 7명 전원 한 화면 · 3열(비서실) / 2×2(폴리코드팀) ──
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(150)
+        STATE["usage"] = mk_usage()
+        pg.set_viewport_size({"width": 390, "height": 844})
+        pg.wait_for_timeout(150)
+        pg.click("[data-usage-open]")
+        pg.wait_for_selector(".us-card[data-member='jaemin'][data-status='hold']", timeout=5000)
+        pg.wait_for_timeout(300)
+        L = layout()
+        sec = [c for c in L["cards"] if c["member"] in ("kim", "kkobung", "ttoksoon")]
+        poly = [c for c in L["cards"] if c["member"] in ("gomgomi", "kkulreong", "daengdaengi", "jaemin")]
+        note(max(c["top"] for c in sec) - min(c["top"] for c in sec) <= 1 and len({round(c["left"]) for c in sec}) == 3,
+             "390px: 비서실 3열 도넛 한 줄", [(round(c["top"]), round(c["left"])) for c in sec])
+        poly_sorted = sorted(poly, key=lambda c: (round(c["top"]), c["left"]))
+        row1, row2 = poly_sorted[:2], poly_sorted[2:]
+        note(max(c["top"] for c in row1) - min(c["top"] for c in row1) <= 1 and max(c["top"] for c in row2) - min(c["top"] for c in row2) <= 1
+             and row2[0]["top"] > row1[0]["top"] + 10 and len({round(c["left"]) for c in row1}) == 2,
+             "390px: 폴리코드팀 2×2 도넛 그리드", [(round(c["top"]), round(c["left"])) for c in poly_sorted])
+        note(L["bodyScrollH"] <= L["bodyClientH"] + 1, "390×844: 팝업 본문 스크롤 없음 (scrollH %d ≤ clientH %d)" % (L["bodyScrollH"], L["bodyClientH"]),
+             (L["bodyScrollH"], L["bodyClientH"]))
+        note(all(c["top"] >= L["bodyTop"] - 0.5 and c["bottom"] <= L["bodyBottom"] + 0.5 for c in L["cards"]),
+             "390×844: 7명 카드 전부가 한 화면 본문 안에 있음",
+             [(c["member"], round(c["bottom"], 1), round(L["bodyBottom"], 1)) for c in L["cards"]])
+        note(L["panel"]["left"] >= 0 and L["panel"]["right"] <= 390.5 and L["panel"]["top"] >= 0 and L["panel"]["bottom"] <= 844.5,
+             "390px: 팝업이 화면 가로·세로 안에 있음", L["panel"])
+        note(L["bodyScrollW"] <= L["bodyClientW"] + 1, "390px: 팝업 본문 가로 넘침 없음", (L["bodyScrollW"], L["bodyClientW"]))
+        note(not L["over"], "390px: 팝업 안 요소가 화면 밖으로 나가지 않음", L["over"])
+        note(pg.locator(".us-card[data-member='jaemin'] .us-badge.is-hold").is_visible(), "390px: 제민이 갱신 보류 배지 보임")
+        note(pg.locator(".us-card[data-member='gomgomi'] .us-badge.is-none").is_visible()
+             and "미보고" in pg.inner_text(".us-card[data-member='gomgomi']"), "390px: 곰곰이 팀장 미보고 배지 보임")
+        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-v2-390.png"))
+
+        # 390 편집 상태
+        pg.click(".us-card[data-member='kim'] [data-us-edit-open]")
+        pg.wait_for_selector("form[data-us-edit][data-member='kim']")
+        pg.wait_for_timeout(200)
+        L3 = layout()
+        note(L3["bodyScrollW"] <= L3["bodyClientW"] + 1 and not L3["over"], "390px: 편집 바가 열려도 가로 넘침 없음", (L3["bodyScrollW"], L3["bodyClientW"], L3["over"]))
+        note(pg.locator("form[data-us-edit][data-member='kim'] [data-us-save]").is_visible(), "390px: 편집 바 저장 버튼 보임")
+        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-v2-edit-390.png"))
+        pg.click("form[data-us-edit][data-member='kim'] [data-us-cancel]")
+        pg.wait_for_timeout(120)
 
         # ── F. 닫기: ESC · 배경 클릭 · 닫기 버튼 ────────────────────────
         pg.keyboard.press("Escape")
@@ -468,26 +613,10 @@ def main():
         note(any(s.get("key") == "right-key" for s in STATE["session_posts"]), "POST /api/session X-Room-Key 전달", STATE["session_posts"])
         pg.keyboard.press("Escape")
 
-        # ── 390px: 갱신 보류(hold) 상태가 한눈에 보이는지 + 스크린샷 ──────
-        STATE["usage"] = mk_usage()
-        pg.set_viewport_size({"width": 390, "height": 844})
-        pg.wait_for_timeout(150)
-        pg.click("[data-usage-open]")
-        pg.wait_for_selector(".us-row[data-member='jaemin'].us-row[data-status='hold']", timeout=5000)
-        pg.wait_for_timeout(250)
-        note(pg.locator(".us-row[data-member='jaemin'] .us-badge.is-hold").is_visible(), "390px: 제민이 갱신 보류 배지 보임")
-        pg.evaluate("() => { const b=document.querySelector('.us-body'); b.scrollTop = 0; }")
-        pg.wait_for_timeout(150)
-        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-390.png"))
-        pg.evaluate("() => { const b=document.querySelector('.us-body'); b.scrollTop = b.scrollHeight; }")
-        pg.wait_for_timeout(200)
-        pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-390-hold.png"))
-        pg.keyboard.press("Escape")
-
         note(not page_errors, "브라우저 JS 오류 없음", page_errors[:3])
         browser.close()
 
-    print("── 토큰 사용량 팝업 · 하단 버튼 배치 — 로컬 브라우저 검사 ──")
+    print("── 토큰 사용량 팝업 v2 (원형 도넛 게이지 그리드) — 로컬 브라우저 검사 ──")
     for o in oks:
         print("  OK   " + o)
     for f in fails:

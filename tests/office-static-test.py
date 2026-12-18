@@ -357,6 +357,30 @@ schema_pin = read("schema.sql")
 (oks if "create table if not exists app_meta" in schema_pin else fails).append("schema.sql app_meta 테이블")
 (oks if "create table if not exists login_attempts" in schema_pin else fails).append("schema.sql login_attempts 테이블")
 
+# 18) 2026-12-18 오피스 상태 전방(모든 방)·업무지시(/api/tasks) 연동
+if re.search(r"sends:\s*\['곰곰이',\s*'곰곰이 팀장'\]", js):
+    oks.append("office.js PEOPLE.gomgomi.sends: 곰곰이 · 곰곰이 팀장")
+else:
+    fails.append("office.js PEOPLE.gomgomi.sends 에 '곰곰이 팀장' 이 없습니다")
+for tok, label in (
+    ("/api/tasks", "업무지시 /api/tasks 조회"),
+    ("/messages?limit=' + FETCH_LIMIT", "방마다 최근 메시지 조회"),
+    ("Promise.all", "방·업무지시 병렬 조회"),
+    ("roomSlug", "발신자 최근 글에 roomSlug 저장"),
+    ("roomName", "발신자 최근 글에 roomName 저장"),
+    ("created_at", "방이 달라도 created_at 시각으로 최신 비교"),
+    ("'작업 중'", "상태 라벨 작업 중"),
+    ("'최근 활동'", "상태 라벨 최근 활동"),
+    ("'최근 3시간 내 글 없음'", "상태 라벨 최근 3시간 내 글 없음"),
+    ("'in_progress'", "in_progress 업무 반영"),
+    ("state.messages = bySlug[NOTICE_ROOM]", "현황판 공지·지시는 #general 맥락 유지"),
+):
+    (oks if tok in js else fails).append("office.js " + label)
+if "isLater" in js and "msgTime" in js and "kstDayKey" in js:
+    oks.append("office.js 상태 계산 도우미: msgTime · isLater · kstDayKey(Asia/Seoul)")
+else:
+    fails.append("office.js 상태 계산 도우미(msgTime/isLater/kstDayKey) 누락")
+
 print("── 코랩스페이스 (Co-Lab Space) 정적 검사 ──")
 for o in oks:
     print("  OK   " + o)

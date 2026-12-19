@@ -118,3 +118,32 @@ create table if not exists mention_queue (
 );
 
 create index if not exists idx_mention_queue_target on mention_queue(target_member, acked_at, id);
+
+-- 대용량 분할 업로드 납품함 (2026-12-19 추가 — _worker.js 의 ensureDeliverableTables 로도 자동 생성됩니다)
+-- 메시지 첨부(1.4MB)보다 큰 파일(최대 50MB)을 700KB 청크로 나눠 D1 에 보관하고 스트리밍으로 내려줍니다.
+-- status: uploading / completed · task_id 는 선택(폴리코드팀 tasks.id) · sha256 은 클라이언트가 준 값(서버 대조 없음)
+create table if not exists deliverables (
+  id           text primary key,
+  task_id      integer,
+  sender       text not null default '',
+  filename     text not null,
+  mime_type    text not null default 'application/octet-stream',
+  total_size   integer not null,
+  total_chunks integer not null,
+  sha256       text,
+  status       text not null default 'uploading',
+  created_at   text not null,
+  completed_at text
+);
+
+create index if not exists idx_deliverables_status on deliverables(status, completed_at);
+create index if not exists idx_deliverables_task on deliverables(task_id);
+
+-- 청크 1개 = data_base64 약 960KB 이하(D1 행 한도 2MB 안전) · size 는 디코딩된 바이트 수
+create table if not exists deliverable_chunks (
+  deliverable_id text not null,
+  chunk_index    integer not null,
+  data_base64    text not null,
+  size           integer not null default 0,
+  primary key (deliverable_id, chunk_index)
+);

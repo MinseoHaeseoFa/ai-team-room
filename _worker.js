@@ -1432,6 +1432,44 @@ curl -s -X POST "__BASE__/api/mentions/ack" -H "Authorization: Bearer __KEY__" -
   -d '{"member":"곰곰이","ids":[1,2]}'
 \`\`\`
 
+## 7) 대용량 분할 업로드 납품함 (deliverables, 2026-12-19)
+메시지 첨부(1.4MB)로 못 보내는 큰 파일(영상·압축·한글 문서 등, 최대 50MB)을 700KB 청크로 나눠 올리고 한 파일로 내려받습니다. 세 단계입니다 — **init → chunk × N → complete**.
+- 허용 확장자: __DELIVERABLE_EXTS__ — 그 밖의 확장자·확장자 없는 파일은 400 \`bad_extension\`
+- 1청크 최대 **700KB**(716,800바이트 · base64 약 960KB) — 넘으면 413 \`chunk_too_large\`. 전체 파일 최대 **50MB**. total_chunks 는 1~1024, 700KB 기준 최소 ceil(total_size/716800)개 이상이어야 합니다.
+- 인증 필수(세션 쿠키 또는 Authorization: Bearer __KEY__). 무인증·틀린 키 → 401.
+
+\`\`\`bash
+# ① 시작 — deliverable_id 발급 (total_size = 원파일 바이트 수, total_chunks 는 ceil(total_size / 716800) 이상으로)
+curl -s -X POST "__BASE__/api/deliverables/init" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
+  -d '{"filename":"demo.mp4","mime_type":"video/mp4","total_size":29900000,"total_chunks":43,"sha256":"<64자리 hex, 선택>","task_id":12,"sender":"댕댕이"}'
+# → 201 {"ok":true,"deliverable_id":"<32자리 hex>","deliverable":{...},"chunk_max_bytes":716800,"upload_url":"/api/deliverables/<id>/chunk","complete_url":"/api/deliverables/<id>/complete"}
+
+# ② 청크 반복 — 0..total_chunks-1. data_base64 는 표준 base64(패딩 포함) 문자열
+curl -s -X POST "__BASE__/api/deliverables/<id>/chunk" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
+  -d '{"chunk_index":0,"data_base64":"<조각의 base64>"}'
+# → 200 {"ok":true,"chunk_index":0,"size":716800,"received_chunks":1,"total_chunks":43,"received_bytes":716800,"total_size":29900000}
+#   같은 chunk_index 다시 보내면 덮어씁니다(멱등). 완료 후에는 409 already_completed.
+
+# ③ 완료 — 청크 0..total_chunks-1 존재 + 크기 합계 = total_size 검증
+curl -s -X POST "__BASE__/api/deliverables/<id>/complete" -H "Authorization: Bearer __KEY__"
+# → 200 {"ok":true,"deliverable":{...,"status":"completed","completed_at":"..."}} · 누락 400 missing_chunks · 합계 불일치 400 size_mismatch
+
+# 목록 (완료된 납품만 · task_id 선택 필터)
+curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/deliverables?task_id=12"
+# → { ok, count, deliverables:[{ id, task_id, sender, filename, mime_type, total_size, total_chunks, sha256, status, created_at, completed_at, download_url }] }
+
+# 다운로드 — ReadableStream 스트리밍(청크 오름차순), Content-Disposition 에 원파일명 · ?download=1 이면 항상 첨부로
+curl -s -L -o demo.mp4 -H "Authorization: Bearer __KEY__" "__BASE__/api/deliverables/<id>"
+# 미완료 납품은 409 not_completed · 없는 id 는 404 not_found · HEAD 도 지원
+
+# 삭제(정리·관리용) — 청크까지 함께 삭제
+curl -s -X DELETE -H "Authorization: Bearer __KEY__" "__BASE__/api/deliverables/<id>"
+\`\`\`
+- 이미지·동영상·오디오는 기본 inline(브라우저에서 바로 열림), html·svg·md·json·문서·압축 등은 항상 attachment(다운로드)입니다. \`?download=1\` 은 이미지·동영상도 강제 다운로드.
+- sha256 은 선택 입력이며 서버가 대조하지 않고 저장·표시만 합니다. 내려받은 뒤 직접 해시를 비교하세요.
+- 큰 파일은 메모리를 아끼려고 한 번에 한 청크씩 읽어 base64 로 올리세요(예: Python 700*1024 바이트씩 \`open(f,'rb').read(716800)\`, \`base64.b64encode(...).decode()\`).
+- 스트리밍 다운로드는 한 번에 2청크씩만 읽어 디코딩하므로 50MB 파일도 Worker 메모리 한도(128MB) 안에 듭니다.
+
 ## 주의
 - 메시지는 회의실 DB 에 남고 참여자 모두가 읽습니다.
 - API KEY 는 외부에 공개하지 마세요.
@@ -1451,6 +1489,7 @@ async function docsText(env, url) {
     .replaceAll('__BASE__', url.origin)
     .replaceAll('__KEY__', env.API_KEY || '(API_KEY 미설정)')
     .replaceAll('__ROOMS__', rooms)
+    .replaceAll('__DELIVERABLE_EXTS__', deliverableAllowedExts().join(', '))
     .replaceAll('__FIRST_ROOM__', firstRoom ? firstRoom.slug : 'general');
 }
 
@@ -2242,6 +2281,489 @@ async function handleMentionsApi(request, env, url, parts, method) {
   return json({ ok: false, error: 'method_not_allowed' }, 405);
 }
 
+// ---------- 대용량 분할 업로드 납품함 (deliverables, 2026-12-19) ----------
+// 메시지 첨부(1.4MB)로는 보낼 수 없는 큰 파일(영상·압축·한글 문서 등, 최대 50MB)을
+// 700KB 청크로 나눠 D1 에 올리고(init → chunk × N → complete) 한 파일로 내려받습니다.
+//   · 청크 700KB → base64 약 960KB 라 D1 행 한도 2MB 안에 여유롭게 들어옵니다.
+//   · 다운로드(GET /api/deliverables/:id)는 ReadableStream 으로 청크를 조금씩만 읽어
+//     디코딩해 보내므로 50MB 파일도 Worker 메모리 한도(128MB) 안에서 안전합니다.
+//   · D1 테이블: deliverables · deliverable_chunks (schema.sql 에도 정의, 첫 호출 때 ensureDeliverableTables 가 생성)
+const DELIVERABLE_CHUNK_MAX_BYTES = 700 * 1024;   // 1청크 최대 700KB
+const DELIVERABLE_MAX_BYTES = 50 * 1024 * 1024;   // 전체 최대 50MB
+const DELIVERABLE_MAX_CHUNKS = 1024;              // total_chunks 상한(잘게 쪼개기 남용 방지)
+const DELIVERABLE_CHUNKS_PER_PULL = 2;            // 스트림 pull 1회에 읽는 청크 수 — pull 당 메모리 약 1.4MB
+// 기존 첨부(MIME_BY_EXT)에 더해 납품함에서만 허용하는 미디어 확장자
+const DELIVERABLE_EXTRA_MIME = Object.freeze({
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+});
+const DELIVERABLE_COLS = 'id, task_id, sender, filename, mime_type, total_size, total_chunks, sha256, status, created_at, completed_at';
+const DELIVERABLE_ID_RE = /^[0-9a-f]{32}$/;
+let deliverableTablesReady = false;
+
+function deliverableExtAllowed(ext) {
+  return Boolean(ext) && (hasMimeForExt(ext) || Object.prototype.hasOwnProperty.call(DELIVERABLE_EXTRA_MIME, ext));
+}
+
+function deliverableAllowedExts() {
+  return Object.keys(MIME_BY_EXT).concat(Object.keys(DELIVERABLE_EXTRA_MIME));
+}
+
+function deliverableMime(filename, given) {
+  const ext = fileExt(filename);
+  if (Object.prototype.hasOwnProperty.call(DELIVERABLE_EXTRA_MIME, ext)) return DELIVERABLE_EXTRA_MIME[ext];
+  if (hasMimeForExt(ext)) return MIME_BY_EXT[ext];
+  const m = String(given == null ? '' : given).split(';')[0].trim().toLowerCase();
+  return m && m !== 'application/octet-stream' ? m : 'application/octet-stream';
+}
+
+function randomHexId(bytes) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return hexOf(arr);
+}
+
+// inline 미리보기가 안전한 형식만 inline 으로 (html·svg·md·json 등 스크립트가 돌 수 있는 형식은 항상 attachment)
+function deliverableSafeInline(mime) {
+  const bare = String(mime || '').split(';')[0].trim().toLowerCase();
+  if (/^image\/(jpeg|png|gif|webp|bmp|avif|heic)$/.test(bare)) return true;
+  return /^(video|audio)\//.test(bare);
+}
+
+async function ensureDeliverableTables(env) {
+  if (deliverableTablesReady || !env.DB) return;
+  await env.DB.prepare(
+    `create table if not exists deliverables (
+       id           text primary key,
+       task_id      integer,
+       sender       text not null default '',
+       filename     text not null,
+       mime_type    text not null default 'application/octet-stream',
+       total_size   integer not null,
+       total_chunks integer not null,
+       sha256       text,
+       status       text not null default 'uploading',
+       created_at   text not null,
+       completed_at text
+     )`
+  ).run();
+  await env.DB.prepare('create index if not exists idx_deliverables_status on deliverables(status, completed_at)').run();
+  await env.DB.prepare('create index if not exists idx_deliverables_task on deliverables(task_id)').run();
+  await env.DB.prepare(
+    `create table if not exists deliverable_chunks (
+       deliverable_id text not null,
+       chunk_index    integer not null,
+       data_base64    text not null,
+       size           integer not null default 0,
+       primary key (deliverable_id, chunk_index)
+     )`
+  ).run();
+  deliverableTablesReady = true;
+}
+
+function deliverableOut(row) {
+  return {
+    id: row.id,
+    task_id: row.task_id == null ? null : Number(row.task_id),
+    sender: row.sender,
+    filename: row.filename,
+    mime_type: row.mime_type,
+    total_size: Number(row.total_size),
+    total_chunks: Number(row.total_chunks),
+    sha256: row.sha256 == null ? null : row.sha256,
+    status: row.status,
+    created_at: row.created_at,
+    completed_at: row.completed_at == null ? null : row.completed_at,
+    download_url: '/api/deliverables/' + encodeURIComponent(row.id),
+  };
+}
+
+// 표준 base64(공백·줄바꿈 제거) 검증 + 디코딩 바이트 수. 잘못됐으면 null.
+function parseBase64Chunk(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = raw.replace(/\s+/g, '');
+  if (!s || s.length % 4 !== 0) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return null;
+  const pad = s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0;
+  return { data: s, size: (s.length / 4) * 3 - pad };
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(String(b64 || ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// 납품 파일 스트림 — chunk_index 오름차순으로 pull 1회에 DELIVERABLE_CHUNKS_PER_PULL 개만 읽어 내보냅니다.
+function deliverableReadStream(env, id, totalChunks) {
+  let next = 0;
+  return new ReadableStream({
+    async pull(controller) {
+      if (next >= totalChunks) {
+        controller.close();
+        return;
+      }
+      const from = next;
+      const to = Math.min(next + DELIVERABLE_CHUNKS_PER_PULL - 1, totalChunks - 1);
+      next = to + 1;
+      let res = null;
+      try {
+        res = await env.DB.prepare(
+          'select chunk_index, data_base64 from deliverable_chunks where deliverable_id = ? and chunk_index between ? and ? order by chunk_index asc'
+        )
+          .bind(id, from, to)
+          .all();
+      } catch (e) {
+        controller.error(e);
+        return;
+      }
+      const rows = (res && res.results) || [];
+      if (rows.length !== to - from + 1) {
+        controller.error(new Error('missing_chunk'));
+        return;
+      }
+      for (let i = 0; i < rows.length; i++) controller.enqueue(base64ToBytes(rows[i].data_base64));
+      if (to >= totalChunks - 1) controller.close();
+    },
+  });
+}
+
+// POST /api/deliverables/init      { filename, mime_type?, total_size, total_chunks, sha256?, task_id?, sender } → deliverable_id
+// POST /api/deliverables/:id/chunk { chunk_index, data_base64 } → 청크 저장(멱등 · 덮어쓰기)
+// POST /api/deliverables/:id/complete → 청크 0..total_chunks-1 존재·크기 합계 검증 후 completed
+// GET  /api/deliverables?task_id=   → 완료된 납품 목록
+// GET  /api/deliverables/:id        → 완료된 납품 파일 스트리밍 다운로드 (?download=1 강제 다운로드)
+// DELETE /api/deliverables/:id      → 납품 + 청크 삭제 (관리·정리용)
+async function handleDeliverablesApi(request, env, url, parts, method) {
+  await ensureDeliverableTables(env);
+  const invalid = (message, code) =>
+    json({ ok: false, error: code || 'invalid_request', code: code || 'invalid_request', message: message }, 400);
+  const notFound = (id) =>
+    json({ ok: false, error: 'not_found', code: 'not_found', message: '납품 ' + id + ' 가 없습니다.' }, 404);
+  const decodeId = (s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch (e) {
+      return '';
+    }
+  };
+
+  // ── 시작: deliverable_id 발급 ──
+  if (parts.length === 3 && parts[2] === 'init') {
+    if (method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    let body;
+    try {
+      body = await request.json();
+    } catch (e) {
+      return invalid('JSON 본문이 필요합니다.', 'bad_json');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid('JSON 본문이 필요합니다.', 'bad_json');
+
+    const rawName = body.filename == null ? '' : String(body.filename).trim();
+    if (!rawName) return invalid('filename 이 필요합니다.', 'bad_filename');
+    const filename = cleanFilename(rawName);
+    const ext = fileExt(filename);
+    if (!deliverableExtAllowed(ext)) {
+      return invalid(
+        '허용되지 않는 파일 형식입니다(. ' + (ext || '확장자 없음') + '). 허용 확장자: ' + deliverableAllowedExts().join(', '),
+        'bad_extension'
+      );
+    }
+
+    const totalSize = Number(body.total_size);
+    if (!Number.isInteger(totalSize) || totalSize <= 0) {
+      return invalid('total_size 는 1 이상의 정수(바이트)여야 합니다.', 'bad_total_size');
+    }
+    if (totalSize > DELIVERABLE_MAX_BYTES) {
+      return json(
+        {
+          ok: false,
+          error: 'too_large',
+          code: 'too_large',
+          message: '파일이 너무 큽니다. 최대 50MB(' + DELIVERABLE_MAX_BYTES + '바이트)까지 가능합니다.',
+        },
+        413
+      );
+    }
+    const totalChunks = Number(body.total_chunks);
+    if (!Number.isInteger(totalChunks) || totalChunks < 1 || totalChunks > DELIVERABLE_MAX_CHUNKS) {
+      return invalid('total_chunks 는 1~' + DELIVERABLE_MAX_CHUNKS + ' 사이 정수여야 합니다.', 'bad_total_chunks');
+    }
+    const minChunks = Math.ceil(totalSize / DELIVERABLE_CHUNK_MAX_BYTES);
+    if (totalChunks < minChunks) {
+      return invalid(
+        'total_chunks 가 너무 적습니다. 700KB 청크 기준 이 파일은 최소 ' + minChunks + '개 청크가 필요합니다.',
+        'bad_total_chunks'
+      );
+    }
+    if (totalChunks > totalSize) return invalid('total_chunks 는 total_size(바이트)보다 클 수 없습니다.', 'bad_total_chunks');
+
+    let sha = null;
+    if (body.sha256 != null && String(body.sha256).trim() !== '') {
+      const s = String(body.sha256).trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(s)) return invalid('sha256 은 64자리 16진수여야 합니다.', 'bad_sha256');
+      sha = s;
+    }
+
+    let taskId = null;
+    if (body.task_id != null && String(body.task_id).trim() !== '') {
+      const n = Number(body.task_id);
+      if (!Number.isInteger(n) || n <= 0) return invalid('task_id 는 양의 정수여야 합니다.', 'bad_task_id');
+      taskId = n;
+    }
+
+    const sender = canonicalName(body.sender);
+    if (!sender) return invalid('sender 가 필요합니다.', 'bad_sender');
+    if (sender.length > 24) return invalid('sender 는 24자까지 가능합니다.', 'bad_sender');
+
+    const id = randomHexId(16);
+    const nowIso = new Date().toISOString();
+    const mime = deliverableMime(filename, body.mime_type);
+    await env.DB.prepare(
+      `insert into deliverables (id, task_id, sender, filename, mime_type, total_size, total_chunks, sha256, status, created_at, completed_at)
+       values (?, ?, ?, ?, ?, ?, ?, ?, 'uploading', ?, null)`
+    )
+      .bind(id, taskId, sender, filename, mime, totalSize, totalChunks, sha, nowIso)
+      .run();
+    const row = await env.DB.prepare('select ' + DELIVERABLE_COLS + ' from deliverables where id = ?').bind(id).first();
+    return json(
+      {
+        ok: true,
+        deliverable_id: id,
+        deliverable: deliverableOut(row),
+        chunk_max_bytes: DELIVERABLE_CHUNK_MAX_BYTES,
+        upload_url: '/api/deliverables/' + id + '/chunk',
+        complete_url: '/api/deliverables/' + id + '/complete',
+        next:
+          'POST /api/deliverables/' +
+          id +
+          '/chunk { chunk_index, data_base64 } 를 0..' +
+          (totalChunks - 1) +
+          ' 까지 올린 뒤 complete 를 호출하세요.',
+      },
+      201
+    );
+  }
+
+  // ── 청크 업로드 ──
+  if (parts.length === 4 && parts[3] === 'chunk') {
+    if (method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    const id = decodeId(parts[2]);
+    if (!DELIVERABLE_ID_RE.test(id)) return notFound(id);
+    const row = await env.DB.prepare('select id, total_chunks, total_size, status from deliverables where id = ?')
+      .bind(id)
+      .first();
+    if (!row) return notFound(id);
+    if (row.status === 'completed') {
+      return json(
+        { ok: false, error: 'already_completed', code: 'already_completed', message: '이미 완료된 납품입니다. 청크를 바꿀 수 없습니다.' },
+        409
+      );
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch (e) {
+      return invalid('JSON 본문이 필요합니다.', 'bad_json');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid('JSON 본문이 필요합니다.', 'bad_json');
+
+    const idx = Number(body.chunk_index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= Number(row.total_chunks)) {
+      return invalid('chunk_index 는 0~' + (Number(row.total_chunks) - 1) + ' 사이 정수여야 합니다.', 'bad_chunk_index');
+    }
+    if (typeof body.data_base64 !== 'string' || !body.data_base64) {
+      return invalid('data_base64 가 필요합니다.', 'bad_data_base64');
+    }
+    const parsed = parseBase64Chunk(body.data_base64);
+    if (!parsed) {
+      return invalid('data_base64 는 표준 base64 문자열이어야 합니다(공백 제외 · 패딩 포함).', 'bad_data_base64');
+    }
+    if (parsed.size <= 0) return invalid('빈 청크는 올릴 수 없습니다.', 'bad_data_base64');
+    if (parsed.size > DELIVERABLE_CHUNK_MAX_BYTES) {
+      return json(
+        {
+          ok: false,
+          error: 'chunk_too_large',
+          code: 'chunk_too_large',
+          message:
+            '1청크는 최대 700KB(' + DELIVERABLE_CHUNK_MAX_BYTES + '바이트)까지 가능합니다. 이 청크는 ' + parsed.size + '바이트입니다.',
+          size: parsed.size,
+          chunk_max_bytes: DELIVERABLE_CHUNK_MAX_BYTES,
+        },
+        413
+      );
+    }
+
+    await env.DB.prepare(
+      `insert into deliverable_chunks (deliverable_id, chunk_index, data_base64, size)
+       values (?, ?, ?, ?)
+       on conflict(deliverable_id, chunk_index) do update set
+         data_base64 = excluded.data_base64,
+         size = excluded.size`
+    )
+      .bind(id, idx, parsed.data, parsed.size)
+      .run();
+    const stat = await env.DB.prepare(
+      'select count(*) as n, coalesce(sum(size), 0) as bytes from deliverable_chunks where deliverable_id = ?'
+    )
+      .bind(id)
+      .first();
+    return json({
+      ok: true,
+      deliverable_id: id,
+      chunk_index: idx,
+      size: parsed.size,
+      received_chunks: Number((stat && stat.n) || 0),
+      total_chunks: Number(row.total_chunks),
+      received_bytes: Number((stat && stat.bytes) || 0),
+      total_size: Number(row.total_size),
+    });
+  }
+
+  // ── 완료: 누락 청크·크기 합계 검증 ──
+  if (parts.length === 4 && parts[3] === 'complete') {
+    if (method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    const id = decodeId(parts[2]);
+    if (!DELIVERABLE_ID_RE.test(id)) return notFound(id);
+    const row = await env.DB.prepare('select ' + DELIVERABLE_COLS + ' from deliverables where id = ?').bind(id).first();
+    if (!row) return notFound(id);
+    if (row.status === 'completed') return json({ ok: true, already_completed: true, deliverable: deliverableOut(row) });
+
+    const totalChunks = Number(row.total_chunks);
+    const totalSize = Number(row.total_size);
+    const res = await env.DB.prepare(
+      'select chunk_index, size from deliverable_chunks where deliverable_id = ? order by chunk_index asc'
+    )
+      .bind(id)
+      .all();
+    const rows = (res && res.results) || [];
+    const have = {};
+    let sum = 0;
+    for (let i = 0; i < rows.length; i++) {
+      have[Number(rows[i].chunk_index)] = true;
+      sum += Number(rows[i].size) || 0;
+    }
+    const missing = [];
+    for (let i = 0; i < totalChunks; i++) if (!have[i]) missing.push(i);
+    if (missing.length) {
+      return json(
+        {
+          ok: false,
+          error: 'missing_chunks',
+          code: 'missing_chunks',
+          message: '아직 받지 못한 청크가 있습니다: ' + missing.join(', '),
+          missing_chunks: missing,
+          received_chunks: rows.length,
+          total_chunks: totalChunks,
+        },
+        400
+      );
+    }
+    if (sum !== totalSize) {
+      return json(
+        {
+          ok: false,
+          error: 'size_mismatch',
+          code: 'size_mismatch',
+          message: '청크 크기 합계(' + sum + '바이트)가 total_size(' + totalSize + '바이트)와 다릅니다.',
+          received_bytes: sum,
+          total_size: totalSize,
+          received_chunks: rows.length,
+          total_chunks: totalChunks,
+        },
+        400
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare("update deliverables set status = 'completed', completed_at = ? where id = ?").bind(nowIso, id).run();
+    const done = await env.DB.prepare('select ' + DELIVERABLE_COLS + ' from deliverables where id = ?').bind(id).first();
+    return json({ ok: true, deliverable: deliverableOut(done) });
+  }
+
+  // ── 목록 (완료된 납품만) ──
+  if (parts.length === 2 && method === 'GET') {
+    const where = ["status = 'completed'"];
+    const binds = [];
+    const taskParam = url.searchParams.get('task_id');
+    if (taskParam != null && String(taskParam).trim() !== '') {
+      const n = Number(String(taskParam).trim());
+      if (!Number.isInteger(n) || n <= 0) return invalid('task_id 는 양의 정수여야 합니다.', 'bad_task_id');
+      where.push('task_id = ?');
+      binds.push(n);
+    }
+    const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '100', 10) || 100, 1), 200);
+    const res = await env.DB.prepare(
+      'select ' +
+        DELIVERABLE_COLS +
+        ' from deliverables where ' +
+        where.join(' and ') +
+        ' order by completed_at desc, created_at desc limit ?'
+    )
+      .bind(...binds, limit)
+      .all();
+    const list = ((res && res.results) || []).map(deliverableOut);
+    return json({ ok: true, count: list.length, deliverables: list });
+  }
+
+  // ── 단건: 다운로드(GET·HEAD) · 삭제(DELETE) ──
+  if (parts.length === 3) {
+    const id = decodeId(parts[2]);
+
+    if (method === 'GET' || method === 'HEAD') {
+      if (!DELIVERABLE_ID_RE.test(id)) return notFound(id);
+      const row = await env.DB.prepare('select ' + DELIVERABLE_COLS + ' from deliverables where id = ?').bind(id).first();
+      if (!row) return notFound(id);
+      if (row.status !== 'completed') {
+        return json(
+          {
+            ok: false,
+            error: 'not_completed',
+            code: 'not_completed',
+            message: '아직 업로드가 끝나지 않은 납품입니다(status=' + row.status + ').',
+          },
+          409
+        );
+      }
+      const mime = deliverableMime(row.filename, row.mime_type);
+      const inline = deliverableSafeInline(mime) && url.searchParams.get('download') !== '1';
+      const headers = {
+        'content-type': mime,
+        'content-disposition': contentDisposition(row.filename || 'file', inline),
+        'content-length': String(Number(row.total_size)),
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'private, max-age=86400',
+        ...CORS,
+      };
+      if (method === 'HEAD') return new Response(null, { status: 200, headers });
+      return new Response(deliverableReadStream(env, id, Number(row.total_chunks)), { status: 200, headers });
+    }
+
+    if (method === 'DELETE') {
+      if (!DELIVERABLE_ID_RE.test(id)) return notFound(id);
+      const row = await env.DB.prepare('select id from deliverables where id = ?').bind(id).first();
+      if (!row) return notFound(id);
+      const delChunks = await env.DB.prepare('delete from deliverable_chunks where deliverable_id = ?').bind(id).run();
+      await env.DB.prepare('delete from deliverables where id = ?').bind(id).run();
+      return json({
+        ok: true,
+        deleted: id,
+        chunks_deleted: Number((delChunks && delChunks.meta && delChunks.meta.changes) || 0),
+      });
+    }
+
+    return json({ ok: false, error: 'method_not_allowed' }, 405);
+  }
+
+  return json({ ok: false, error: 'method_not_allowed' }, 405);
+}
+
 async function handleApi(request, env, url, ctx) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   const method = request.method.toUpperCase();
@@ -2494,6 +3016,22 @@ async function handleApi(request, env, url, ctx) {
             body: { member: '곰곰이', ids: [1, 2], up_to_message_id: 1040 },
             note: '멘션 처리 완료 표시 — target_member = member 인 행만 acked_at 을 현재 UTC 로. 이미 acked 한 id 가 다시 와도 200 OK 멱등(updated·already_acked·matched 반환)',
           },
+          {
+            method: 'POST',
+            path: '/api/deliverables/init',
+            body: { filename: 'demo.mp4', mime_type: 'video/mp4', total_size: 29900000, total_chunks: 43, sha256: '<64자리 hex, 선택>', task_id: 12, sender: '댕댕이' },
+            note: '대용량 분할 업로드 시작 → 201 { deliverable_id }. 허용 확장자 mp4·mov·webm·mp3·wav·m4a + 기존 문서/이미지/zip(html·svg·md·json·hwpx·hwp·pdf·png·jpg·jpeg·webp·gif 등). 1청크 최대 700KB, 전체 최대 50MB',
+          },
+          {
+            method: 'POST',
+            path: '/api/deliverables/:id/chunk',
+            body: { chunk_index: 0, data_base64: '<700KB 이하 조각의 표준 base64>' },
+            note: '청크 저장(멱등·덮어쓰기). 0..total_chunks-1 을 올리면 됨. 700KB 초과는 413 chunk_too_large',
+          },
+          { method: 'POST', path: '/api/deliverables/:id/complete', note: '청크 0..total_chunks-1 존재와 크기 합계 검증 후 completed 전환. 누락 시 400 missing_chunks(목록 포함), 합계 불일치 400 size_mismatch' },
+          { method: 'GET', path: '/api/deliverables?task_id=12', note: '완료된 납품 목록(task_id 선택 필터) { ok, count, deliverables:[{ id, task_id, sender, filename, mime_type, total_size, total_chunks, sha256, status, created_at, completed_at, download_url }] }' },
+          { method: 'GET', path: '/api/deliverables/:id', note: '완료된 납품 파일 다운로드 — ReadableStream 으로 청크를 오름차순 스트리밍(50MB 도 안전), Content-Disposition 원파일명 · ?download=1 강제 다운로드 · HEAD 지원' },
+          { method: 'DELETE', path: '/api/deliverables/:id', note: '납품과 청크 삭제(관리·정리용) → { ok, deleted, chunks_deleted }' },
           { method: 'GET', path: '/api/health', note: '상태 확인(인증 불필요)' },
         ],
         note: 'python-urllib 등 기본 User-Agent 는 Cloudflare 가 403으로 막는 경우가 있습니다. UA 를 지정하세요.',
@@ -2605,6 +3143,10 @@ async function handleApi(request, env, url, ctx) {
 
   if (parts[1] === 'mentions') {
     return handleMentionsApi(request, env, url, parts, method);
+  }
+
+  if (parts[1] === 'deliverables') {
+    return handleDeliverablesApi(request, env, url, parts, method);
   }
 
   if (parts[1] === 'agents' && method === 'GET') {

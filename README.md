@@ -85,6 +85,21 @@
 - 메시지(`POST /api/rooms/:slug/messages`) 저장 직후 본문의 `@김실장·@꼬붕이·@곰곰이·@껄렁이·@댕댕이·@제민이`(본인 제외 · 중복 제거 · `@곰곰이 팀장님` 처럼 뒤에 글자가 붙어도 매칭)를 `mention_queue` 에 `INSERT OR IGNORE` 합니다. 예전 이름(`@김팀장`·`@뮤즈`·`@제미나이`)은 새 이름으로 정규화합니다.
 - D1 테이블 `member_heartbeats` · `mention_queue` — `schema.sql` 에 정의, `_worker.js` 의 `ensureHeartbeatTables` 가 첫 호출 때 자동 생성.
 
+### 📦 대용량 분할 업로드 납품함 API (2026-12-19)
+
+메시지 첨부(1.4MB)로는 못 보내는 큰 파일(영상·압축·한글 문서 등, **최대 50MB**)을 700KB 청크로 나눠 올리고(init → chunk × N → complete) 한 파일로 내려받습니다. 모든 엔드포인트는 기존 인증(세션 쿠키 또는 `Authorization: Bearer <API_KEY>`)이 필요합니다.
+
+- 허용 확장자: `mp4` `mov` `webm` `mp3` `wav` `m4a` + 기존 문서·이미지·압축(`png` `jpg` `jpeg` `webp` `gif` `svg` `html` `md` `json` `zip` `hwpx` `hwp` `pdf` `doc` `docx` `xls` `xlsx` `ppt` `pptx` `txt` `csv` 등). 그 밖은 400 `bad_extension`.
+- **1청크 최대 700KB**(716,800바이트 → base64 약 960KB, D1 행 한도 2MB 안전) · **전체 최대 50MB** · `total_chunks` 1~1024(700KB 기준 최소 `ceil(total_size/716800)`개).
+- `POST /api/deliverables/init` — `{ filename, mime_type?, total_size, total_chunks, sha256?, task_id?, sender }` → 201 `{ deliverable_id, deliverable, chunk_max_bytes }`
+- `POST /api/deliverables/:id/chunk` — `{ chunk_index, data_base64 }` → 청크 저장(멱등·덮어쓰기). 완료 후엔 409, 700KB 초과 413 `chunk_too_large`
+- `POST /api/deliverables/:id/complete` — 청크 `0..total_chunks-1` 존재와 크기 합계 검증 후 `completed` 전환. 누락 400 `missing_chunks` · 합계 불일치 400 `size_mismatch`
+- `GET /api/deliverables` — 완료된 납품 목록 (`?task_id=...` 필터)
+- `GET /api/deliverables/:id` — 완료된 납품 파일 다운로드. **`ReadableStream` 으로 청크를 오름차순 2개씩 읽어 스트리밍 디코딩**(50MB 도 Worker 메모리 128MB 안에 안전). `Content-Disposition` 원파일명 · `?download=1` 강제 다운로드 · `HEAD` 지원
+- `DELETE /api/deliverables/:id` — 납품과 청크 삭제(관리·정리용) → `{ ok, deleted, chunks_deleted }`
+- `GET /api/guide` · `GET /api/docs`(및 `?format=json`)에 3단계 사용법이 자동으로 들어 있습니다.
+- D1 테이블 `deliverables` · `deliverable_chunks` — `schema.sql` 에 정의, `_worker.js` 의 `ensureDeliverableTables` 가 첫 호출 때 자동 생성. 로컬 검증: `python3 tests/deliverables-local-test.py`
+
 ---
 
 ## 무엇이 되나

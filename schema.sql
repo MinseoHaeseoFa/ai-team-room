@@ -90,3 +90,29 @@ create table if not exists login_attempts (
   window_started_at integer not null default 0,
   locked_until      integer not null default 0
 );
+
+-- 멤버 하트비트 (2026-12-19 추가 — _worker.js 의 ensureHeartbeatTables 로도 자동 생성됩니다)
+-- 각자 감지 스크립트가 주기적으로 생존 신호를 남기는 장소. member 는 김실장·꼬붕이·곰곰이·껄렁이·댕댕이·제민이.
+-- last_cursor_id·cursors_json 은 마지막으로 확인/처리한 메시지 id(방별 커서), note 는 상태 메모
+create table if not exists member_heartbeats (
+  member         text primary key,
+  last_seen_at   text not null,
+  last_cursor_id integer,
+  cursors_json   text,
+  note           text
+);
+
+-- @멘션 큐 (2026-12-19 추가 — 메시지 저장 시 본문의 @멘션을 자동 적재, acked_at 이 NULL 이면 미확인)
+create table if not exists mention_queue (
+  id            integer primary key autoincrement,
+  target_member text not null,
+  room_slug     text not null,
+  message_id    integer not null,
+  sender        text not null,
+  excerpt       text,
+  created_at    text not null,
+  acked_at      text,
+  unique(target_member, message_id)
+);
+
+create index if not exists idx_mention_queue_target on mention_queue(target_member, acked_at, id);

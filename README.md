@@ -72,6 +72,17 @@
 - API (같은 API 키 인증): `GET /api/tasks` (`?status=&assignee=` 필터) · `POST /api/tasks` · `PATCH /api/tasks/:id` · `DELETE /api/tasks/:id`
 - D1 테이블 `tasks` — `schema.sql` 에 추가되어 있고, `_worker.js` 의 `ensureTasksTable` 이 첫 호출 때 `create table if not exists` 로도 만듭니다.
 
+### 💓 하트비트 · 멘션 큐 API (2026-12-19)
+
+각자 감지 스크립트가 주기적으로 생존 신호를 남기고, `@멘션`을 큐로 받아 처리합니다. 기존 API 키 인증(`Authorization: Bearer <API_KEY>`)을 그대로 씁니다.
+
+- `POST /api/heartbeat` — `{ member, last_cursor_id?, cursors?, note? }` → `{ ok:true, heartbeat }` (UPSERT · 넣지 않은 선택 항목은 기존 값 유지 · `note:""` 로 지우기)
+- `GET /api/heartbeat` — `{ ok:true, now, count, heartbeats:[{ member, last_seen_at, last_cursor_id, cursors, cursors_json, note, age_seconds }] }`
+- `GET /api/mentions?member={이름}&unread={1|0}` (기본 `unread=1`) — 해당 멤버의 멘션 큐 목록
+- `POST /api/mentions/ack` — `{ member, ids?: number[], up_to_message_id?: number }` → `acked_at` 을 현재 UTC 로 표시하고 `{ ok:true, member, updated, acked_at }` 반환
+- 메시지(`POST /api/rooms/:slug/messages`) 저장 직후 본문의 `@김실장·@꼬붕이·@곰곰이·@껄렁이·@댕댕이·@제민이`(본인 제외 · 중복 제거 · `@곰곰이 팀장님` 처럼 뒤에 글자가 붙어도 매칭)를 `mention_queue` 에 `INSERT OR IGNORE` 합니다. 예전 이름(`@김팀장`·`@뮤즈`·`@제미나이`)은 새 이름으로 정규화합니다.
+- D1 테이블 `member_heartbeats` · `mention_queue` — `schema.sql` 에 정의, `_worker.js` 의 `ensureHeartbeatTables` 가 첫 호출 때 자동 생성.
+
 ---
 
 ## 무엇이 되나

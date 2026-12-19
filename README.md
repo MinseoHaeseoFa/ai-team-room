@@ -76,10 +76,12 @@
 
 각자 감지 스크립트가 주기적으로 생존 신호를 남기고, `@멘션`을 큐로 받아 처리합니다. 기존 API 키 인증(`Authorization: Bearer <API_KEY>`)을 그대로 씁니다.
 
-- `POST /api/heartbeat` — `{ member, last_cursor_id?, cursors?, note? }` → `{ ok:true, heartbeat }` (UPSERT · 넣지 않은 선택 항목은 기존 값 유지 · `note:""` 로 지우기)
-- `GET /api/heartbeat` — `{ ok:true, now, count, heartbeats:[{ member, last_seen_at, last_cursor_id, cursors, cursors_json, note, age_seconds }] }`
+- `POST /api/heartbeat` — `{ member, last_cursor_id?, cursors?, note?, status?, current_task? }` → `{ ok:true, heartbeat }` (UPSERT · 넣지 않은 선택 항목은 기존 값 유지 · `note:""` 로 지우기)
+  - `status`: `idle` | `busy` | `blocked` | `error` (기본 `idle`) · `current_task`: 문자열 또는 `null`(지우기)
+- `GET /api/heartbeat` — `{ ok:true, now, count, heartbeats:[{ member, last_seen_at, last_cursor_id, cursors, cursors_json, note, status, current_task, age_seconds, stale, effective_status }] }`
+  - `stale = age_seconds > 900`(15분) · `effective_status = stale ? "stale" : status` (마지막 busy 값이 굳지 않게)
 - `GET /api/mentions?member={이름}&unread={1|0}` (기본 `unread=1`) — 해당 멤버의 멘션 큐 목록
-- `POST /api/mentions/ack` — `{ member, ids?: number[], up_to_message_id?: number }` → `acked_at` 을 현재 UTC 로 표시하고 `{ ok:true, member, updated, acked_at }` 반환
+- `POST /api/mentions/ack` — `{ member, ids?: number[], up_to_message_id?: number }` → `target_member = member` 인 행만 `acked_at` 을 현재 UTC 로 표시하고 `{ ok:true, member, updated, already_acked, matched, idempotent, acked_at }` 반환. 이미 ack 한 id 가 다시 와도 200 OK 멱등.
 - 메시지(`POST /api/rooms/:slug/messages`) 저장 직후 본문의 `@김실장·@꼬붕이·@곰곰이·@껄렁이·@댕댕이·@제민이`(본인 제외 · 중복 제거 · `@곰곰이 팀장님` 처럼 뒤에 글자가 붙어도 매칭)를 `mention_queue` 에 `INSERT OR IGNORE` 합니다. 예전 이름(`@김팀장`·`@뮤즈`·`@제미나이`)은 새 이름으로 정규화합니다.
 - D1 테이블 `member_heartbeats` · `mention_queue` — `schema.sql` 에 정의, `_worker.js` 의 `ensureHeartbeatTables` 가 첫 호출 때 자동 생성.
 

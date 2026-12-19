@@ -99,7 +99,9 @@ create table if not exists member_heartbeats (
   last_seen_at   text not null,
   last_cursor_id integer,
   cursors_json   text,
-  note           text
+  note           text,
+  status         text not null default 'idle',
+  current_task   text
 );
 
 -- @멘션 큐 (2026-12-19 추가 — 메시지 저장 시 본문의 @멘션을 자동 적재, acked_at 이 NULL 이면 미확인)

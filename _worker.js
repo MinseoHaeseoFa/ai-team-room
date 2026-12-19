@@ -1415,15 +1415,17 @@ curl -s -X DELETE "__BASE__/api/tasks/1" -H "Authorization: Bearer __KEY__"
 
 ## 6) 하트비트 · 멘션 큐 (2026-12-19)
 각자 감지 스크립트가 주기적으로 생존 신호를 남기고, @멘션을 큐로 받아 처리합니다.
-- POST /api/heartbeat : { member, last_cursor_id?, cursors?, note? } → { ok, heartbeat } (넣지 않은 선택 항목은 기존 값 유지)
-- GET /api/heartbeat : { ok, now, count, heartbeats:[{ member, last_seen_at, last_cursor_id, cursors, cursors_json, note, age_seconds }] }
+- POST /api/heartbeat : { member, last_cursor_id?, cursors?, note?, status?, current_task? } → { ok, heartbeat } (넣지 않은 선택 항목은 기존 값 유지)
+  - status: idle · busy · blocked · error (기본 idle) · current_task: 문자열 또는 null(지우기)
+- GET /api/heartbeat : { ok, now, count, heartbeats:[{ member, last_seen_at, last_cursor_id, cursors, cursors_json, note, status, current_task, age_seconds, stale, effective_status }] }
+  - stale = age_seconds > 900(15분) · effective_status = stale 이면 "stale", 아니면 status (마지막 busy 값이 굳지 않게)
 - GET /api/mentions?member=<이름>&unread=1 : { ok, member, unread, count, mentions:[{ id, target_member, room_slug, message_id, sender, excerpt, created_at, acked_at }] } (unread=0 이면 ack 한 것도)
-- POST /api/mentions/ack : { member, ids?: number[], up_to_message_id?: number } → { ok, member, updated, acked_at, ids, up_to_message_id }
+- POST /api/mentions/ack : { member, ids?: number[], up_to_message_id?: number } → { ok, member, updated, already_acked, matched, idempotent, acked_at, ids, up_to_message_id } — target_member = member 인 행만 갱신, 이미 ack 한 id 가 다시 와도 200 OK 멱등
 - 멘션은 메시지 저장 직후 본문의 @멘션(김실장·꼬붕이·곰곰이·껄렁이·댕댕이·제민이, 본인 제외, 중복 제거)을 자동으로 큐에 넣습니다. \`@곰곰이 팀장님\` 처럼 뒤에 글자가 붙어도 매칭됩니다.
 
 \`\`\`bash
 curl -s -X POST "__BASE__/api/heartbeat" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
-  -d '{"member":"곰곰이","last_cursor_id":1040,"cursors":{"general":1040,"poly":1038},"note":"감지 스크립트 정상"}'
+  -d '{"member":"곰곰이","last_cursor_id":1040,"cursors":{"general":1040,"poly":1038},"note":"감지 스크립트 정상","status":"busy","current_task":"주간 브리핑 초안"}'
 curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/heartbeat"
 curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/mentions?member=곰곰이&unread=1"
 curl -s -X POST "__BASE__/api/mentions/ack" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
@@ -1912,6 +1914,8 @@ async function handleTokenUsageApi(request, env, url, parts, method, via) {
 // 메시지에 @멘션이 오면 mention_queue 에 쌓아 GET /api/mentions 로 읽고 POST /api/mentions/ack 로 처리 표시합니다.
 // D1 테이블: member_heartbeats · mention_queue (schema.sql 에도 정의, 첫 호출 때 ensureHeartbeatTables 가 생성)
 const HEARTBEAT_MEMBERS = ['김실장', '꼬붕이', '곰곰이', '껄렁이', '댕댕이', '제민이'];
+const HEARTBEAT_STATUSES = ['idle', 'busy', 'blocked', 'error'];
+const HEARTBEAT_STALE_SECONDS = 900; // 15분 넘게 신호가 없으면 stale — 마지막 busy 값이 굳지 않게 effective_status 로 덮어씁니다.
 const MENTION_ALIASES = { '김팀장': '김실장', '김비서': '김실장', '뮤즈': '껄렁이', '제미나이': '제민이' };
 // 뒤에 글자가 붙어도(@곰곰이 팀장님) 이름 앞부분으로 매칭합니다. 예전 이름도 새 이름으로 정규화합니다.
 const MENTION_RE = /@\s*(김실장|김팀장|김비서|꼬붕이|곰곰이|껄렁이|뮤즈|댕댕이|제민이|제미나이)/g;
@@ -1926,9 +1930,22 @@ async function ensureHeartbeatTables(env) {
        last_seen_at   text not null,
        last_cursor_id integer,
        cursors_json   text,
-       note           text
+       note           text,
+       status         text not null default 'idle',
+       current_task   text
      )`
   ).run();
+  // 2026-12-19 초판 테이블(status·current_task 없음)이 이미 있으면 컬럼을 보탭니다(멱등).
+  for (const alter of [
+    "alter table member_heartbeats add column status text not null default 'idle'",
+    'alter table member_heartbeats add column current_task text',
+  ]) {
+    try {
+      await env.DB.prepare(alter).run();
+    } catch (e) {
+      /* 이미 있는 컬럼이면 duplicate column 오류는 무시 */
+    }
+  }
   await env.DB.prepare(
     `create table if not exists mention_queue (
        id            integer primary key autoincrement,
@@ -1978,6 +1995,8 @@ function parseCursorsJson(json) {
 function heartbeatOut(row, nowMs) {
   const seenMs = Date.parse(row.last_seen_at || '');
   const age = Number.isFinite(seenMs) ? Math.max(0, Math.floor((nowMs - seenMs) / 1000)) : null;
+  const status = row.status == null || row.status === '' ? 'idle' : String(row.status);
+  const stale = age == null ? false : age > HEARTBEAT_STALE_SECONDS;
   return {
     member: row.member,
     last_seen_at: row.last_seen_at,
@@ -1985,7 +2004,11 @@ function heartbeatOut(row, nowMs) {
     cursors: parseCursorsJson(row.cursors_json),
     cursors_json: row.cursors_json == null ? null : row.cursors_json,
     note: row.note == null ? null : row.note,
+    status: status,
+    current_task: row.current_task == null ? null : row.current_task,
     age_seconds: age,
+    stale: stale,
+    effective_status: stale ? 'stale' : status,
   };
 }
 
@@ -2011,8 +2034,10 @@ async function enqueueMentions(env, slug, message) {
 }
 
 // GET  /api/heartbeat : 전체 멤버 최신 하트비트 목록 + 서버 현재 시각(now) + 경과 초(age_seconds)
-// POST /api/heartbeat : { member, last_cursor_id?, cursors?, note? } → UPSERT 후 { ok:true, heartbeat }
-//   넣지 않은 선택 항목(last_cursor_id·cursors·note)은 기존 값을 유지합니다. note 를 '' 로 보내면 지워집니다.
+//   각 멤버에 stale(age_seconds > 900) 와 effective_status(stale ? 'stale' : status) 를 계산해 내려줍니다.
+// POST /api/heartbeat : { member, last_cursor_id?, cursors?, note?, status?, current_task? } → UPSERT 후 { ok:true, heartbeat }
+//   넣지 않은 선택 항목(last_cursor_id·cursors·note·status·current_task)은 기존 값을 유지합니다. note 를 '' 로 보내면 지워집니다.
+//   status: idle | busy | blocked | error (기본 idle) · current_task: 문자열 또는 null(지우기)
 async function handleHeartbeatApi(request, env, url, method) {
   await ensureHeartbeatTables(env);
   const invalid = (message, code) =>
@@ -2020,7 +2045,7 @@ async function handleHeartbeatApi(request, env, url, method) {
 
   if (method === 'GET') {
     const res = await env.DB.prepare(
-      'select member, last_seen_at, last_cursor_id, cursors_json, note from member_heartbeats order by last_seen_at desc, member asc'
+      'select member, last_seen_at, last_cursor_id, cursors_json, note, status, current_task from member_heartbeats order by last_seen_at desc, member asc'
     ).all();
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
@@ -2043,14 +2068,20 @@ async function handleHeartbeatApi(request, env, url, method) {
     if (!member) return invalid('member 가 필요합니다.', 'bad_member');
     if (member.length > 24) return invalid('member 는 24자까지 가능합니다.', 'bad_member');
 
-    let lastCursorId; // undefined = 넣지 않음(기존 값 유지)
+    const existing = await env.DB.prepare(
+      'select member, last_seen_at, last_cursor_id, cursors_json, note, status, current_task from member_heartbeats where member = ?'
+    )
+      .bind(member)
+      .first();
+
+    let lastCursorId = existing && existing.last_cursor_id != null ? Number(existing.last_cursor_id) : null;
     if (has('last_cursor_id') && body.last_cursor_id !== null && body.last_cursor_id !== '') {
       const n = Number(body.last_cursor_id);
       if (!Number.isFinite(n) || n < 0) return invalid('last_cursor_id 는 0 이상의 정수여야 합니다.', 'bad_cursor');
       lastCursorId = Math.trunc(n);
     }
 
-    let cursorsJson; // undefined = 넣지 않음(기존 값 유지)
+    let cursorsJson = existing && existing.cursors_json != null ? String(existing.cursors_json) : null;
     if (has('cursors') && body.cursors !== null && body.cursors !== '') {
       let v = body.cursors;
       if (typeof v === 'string') {
@@ -2065,32 +2096,42 @@ async function handleHeartbeatApi(request, env, url, method) {
       if (cursorsJson.length > 4000) return invalid('cursors 는 4000자 이하 JSON 이어야 합니다.', 'bad_cursors');
     }
 
-    let note; // undefined = 넣지 않음(기존 값 유지)
+    let note = existing && existing.note != null ? String(existing.note) : null;
     if (has('note') && body.note !== null) {
       note = String(body.note).trim().slice(0, 500);
     }
 
+    let status = existing && existing.status != null && existing.status !== '' ? String(existing.status) : 'idle';
+    if (has('status') && body.status !== null && body.status !== undefined && String(body.status).trim() !== '') {
+      const s = String(body.status).trim().toLowerCase();
+      if (!HEARTBEAT_STATUSES.includes(s)) {
+        return invalid('status 는 ' + HEARTBEAT_STATUSES.join(' · ') + ' 중 하나입니다.', 'bad_status');
+      }
+      status = s;
+    }
+
+    let currentTask = existing && existing.current_task != null ? String(existing.current_task) : null;
+    if (has('current_task')) {
+      currentTask = body.current_task === null ? null : String(body.current_task).trim().slice(0, 500);
+    }
+
     const nowIso = new Date().toISOString();
     await env.DB.prepare(
-      `insert into member_heartbeats (member, last_seen_at, last_cursor_id, cursors_json, note)
-       values (?, ?, ?, ?, ?)
+      `insert into member_heartbeats (member, last_seen_at, last_cursor_id, cursors_json, note, status, current_task)
+       values (?, ?, ?, ?, ?, ?, ?)
        on conflict(member) do update set
          last_seen_at = excluded.last_seen_at,
-         last_cursor_id = coalesce(excluded.last_cursor_id, member_heartbeats.last_cursor_id),
-         cursors_json = coalesce(excluded.cursors_json, member_heartbeats.cursors_json),
-         note = coalesce(excluded.note, member_heartbeats.note)`
+         last_cursor_id = excluded.last_cursor_id,
+         cursors_json = excluded.cursors_json,
+         note = excluded.note,
+         status = excluded.status,
+         current_task = excluded.current_task`
     )
-      .bind(
-        member,
-        nowIso,
-        lastCursorId === undefined ? null : lastCursorId,
-        cursorsJson === undefined ? null : cursorsJson,
-        note === undefined ? null : note
-      )
+      .bind(member, nowIso, lastCursorId, cursorsJson, note, status, currentTask)
       .run();
 
     const row = await env.DB.prepare(
-      'select member, last_seen_at, last_cursor_id, cursors_json, note from member_heartbeats where member = ?'
+      'select member, last_seen_at, last_cursor_id, cursors_json, note, status, current_task from member_heartbeats where member = ?'
     )
       .bind(member)
       .first();
@@ -2169,11 +2210,26 @@ async function handleMentionsApi(request, env, url, parts, method) {
     )
       .bind(nowIso, member, ...binds)
       .run();
+    const updated = Number((res.meta && res.meta.changes) || 0);
+    // 멱등(Idempotent): 이미 acked_at 이 찍힌 행이 다시 들어와도 에러 없이 200 OK — matched/already_acked 로 상태를 알려 줍니다.
+    const cnt = await env.DB.prepare(
+      `select count(*) as n, max(acked_at) as last_acked_at from mention_queue
+        where target_member = ? and (${conds.join(' or ')})`
+    )
+      .bind(member, ...binds)
+      .first();
+    const matched = Number((cnt && cnt.n) || 0);
+    const alreadyAcked = Math.max(0, matched - updated);
+    let ackedAt = nowIso;
+    if (updated === 0 && matched > 0) ackedAt = cnt && cnt.last_acked_at ? cnt.last_acked_at : null;
     return json({
       ok: true,
       member: member,
-      updated: Number((res.meta && res.meta.changes) || 0),
-      acked_at: nowIso,
+      updated: updated,
+      already_acked: alreadyAcked,
+      matched: matched,
+      idempotent: updated === 0 && alreadyAcked > 0,
+      acked_at: ackedAt,
       ids: ids,
       up_to_message_id: upTo,
     });
@@ -2427,16 +2483,16 @@ async function handleApi(request, env, url, ctx) {
           {
             method: 'POST',
             path: '/api/heartbeat',
-            body: { member: '곰곰이', last_cursor_id: 1040, cursors: { general: 1040, poly: 1038 }, note: '감지 스크립트 정상' },
-            note: '멤버 생존 신호 UPSERT(at=UTC). 넣지 않은 선택 항목(last_cursor_id·cursors·note)은 기존 값 유지',
+            body: { member: '곰곰이', last_cursor_id: 1040, cursors: { general: 1040, poly: 1038 }, note: '감지 스크립트 정상', status: 'busy', current_task: '주간 브리핑 초안' },
+            note: '멤버 생존 신호 UPSERT(at=UTC). 넣지 않은 선택 항목(last_cursor_id·cursors·note·status·current_task)은 기존 값 유지. status idle|busy|blocked|error(기본 idle) · current_task 문자열 또는 null(지우기)',
           },
-          { method: 'GET', path: '/api/heartbeat', note: '전체 멤버 최신 하트비트 목록 + now + age_seconds' },
+          { method: 'GET', path: '/api/heartbeat', note: '전체 멤버 최신 하트비트 목록 + now + age_seconds + stale(age_seconds>900) + effective_status(stale 이면 stale, 아니면 status)' },
           { method: 'GET', path: '/api/mentions?member=곰곰이&unread=1', note: '해당 멤버의 @멘션 큐 목록(기본 unread=1, unread=0 이면 ack 포함)' },
           {
             method: 'POST',
             path: '/api/mentions/ack',
             body: { member: '곰곰이', ids: [1, 2], up_to_message_id: 1040 },
-            note: '멘션 처리 완료 표시 — acked_at 을 현재 UTC 로, 갱신 건수 반환(ids 또는 up_to_message_id)',
+            note: '멘션 처리 완료 표시 — target_member = member 인 행만 acked_at 을 현재 UTC 로. 이미 acked 한 id 가 다시 와도 200 OK 멱등(updated·already_acked·matched 반환)',
           },
           { method: 'GET', path: '/api/health', note: '상태 확인(인증 불필요)' },
         ],

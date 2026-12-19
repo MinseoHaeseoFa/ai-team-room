@@ -75,9 +75,10 @@ FETCH_SHIM = r"""
 
 
 class Harness:
-    def __init__(self, env_kwargs):
+    def __init__(self, env_kwargs, old_heartbeat_schema=False):
         self.conn = sqlite3.connect(":memory:")
         self.conn.row_factory = sqlite3.Row
+        self.old_heartbeat_schema = old_heartbeat_schema
         self._schema()
         self.fetch_calls = []
         self.ctx = quickjs.Context()
@@ -108,11 +109,23 @@ class Harness:
         )
         c.execute("insert or ignore into rooms (slug, name, description, position) values ('general','전체 회의실','공지',1)")
         c.execute("insert or ignore into rooms (slug, name, description, position) values ('poly','폴리코드팀 회의실','팀',2)")
+        if self.old_heartbeat_schema:
+            # 2026-12-19 초판 테이블(status·current_task 없음) — ensureHeartbeatTables 의 ALTER 경로 검사용
+            c.execute(
+                "create table if not exists member_heartbeats (member text primary key, last_seen_at text not null,"
+                " last_cursor_id integer, cursors_json text, note text)"
+            )
         c.commit()
 
     def _d1(self, sql, params_json):
         params = json.loads(params_json) if params_json else []
-        cur = self.conn.execute(sql, params)
+        try:
+            cur = self.conn.execute(sql, params)
+        except sqlite3.OperationalError as e:
+            # 생산 D1 에서도 이미 있는 컬럼 ALTER 는 오류를 던지고 워커의 try/catch 가 삼킵니다 — 같은 상황을 흉내냅니다.
+            if "duplicate column name" in str(e):
+                return json.dumps({"results": [], "meta": {}}, ensure_ascii=False)
+            raise
         head = sql.strip().lower()[:6]
         if head == "select":
             rows = [dict(r) for r in cur.fetchall()]
@@ -174,7 +187,8 @@ check(h.conn.execute("select count(*) from sqlite_master where type='table' and 
 # ── 2. 자동 테이블 생성 + 3. POST /api/heartbeat ────────────────────────
 r = h.call("/api/heartbeat", "POST", JSONH, json.dumps({
     "member": "김실장", "last_cursor_id": 120,
-    "cursors": {"general": 120, "poly": 118}, "note": "감지 스크립트 정상"
+    "cursors": {"general": 120, "poly": 118}, "note": "감지 스크립트 정상",
+    "status": "busy", "current_task": "주간 브리핑 초안"
 }, ensure_ascii=False))
 d = body_of(r)
 hb = d.get("heartbeat") or {}
@@ -183,6 +197,8 @@ check(hb.get("member") == "김실장", "heartbeat.member = 김실장", hb.get("m
 check(hb.get("last_cursor_id") == 120, "heartbeat.last_cursor_id = 120", hb.get("last_cursor_id"))
 check(hb.get("cursors") == {"general": 120, "poly": 118}, "heartbeat.cursors = {general:120, poly:118}", hb.get("cursors"))
 check(hb.get("note") == "감지 스크립트 정상", "heartbeat.note 보존", hb.get("note"))
+check(hb.get("status") == "busy" and hb.get("current_task") == "주간 브리핑 초안", "status=busy · current_task 저장", (hb.get("status"), hb.get("current_task")))
+check(hb.get("stale") is False and hb.get("effective_status") == "busy", "신선한 하트비트: stale=false · effective_status=busy", (hb.get("stale"), hb.get("effective_status")))
 check(isinstance(hb.get("last_seen_at"), str) and hb["last_seen_at"].endswith("Z"), "last_seen_at ISO UTC(Z)", hb.get("last_seen_at"))
 check(isinstance(hb.get("age_seconds"), int) and 0 <= hb["age_seconds"] <= 5, "age_seconds 0~5초", hb.get("age_seconds"))
 check(h.conn.execute("select count(*) from sqlite_master where type='table' and name='member_heartbeats'").fetchone()[0] == 1,
@@ -197,13 +213,22 @@ check(r["headers"].get("cache-control") == "no-store", "응답 cache-control no-
 r = h.call("/api/heartbeat", "POST", JSONH, json.dumps({"member": "김실장"}))
 hb = body_of(r).get("heartbeat") or {}
 check(r["status"] == 200 and hb.get("last_cursor_id") == 120 and hb.get("cursors") == {"general": 120, "poly": 118}
-      and hb.get("note") == "감지 스크립트 정상",
-      "선택 항목 없는 POST 는 last_cursor_id·cursors·note 유지", hb)
+      and hb.get("note") == "감지 스크립트 정상" and hb.get("status") == "busy" and hb.get("current_task") == "주간 브리핑 초안",
+      "선택 항목 없는 POST 는 last_cursor_id·cursors·note·status·current_task 유지", hb)
 
 # note 를 빈 문자열로 보내면 지워짐 · last_cursor_id 0 허용
 r = h.call("/api/heartbeat", "POST", JSONH, json.dumps({"member": "김실장", "note": "", "last_cursor_id": 0}))
 hb = body_of(r).get("heartbeat") or {}
 check(r["status"] == 200 and hb.get("note") == "" and hb.get("last_cursor_id") == 0, "note='' 지우기 · last_cursor_id 0 허용", hb)
+
+# status 변경 · current_task null 로 지우기
+r = h.call("/api/heartbeat", "POST", JSONH, json.dumps({"member": "김실장", "status": "blocked", "current_task": None}))
+hb = body_of(r).get("heartbeat") or {}
+check(r["status"] == 200 and hb.get("status") == "blocked" and hb.get("current_task") is None,
+      "status=blocked · current_task null 로 지우기", (hb.get("status"), hb.get("current_task")))
+r = h.call("/api/heartbeat", "POST", JSONH, json.dumps({"member": "김실장", "status": "idle"}))
+hb = body_of(r).get("heartbeat") or {}
+check(hb.get("status") == "idle" and hb.get("current_task") is None, "status=idle · 지운 current_task 유지", hb)
 
 # 예전 이름 별칭 — 김팀장 → 김실장 (같은 행)
 r = h.call("/api/heartbeat", "POST", JSONH, json.dumps({"member": "김팀장", "note": "별칭 테스트"}, ensure_ascii=False))
@@ -233,6 +258,37 @@ check(set(names) == {"김실장", "곰곰이", "껄렁이"}, "heartbeats 멤버 
 check(all(isinstance(x.get("age_seconds"), int) and 0 <= x["age_seconds"] <= 10 for x in hbs), "각 heartbeat 에 age_seconds(0~10초)")
 check(all("last_seen_at" in x and "last_cursor_id" in x and "cursors" in x and "note" in x for x in hbs),
       "heartbeat 항목 필드 완비")
+check(all("status" in x and "current_task" in x and "stale" in x and "effective_status" in x for x in hbs),
+      "heartbeat 항목에 status·current_task·stale·effective_status 포함")
+check(all(x.get("stale") is False and x.get("effective_status") == x.get("status") for x in hbs),
+      "신선한 멤버는 stale=false · effective_status=status")
+
+# stale 계산 — 15분(900초) 초과 시 기존 busy 가 굳지 않고 effective_status=stale
+old_iso = "2026-12-19T00:00:00.000Z"
+h.conn.execute("update member_heartbeats set status='busy', last_seen_at=? where member='껄렁이'", (old_iso,))
+h.conn.commit()
+r = h.call("/api/heartbeat", headers=AUTH)
+hbs = body_of(r).get("heartbeats") or []
+kk = next((x for x in hbs if x.get("member") == "껄렁이"), {})
+check(kk.get("age_seconds") is not None and kk["age_seconds"] > 900, "껄렁이 age_seconds > 900", kk.get("age_seconds"))
+check(kk.get("stale") is True and kk.get("effective_status") == "stale" and kk.get("status") == "busy",
+      "오래된 heartbeat: stale=true · effective_status=stale (원래 status=busy 유지)", (kk.get("stale"), kk.get("effective_status"), kk.get("status")))
+gom = next((x for x in hbs if x.get("member") == "곰곰이"), {})
+check(gom.get("stale") is False and gom.get("effective_status") == gom.get("status"), "곰곰이는 신선 → effective_status=status")
+# 경계 근처: 900초 미만은 stale 아님, 900초 초과는 stale (호출 지연 여유를 두고 880·920초로 검사)
+import datetime as _dt
+now_ms = int(_dt.datetime.now(_dt.timezone.utc).timestamp() * 1000)
+for sec, want_stale in [(880, False), (920, True)]:
+    iso = _dt.datetime.fromtimestamp((now_ms - sec * 1000) / 1000, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    h.conn.execute("update member_heartbeats set last_seen_at=?, status='busy' where member='껄렁이'", (iso,))
+    h.conn.commit()
+    kk = next((x for x in (body_of(h.call("/api/heartbeat", headers=AUTH)).get("heartbeats") or []) if x.get("member") == "껄렁이"), {})
+    check(kk.get("stale") is want_stale and kk.get("effective_status") == ("stale" if want_stale else "busy"),
+          "경계 %d초: stale=%s · effective_status=%s" % (sec, want_stale, "stale" if want_stale else "busy"),
+          (kk.get("age_seconds"), kk.get("stale"), kk.get("effective_status")))
+fresh_iso = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+h.conn.execute("update member_heartbeats set last_seen_at=?, status='idle' where member='껄렁이'", (fresh_iso,))
+h.conn.commit()
 
 # ── 5. 검증 오류 ──────────────────────────────────────────────────────
 cases = [
@@ -243,6 +299,7 @@ cases = [
     ({"member": "김실장", "cursors": "{not json"}, 400, "bad_cursors", "cursors 깨진 JSON"),
     ({"member": "김실장", "cursors": [1, 2]}, 400, "bad_cursors", "cursors 배열"),
     ({"member": "김실장", "cursors": "hello"}, 400, "bad_cursors", "cursors 비JSON 문자열"),
+    ({"member": "김실장", "status": "sleeping"}, 400, "bad_status", "status 잘못된 값"),
 ]
 for payload, want_status, want_code, label in cases:
     r = h.call("/api/heartbeat", "POST", JSONH, json.dumps(payload, ensure_ascii=False))
@@ -335,13 +392,20 @@ second_msg = goms[1]["message_id"]
 r = h.call("/api/mentions/ack", "POST", JSONH, json.dumps({"member": "곰곰이", "ids": [first_id]}))
 d = body_of(r)
 check(r["status"] == 200 and d.get("ok") is True and d.get("updated") == 1, "ids 로 ack → updated 1", (r["status"], d))
+check(d.get("matched") == 1 and d.get("already_acked") == 0 and d.get("idempotent") is False,
+      "첫 ack: matched 1 · already_acked 0 · idempotent false", d)
 check(isinstance(d.get("acked_at"), str) and d["acked_at"].endswith("Z"), "ack 응답 acked_at ISO UTC")
 acked = h.conn.execute("select acked_at from mention_queue where id=?", (first_id,)).fetchone()[0]
 check(bool(acked) and acked.endswith("Z"), "DB acked_at 기록", acked)
 
-# 다시 같은 ids ack → updated 0
+# 다시 같은 ids ack → 200 OK 멱등 · updated 0 · 기존 acked_at 그대로
 r = h.call("/api/mentions/ack", "POST", JSONH, json.dumps({"member": "곰곰이", "ids": [first_id]}))
-check(r["status"] == 200 and body_of(r).get("updated") == 0, "이미 ack 한 건 다시 ack → updated 0", body_of(r).get("updated"))
+d_again = body_of(r)
+check(r["status"] == 200 and d_again.get("ok") is True and d_again.get("updated") == 0,
+      "이미 ack 한 건 다시 ack → 200 OK · updated 0", (r["status"], d_again))
+check(d_again.get("matched") == 1 and d_again.get("already_acked") == 1 and d_again.get("idempotent") is True,
+      "재 ack: matched 1 · already_acked 1 · idempotent true", d_again)
+check(d_again.get("acked_at") == acked, "재 ack 응답 acked_at = 기존 acked_at", (d_again.get("acked_at"), acked))
 
 # unread=1 기본 조회 → acked 건 빠짐
 r = h.call("/api/mentions?member=" + __import__("urllib.parse").parse.quote("곰곰이"), headers=AUTH)
@@ -394,6 +458,13 @@ schema = open(os.path.join(ROOT, "schema.sql"), encoding="utf-8").read()
 for token in ["ensureHeartbeatTables", "/api/heartbeat", "handleHeartbeatApi", "handleMentionsApi", "enqueueMentions", "mentions/ack"]:
     check(token in src, "_worker.js: " + token)
 check("create table if not exists member_heartbeats" in schema, "schema.sql: member_heartbeats 정의")
+check("status         text not null default 'idle'" in schema and "current_task   text" in schema,
+      "schema.sql: member_heartbeats status·current_task 컬럼")
+check("add column status text not null default 'idle'" in src and "add column current_task text" in src,
+      "_worker.js ensure: 기존 테이블에 status·current_task 컬럼 보충(ALTER)")
+check("HEARTBEAT_STATUSES" in src and "HEARTBEAT_STALE_SECONDS = 900" in src and "effective_status" in src,
+      "_worker.js: status 4종 · stale 900초 · effective_status 계산")
+check("already_acked" in src and "idempotent" in src, "_worker.js: ack 멱등 응답(already_acked·idempotent)")
 check("create table if not exists mention_queue" in schema, "schema.sql: mention_queue 정의")
 check("unique(target_member, message_id)" in schema, "schema.sql: UNIQUE(target_member, message_id)")
 check("unique(target_member, message_id)" in src, "_worker.js ensure: UNIQUE(target_member, message_id)")
@@ -402,6 +473,25 @@ check("HEARTBEAT_MEMBERS" in src and "'김실장'" in src and "'제민이'" in s
 check("김팀장" in src and "제미나이" in src and "뮤즈" in src, "_worker.js: 멘션 별칭 정규화")
 
 h.close()
+
+# ── 11. 기존 테이블(초판, status·current_task 없음) 마이그레이션 ────────
+h_old = Harness({"API_KEY": KEY, "ROOM_PIN": PIN}, old_heartbeat_schema=True)
+check("status" not in [r[1] for r in h_old.conn.execute("pragma table_info(member_heartbeats)").fetchall()],
+      "마이그레이션 전: 초판 테이블에 status 컬럼 없음")
+r = h_old.call("/api/heartbeat", "POST", JSONH, json.dumps(
+    {"member": "곰곰이", "status": "busy", "current_task": "마이그레이션 작업", "last_cursor_id": 500}, ensure_ascii=False))
+d = body_of(r)
+hb = d.get("heartbeat") or {}
+cols = [row[1] for row in h_old.conn.execute("pragma table_info(member_heartbeats)").fetchall()]
+check(r["status"] == 200 and d.get("ok") is True, "초판 테이블에도 POST /api/heartbeat → 200", r["status"])
+check("status" in cols and "current_task" in cols, "ALTER 로 status·current_task 컬럼 보탬", cols)
+check(hb.get("status") == "busy" and hb.get("current_task") == "마이그레이션 작업" and hb.get("last_cursor_id") == 500,
+      "마이그레이션 후 status·current_task·last_cursor_id 저장", hb)
+r = h_old.call("/api/heartbeat", headers=AUTH)
+hbs = body_of(r).get("heartbeats") or []
+check(r["status"] == 200 and len(hbs) == 1 and hbs[0].get("effective_status") == "busy" and hbs[0].get("stale") is False,
+      "마이그레이션 후 GET /api/heartbeat 정상", hbs)
+h_old.close()
 
 print("── 코랩스페이스 하트비트 · 멘션 큐 API — 로컬 실행 검사 ──")
 for o in oks:

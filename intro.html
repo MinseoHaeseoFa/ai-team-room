@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="day" class="js">
+<html lang="ko" data-theme="dark" class="no-js">
 <head>
 <meta charset="utf-8">
 <!-- 창 잠금 (2026-12-17 · 비서실과 같은 규칙) — 창·앱을 닫으면 다시 PIN 부터.
@@ -30,11 +30,11 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'">
-<title>코랩스페이스 소개 v4.6 — 함께 일하는 실험실</title>
-<meta name="description" content="코랩스페이스(Co-Lab Space) 소개 v4.6 — 홈과 5개 페이지(3대 축·팀·파이프라인·지키는 것·보물창고·만든 것 24종)로 나눠 보는 단일 HTML. 2026-12-17 인사개편(김실장·곰곰이 팀장·껄렁이·댕댕이·제민이) 반영, 2026-12-20 MarkBridge v1.2.0 추가. 기준일 2026.12.20.">
+<title>코랩스페이스 소개 v5.0 — 함께 일하는 실험실</title>
+<meta name="description" content="코랩스페이스(Co-Lab Space) 소개 v5.0 — 홈과 5개 페이지(3대 축·팀·파이프라인·지키는 것·보물창고·만든 것 24종)로 나눠 보는 단일 HTML. 딥 다크 무대 기본·아틀리에 라이트 토글, 첫 방문 9.024초 시네마틱 오프닝(모바일 4.2초), 24종 4필드 근거 배지. 2026-12-20 기준일.">
 <style>
 /* ============================================================
-   Co-Lab Space 소개 v4.6 — Atelier Guidebook
+   Co-Lab Space 소개 v5.0 — Cinematic Stage / Atelier
    팔레트: 아틀리에 아이보리 · 버밀리온 코랄 · 웜 앰버 · 인디고 슬레이트
    초록·라임 계열은 쓰지 않습니다.
    ============================================================ */
@@ -45,10 +45,12 @@
   --gutter:36px;
 
   /* day — 따뜻한 아틀리에 */
-  --bg:#FAF8F4;
+  --bg:#F7F4EE;
+  --bg-2:#FBF9F5;
   --surface:#FFFFFF;
-  --stone:#F2EFE9;
-  --cream:#FDF6EC;
+  --stone:#F0ECE3;
+  --cream:#FAF5EA;
+  --grad-orange:linear-gradient(135deg,#E8543A 0%,#D9483B 50%,#B5342A 100%);
   --ink:#0F172A;
   --ink-2:#3B4657;
   --muted:#6E6A63;
@@ -80,30 +82,32 @@
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0B1120;
-  --surface:#131C31;
-  --stone:#182236;
-  --cream:#1B2438;
-  --ink:#E9EEF8;
-  --ink-2:#CBD6E8;
-  --muted:#93A2BC;
-  --line:#243049;
-  --line-strong:#354566;
-  --coral:#F87171;
-  --coral-ink:#FCA5A5;
-  --coral-soft:rgba(248,113,113,.14);
-  --amber:#FBBF24;
-  --hl-bg:rgba(253,230,138,.22);
-  --hl-bg-strong:rgba(253,230,138,.30);
-  --panel-dark:#1B2740;
-  --panel-dark-2:#22304C;
-  --on-dark:#F2F6FD;
-  --on-dark-muted:#BFCBE0;
-  --glass:rgba(11,17,32,.82);
-  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
-  --shadow-md:0 14px 34px -22px rgba(0,0,0,.7);
-  --shadow-lg:0 26px 60px -34px rgba(0,0,0,.8);
-  --m1:#F87171;
+  --bg:#0C0F14;
+  --bg-2:#101218;
+  --surface:#131821;
+  --stone:#181E29;
+  --cream:#1A212C;
+  --ink:#F2F5FA;
+  --ink-2:#C9D2E0;
+  --muted:#8E9BAE;
+  --line:#232B38;
+  --line-strong:#354153;
+  --coral:#FF6B4A;
+  --coral-ink:#FF9C86;
+  --coral-soft:rgba(255,107,74,.15);
+  --amber:#FFB454;
+  --hl-bg:rgba(255,180,84,.22);
+  --hl-bg-strong:rgba(255,180,84,.30);
+  --panel-dark:#11161E;
+  --panel-dark-2:#1A2230;
+  --on-dark:#F4F7FC;
+  --on-dark-muted:#C3CEDF;
+  --glass:rgba(12,15,20,.84);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.55);
+  --shadow-md:0 14px 34px -22px rgba(0,0,0,.82);
+  --shadow-lg:0 26px 60px -34px rgba(0,0,0,.92);
+  --grad-orange:linear-gradient(135deg,#FF7A3D 0%,#FF5A3C 48%,#E8452C 100%);
+  --m1:#FF7A6B;
   --m2:#8FA9C6;
   --m3:#D08BAE;
   --m4:#EFB455;
@@ -1005,17 +1009,226 @@ body.is-locked{overflow:hidden}
 @media (min-width:941px){
   .team-row.is-3{width:calc(75% - 3px);margin-inline:auto}
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   v5.0 — 시네마틱 리뉴얼 (2026-12-20)
+   · 기본 테마: 딥 다크 무대(#0C0F14~#101218) · 토글: 아틀리에 라이트(#F7F4EE)
+   · 오프닝 <dialog> + 바닐라 WAAPI · 뷰 전환 320ms · 4필드 근거 배지
+   · 5단계 파이프라인 타임라인 순차 점등 · 스포트라이트 스테이지
+   · 인쇄는 항상 라이트 가독 모드
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── 딥 다크 무대 ── */
+[data-theme="dark"] body{
+  background:radial-gradient(1100px 540px at 80% -8%, #1A202C 0%, #0E1218 46%, #0C0F14 100%) fixed;
+  background-color:#0C0F14;
+}
+[data-theme="dark"] .hero::before{
+  background:radial-gradient(900px 360px at 78% -10%, rgba(255,107,74,.22) 0%, rgba(255,124,64,.06) 42%, transparent 72%);
+}
+[data-theme="dark"] .bp-glow{
+  background:radial-gradient(360px 230px at var(--mx,74%) var(--my,22%), rgba(255,107,74,.20) 0%, rgba(255,170,80,.08) 44%, transparent 74%);
+}
+[data-theme="dark"] .bp-grid::before{
+  background-image:linear-gradient(to right,rgba(226,235,250,.075) 1px,transparent 1px),
+                   linear-gradient(to bottom,rgba(226,235,250,.075) 1px,transparent 1px);
+}
+[data-theme="dark"] .nav{border-bottom-color:rgba(255,255,255,.07)}
+[data-theme="dark"] .sec + .sec{border-top-color:rgba(255,255,255,.07)}
+[data-theme="dark"] .foot{background:#0A0D12;border-top-color:rgba(255,255,255,.08)}
+
+/* ── 히어로 주장 문장 ── */
+.hero-claim{margin-top:16px;max-width:30em;font-size:clamp(15px,1.75vw,19px);line-height:1.62;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+.hero-claim b{color:var(--coral);font-weight:900}
+[data-theme="dark"] .hero-claim{color:#F2F5FA}
+[data-theme="dark"] .hero-claim b{color:#FF8A63}
+
+/* ── KPI 벤토 — 홈 지표 3칸 (첫 칸 오렌지 그라데이션) ── */
+.stats{border-top:0;border-bottom:0;padding:0}
+.stats-grid.stats-3{grid-template-columns:1.28fr 1fr 1fr;gap:12px}
+.stats-3 .stat{padding:22px 22px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
+.stats-3 .stat + .stat{padding-left:22px}
+.stats-3 .stat + .stat::before{display:none}
+.stats-3 .stat:first-child{background:var(--grad-orange,#E8543A);border-color:transparent;color:#FFF;box-shadow:0 22px 46px -28px rgba(232,84,58,.85)}
+.stats-3 .stat:first-child .stat-v{color:#FFF}
+.stats-3 .stat:first-child .stat-v em{color:#FFE4D8}
+.stats-3 .stat:first-child .stat-k{color:#FFF}
+.stats-3 .stat:first-child .stat-s{color:rgba(255,255,255,.84)}
+.stats-3 .stat:first-child::after{background:rgba(255,255,255,.55)}
+.stats-3 .stat:first-child:hover .stat-v,.stats-3 .stat:first-child:focus-visible .stat-v{color:#FFF}
+.stats-3 .stat:first-child .stat-v em{animation:none}
+.stats-note{justify-content:flex-start;padding:12px 4px 0}
+@media (max-width:720px){
+  .stats-grid.stats-3{grid-template-columns:minmax(0,1fr)}
+  .stats-3 .stat{padding:18px 16px}
+  .stats-3 .stat + .stat{padding-left:16px}
+  .stats-3 .stat:first-child{grid-column:auto}
+}
+
+/* ── 뷰 전환 320ms — 제목은 고정, 보조 요소만 8px 오프셋 ── */
+.view.is-fade{animation:viewFadeV5 .32s var(--ease) both}
+.view.is-fade .sec-eyebrow,
+.view.is-fade .sec-lead,
+.view.is-fade .sec-body,
+.view.is-fade .page-nav-wrap,
+.view.is-fade .hero-claim,
+.view.is-fade .hero-crew,
+.view.is-fade .crew-legend,
+.view.is-fade .hero-actions,
+.view.is-fade .hero-tags,
+.view.is-fade .quick,
+.view.is-fade .stats{animation:viewShiftV5 .32s var(--ease) both}
+.view.is-fade .sec-h,.view.is-fade .hero-title{animation:none}
+@keyframes viewFadeV5{from{opacity:0}to{opacity:1}}
+@keyframes viewShiftV5{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── 4필드 근거 배지 ── */
+.proof-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 24px 0}
+.pbadge{display:inline-flex;align-items:flex-start;gap:5px;max-width:100%;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--stone);font-size:10.5px;font-weight:700;line-height:1.5;color:var(--ink-2)}
+.pbadge b{font-size:8.5px;font-weight:850;letter-spacing:.07em;color:var(--coral);white-space:nowrap;padding-top:1px}
+[data-theme="dark"] .pbadge{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.09)}
+.pbadge.p-visual{border-style:dashed;color:var(--muted)}
+.pbadge.p-label{background:var(--coral-soft);border-color:transparent;color:var(--coral-ink)}
+.pbadge.p-limit{color:var(--muted)}
+.modal .proof-row{margin:12px 0 0}
+@media (max-width:720px){.proof-row{margin:10px 16px 0}.modal .proof-row{margin:10px 0 0}}
+
+/* ── 스포트라이트 스테이지 (05 만든 것) ── */
+.works-spot{position:relative;margin-top:16px;padding:18px 24px 20px;border:1px solid var(--line-strong);border-radius:18px;background:linear-gradient(180deg,var(--cream),var(--surface));box-shadow:var(--shadow-md);overflow:hidden}
+.works-spot::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--coral),var(--amber))}
+.spot-kicker{font-size:9.5px;font-weight:850;letter-spacing:.14em;color:var(--coral)}
+.spot-main{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:16px;align-items:start;margin-top:10px}
+.spot-num{width:54px;height:54px;border-radius:14px;background:var(--grad-orange,#E8543A);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.spot-body{min-width:0}
+.spot-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.spot-h{margin-top:6px;font-size:clamp(20px,2.2vw,27px);line-height:1.25;font-weight:900;letter-spacing:-.04em}
+.spot-sub{margin-top:5px;font-size:13px;line-height:1.6;color:var(--ink-2)}
+.works-spot .proof-row{margin:10px 0 0}
+.spot-side{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.spot-side .sym-open,.spot-side .btn-xs{height:38px;padding:0 14px;font-size:12px}
+.spot-side .sym-lock{max-width:210px}
+.spot-note{font-size:10.5px;font-weight:700;color:var(--muted);text-align:right;max-width:170px;line-height:1.5}
+.spot-navs{display:flex;gap:6px}
+.spot-nav{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);font-size:13px;font-weight:850;cursor:pointer;transition:border-color .18s ease,color .18s ease}
+.spot-nav:hover{border-color:var(--coral);color:var(--coral)}
+.sym.is-active{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral-soft),var(--shadow-md)}
+@media (max-width:720px){.works-spot{display:none!important}}
+
+/* ── 5단계 파이프라인 타임라인 ── */
+.pipe-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0 0 2px}
+.pipe-node{display:flex;align-items:center;gap:8px;height:26px}
+.pipe-node .pipe-dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--surface);flex:0 0 auto;transition:background-color .5s ease,border-color .5s ease,box-shadow .5s ease,transform .5s var(--ease)}
+.pipe-node .pipe-line{position:relative;flex:1 1 auto;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+.pipe-node .pipe-line::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--coral),var(--amber));transform:scaleX(0);transform-origin:left center;transition:transform .65s var(--ease)}
+.pipe-node:last-child .pipe-line{display:none}
+.pipe-node.is-lit .pipe-dot{border-color:var(--amber);background:var(--amber);box-shadow:0 0 0 4px rgba(255,180,84,.2)}
+.pipe-node.is-lit .pipe-line::after{transform:scaleX(1)}
+.pipe-node.is-active .pipe-dot{background:var(--coral);border-color:var(--coral);box-shadow:0 0 0 5px var(--coral-soft);transform:scale(1.14)}
+.pipe-node.is-active .pipe-line::after{background:linear-gradient(90deg,var(--coral),var(--amber))}
+@media (max-width:880px){.pipe-track{display:none}}
+
+/* ── 시네마틱 오프닝 <dialog> ── */
+dialog#opening{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden;color:#F4F7FC;--op-row:clamp(54px,12vw,148px)}
+dialog#opening::backdrop{background:transparent}
+dialog#opening:not([open]){display:none}
+.op-stage{position:absolute;inset:0;background:#05070B;overflow:hidden}
+.op-media{position:absolute;inset:-4%;background-size:cover;background-position:center 42%;filter:saturate(.82) brightness(.6) contrast(1.06);transform:scale(1.012);animation:opDrift 8s cubic-bezier(.22,1,.36,1) both}
+@keyframes opDrift{from{transform:scale(1.012)}to{transform:scale(1.064)}}
+.op-grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000 0%,transparent 78%);mask-image:radial-gradient(70% 60% at 50% 45%,#000 0%,transparent 78%)}
+.op-vignette{position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 45%,transparent 0%,rgba(5,7,11,.72) 62%,#05070B 100%),linear-gradient(180deg,rgba(5,7,11,.86) 0%,transparent 30%,transparent 70%,rgba(5,7,11,.9) 100%)}
+.op-shutter{position:absolute;left:0;right:0;height:50.2%;background:linear-gradient(180deg,#05070B 0%,#080B11 100%);z-index:3;will-change:transform}
+.op-sh-top{top:0;box-shadow:0 2px 40px rgba(0,0,0,.9)}
+.op-sh-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,180,84,.6),transparent)}
+.op-sh-bot{bottom:0;background:linear-gradient(0deg,#05070B 0%,#080B11 100%)}
+.op-sh-bot::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,180,84,.6),transparent)}
+.op-copy{position:absolute;left:0;right:0;top:50%;transform:translateY(-56%);z-index:4;padding:0 18px;text-align:center;pointer-events:none}
+.op-reel-win{height:1em;font-size:clamp(30px,9.4vw,112px);overflow:hidden;display:flex;justify-content:center}
+.op-reel{display:flex;flex-direction:column;align-items:center;will-change:transform}
+.op-row{display:flex;align-items:center;justify-content:center;height:1em;font-size:1em;font-weight:900;letter-spacing:-.04em;line-height:1;white-space:nowrap;color:#F7F4EE}
+.op-row.is-title{background:linear-gradient(96deg,#FFF7EE 0 30%,#FF8A5C 46%,#FFB454 54%,#FFF7EE 70% 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.op-rule{width:min(360px,56vw);height:2px;margin:16px auto 0;background:linear-gradient(90deg,transparent,var(--amber),transparent);transform-origin:center;transform:scaleX(0)}
+.op-tag{margin-top:16px;font-size:clamp(12px,1.7vw,17px);font-weight:700;letter-spacing:.02em;color:rgba(244,247,252,.88);opacity:0}
+.op-stamp{position:absolute;left:0;right:0;top:max(20px,env(safe-area-inset-top,0px));z-index:5;text-align:center;font-size:10px;font-weight:800;letter-spacing:.3em;color:rgba(244,247,252,.5);text-transform:uppercase;pointer-events:none}
+.op-skip{position:absolute;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 16px));z-index:6;min-width:44px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:1px solid rgba(244,247,252,.3);background:rgba(10,13,19,.74);color:#F4F7FC;font-size:12.5px;font-weight:800;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.op-skip:hover,.op-skip:focus-visible{border-color:var(--coral);color:#FFF}
+.op-skip kbd{font:inherit;font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(244,247,252,.32);background:rgba(244,247,252,.08)}
+html.op-live,body.op-live{overflow:hidden}
+@media (max-width:640px){dialog#opening{--op-row:clamp(48px,15vw,92px)}.op-reel-win{font-size:clamp(28px,11vw,92px)}.op-copy{top:48%}.op-stamp{letter-spacing:.2em;font-size:9.5px}}
+@media (prefers-reduced-motion: reduce){dialog#opening{display:none!important}}
+
+/* 제목 포커스는 스크린리더 이동용(tabindex=-1) — 상호작용 컨트롤이 아니므로 외곽선을 그리지 않는다 */
+.hero-title:focus,.hero-title:focus-visible,.sec-h:focus,.sec-h:focus-visible{outline:none}
+
+/* ── no-JS 폴백 ── */
+.no-js .view[hidden]{display:block!important}
+.no-js .rv{opacity:1!important;transform:none!important}
+.noscript-note{margin:0;padding:10px 16px;background:var(--stone);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink-2);text-align:center}
+
+/* ── 감속 모드 ── */
+@media (prefers-reduced-motion: reduce){
+  .view.is-fade,.view.is-fade *{animation:none!important}
+  .pipe-node .pipe-dot,.pipe-node .pipe-line::after{transition:none!important}
+  .works-spot{animation:none!important}
+}
+
+/* ── 인쇄: 항상 라이트 가독 모드 · 6뷰 전개 · 컨트롤 숨김 ── */
+@media print{
+  @page{margin:12mm}
+  :root,[data-theme="dark"]{
+    color-scheme:light;
+    --bg:#FFFFFF;--surface:#FFFFFF;--stone:#F3F1EC;--cream:#FAF8F3;
+    --ink:#111827;--ink-2:#374151;--muted:#6B7280;--line:#D9D5CC;--line-strong:#B8B2A6;
+    --coral:#C0392B;--coral-ink:#A93226;--coral-soft:#FBEAE6;--amber:#F1C453;
+    --hl-bg:#FDE68A;--hl-bg-strong:#FBE08D;--panel-dark:#1E293B;--panel-dark-2:#26344A;
+    --on-dark:#F4F7FC;--on-dark-muted:#C3CEDF;--glass:#FFFFFF;
+    --grad-orange:linear-gradient(135deg,#E8543A,#D9483B);
+  }
+  html,body,html[data-theme] body{background:#fff!important;background-image:none!important;color:#111827!important;transition:none!important}
+  .view[hidden]{display:block!important}
+  .view,.view.is-fade,.view.is-fade *{animation:none!important;opacity:1!important;transform:none!important}
+  .js .rv{opacity:1!important;transform:none!important}
+  .nav,.sheet,.prog,.burger,.top-btn,.replay-btn,.op-skip,dialog#opening,.filterbar,.copy-row,.btn-copy,.sym-acts,.works-spot,.page-nav,.spot-navs,.no-print{display:none!important}
+  .hero-fx,.bp-drift,.bp-blue{display:none!important}
+  .hero-title .ht-ko{clip-path:none!important;animation:none!important;background:none!important;color:#111827!important;-webkit-text-fill-color:#111827!important}
+  .ht-char{opacity:1!important;transform:none!important;animation:none!important}
+  .ht-rule{transform:none!important;animation:none!important}
+  .sym,.cap,.axis-card{box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  .sec{padding:22px 0;break-inside:auto}
+  .sec-no{position:static}
+  .stats-3 .stat:first-child{background:#F3F1EC!important;color:#111827!important;border-color:#D9D5CC!important;box-shadow:none!important}
+  .stats-3 .stat:first-child .stat-v,.stats-3 .stat:first-child .stat-k{color:#111827!important}
+  .stats-3 .stat:first-child .stat-s{color:#4B5563!important}
+  .op-tag,.op-rule{display:none!important}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:9px;color:#6B7280;word-break:break-all}
+}
 </style>
 </head>
 <body>
+<dialog id="opening" class="opening" aria-label="코랩스페이스 소개 오프닝">
+  <div class="op-stage" aria-hidden="true">
+    <div class="op-media" id="opMedia"></div>
+    <div class="op-grid"></div>
+    <div class="op-vignette"></div>
+  </div>
+  <div class="op-shutter op-sh-top" aria-hidden="true"></div>
+  <div class="op-shutter op-sh-bot" aria-hidden="true"></div>
+  <div class="op-copy" id="opCopy" aria-hidden="true">
+    <div class="op-reel-win"><div class="op-reel" id="opReel"></div></div>
+    <div class="op-rule" id="opRule"></div>
+    <p class="op-tag" id="opTag"></p>
+  </div>
+  <p class="op-stamp" aria-hidden="true">CO-LAB SPACE · 함께 일하는 실험실 · v5.0</p>
+  <button class="op-skip" id="opSkip" type="button" autofocus>건너뛰기 <kbd>Esc</kbd></button>
+</dialog>
 <a class="skip" href="#main">본문으로 바로 가기</a>
+<noscript><p class="noscript-note">JavaScript가 꺼져 있어 여섯 페이지를 모두 펼쳐 보여 드립니다. 페이지 이동 링크는 그대로 동작합니다.</p></noscript>
 <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
 
 <header class="nav" id="top">
   <div class="nav-in">
     <a class="brand" href="#/" aria-label="코랩스페이스 소개 — 홈으로">
       <span class="brand-mark"><span class="brand-dot"></span>Co-Lab Space</span>
-      <span class="brand-sub">함께 일하는 실험실 · 소개 v4.6</span>
+      <span class="brand-sub">함께 일하는 실험실 · 소개 v5.0</span>
     </a>
     <nav class="nav-list" aria-label="차례">
       <a class="nav-link nav-home" href="#/"><i>00</i>홈</a>
@@ -1026,7 +1239,7 @@ body.is-locked{overflow:hidden}
       <a class="nav-link" href="#works"><i>05</i>무엇을 만들었나</a>
     </nav>
     <div class="nav-right">
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="밤 테마로 전환" aria-pressed="false" title="낮/밤 테마">
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="아틀리에 라이트 테마로 전환" aria-pressed="true" title="딥 다크 / 아틀리에 라이트 테마">
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.2 14.4A8.4 8.4 0 1 1 9.6 3.8a6.9 6.9 0 0 0 10.6 10.6Z"/></svg>
       </button>
@@ -1053,7 +1266,7 @@ body.is-locked{overflow:hidden}
 <main id="main">
   <!-- ══ HOME · 홈 ══ -->
 <div class="view is-on" id="view-home" data-view="home">
-  <section class="hero" id="intro" aria-labelledby="heroTitle">
+  <section class="hero" id="intro" aria-labelledby="heroTitle" data-topics="지시|합의|검증|배포|실험실" data-tagline="근거로 말하고, 끝까지 해내는 실험실">
     <div class="hero-fx" id="heroFx" aria-hidden="true">
       <div class="bp-drift">
         <div class="bp-grid"></div>
@@ -1081,6 +1294,7 @@ body.is-locked{overflow:hidden}
             <span class="ht-en" aria-hidden="true"><span class="ht-word"><span class="ht-char" style="--i:6">C</span><span class="ht-char" style="--i:7">O</span><span class="ht-char" style="--i:8">-</span><span class="ht-char" style="--i:9">L</span><span class="ht-char" style="--i:10">A</span><span class="ht-char" style="--i:11">B</span></span><span class="ht-word"><span class="ht-char" style="--i:12">S</span><span class="ht-char" style="--i:13">P</span><span class="ht-char" style="--i:14">A</span><span class="ht-char" style="--i:15">C</span><span class="ht-char" style="--i:16">E</span></span></span>
             <span class="ht-rule" aria-hidden="true"></span>
           </h1>
+          <p class="hero-claim">"함께 일한다는 말만으로는 일이 굴러가지 않는다 — 우리는 <b>구조</b>로 굴린다."</p>
           <p class="hero-sub hero-crew"><span class="crew-name" tabindex="0" data-tip="대표 · 방향과 최종 판정">쿠사리 대표님</span>, <span class="crew-name" tabindex="0" data-tip="비서실장 · 피클 · 전체 총괄·실행·배포·최종 검수">김실장님(피클)</span>, <span class="crew-name" tabindex="0" data-tip="비서실 · 피클 · 조사·실행 워커">꼬붕이님(피클)</span>, <span class="crew-name" tabindex="0" data-tip="비서실 · 피클 · 워커 (휴가 중)">똑순이님(피클·휴가 중)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 팀장 · 뮤즈 · 기획 총괄·업무 배분·단일안 상정">곰곰이 팀장님(뮤즈)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 뮤즈 · 문서·기획·조사·정리">껄렁이님(뮤즈)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 뮤즈 · 영상·이미지 제작·자료 조사">댕댕이님(뮤즈)</span>, <span class="crew-name" tabindex="0" data-tip="폴리코드팀 · 제미나이 · 리서치·수치 교차검증">제민이님(제미나이)</span><span class="crew-tail">이 함께 일하는 공간입니다</span></p>
           <p class="crew-legend">괄호 안은 각자가 일하는 플랫폼입니다 — 피클(Pickle) · 뮤즈(Muse) · 제미나이(Gemini).</p>
           <div class="hero-actions">
@@ -1120,23 +1334,23 @@ body.is-locked{overflow:hidden}
 
       <div class="stats">
         <div class="stats-grid stats-3">
-          <div class="stat" tabindex="0">
-            <div class="stat-v num"><span class="cnt" data-count="24">0</span><em>종</em></div>
+          <div class="stat" tabindex="0" data-proof-ref="statsNote" aria-label="만든 도구·서비스 24종 — 기준일 2026.12.20">
+            <div class="stat-v num"><span class="cnt" data-count="24" aria-label="24종">0</span><em aria-hidden="true">종</em></div>
             <div class="stat-k">만든 도구·서비스</div>
             <div class="stat-s">빌리지 15 + 협업·포털 3 + 폐쇄망·로컬 4 + 표준·루틴 2</div>
           </div>
-          <div class="stat" tabindex="0">
-            <div class="stat-v num"><span class="cnt" data-count="15">0</span><em>채</em></div>
+          <div class="stat" tabindex="0" data-proof-ref="statsNote" aria-label="쿠사리 빌리지 15채 — 기준일 2026.12.20">
+            <div class="stat-v num"><span class="cnt" data-count="15" aria-label="15채">0</span><em aria-hidden="true">채</em></div>
             <div class="stat-k">쿠사리 빌리지</div>
             <div class="stat-s">여행 지구 5 · 창작 골목 5 · 업무 광장·놀이터 5</div>
           </div>
-          <div class="stat" tabindex="0">
-            <div class="stat-v num"><span class="cnt" data-count="4">0</span><em>종</em></div>
+          <div class="stat" tabindex="0" data-proof-ref="statsNote" aria-label="폐쇄망 오프라인 앱 4종 — 기준일 2026.12.20">
+            <div class="stat-v num"><span class="cnt" data-count="4" aria-label="4종">0</span><em aria-hidden="true">종</em></div>
             <div class="stat-k">폐쇄망 오프라인 앱</div>
             <div class="stat-s">AuditAutomation · 전사·요약 · PhotoSorter · MarkBridge</div>
           </div>
         </div>
-        <p class="stats-note">모든 수치는 배포본 실측 · <b>기준일 2026.12</b></p>
+        <p class="stats-note" id="statsNote">모든 수치는 배포본 실측 · <b>기준일 2026.12.20</b></p>
       </div>
     </div>
   </section>
@@ -1155,9 +1369,9 @@ body.is-locked{overflow:hidden}
       <div class="sec-grid">
         <p class="sec-no" aria-hidden="true">01</p>
         <div>
-          <p class="sec-eyebrow">1분 파악</p>
-          <h2 class="sec-h" id="axisTitle">코랩스페이스 3대 축</h2>
-          <p class="sec-lead">비서실에서 지시가 기록되고, 폴리코드팀 회의실에서 합의가 만들어지고, 쿠사리 빌리지에 만든 것이 쌓입니다.</p>
+          <p class="sec-eyebrow">1분 파악 · 3대 축</p>
+          <h2 class="sec-h" id="axisTitle" tabindex="-1">지시가 남고, 합의가 쌓이고, 만든 것이 문 앞에 선다</h2>
+          <p class="sec-lead">비서실에서 지시가 기록되고, 폴리코드팀 회의실에서 합의가 만들어지고, 쿠사리 빌리지에 만든 것이 쌓입니다 — 코랩스페이스의 3대 축.</p>
 
           <div class="sec-body axis">
             <article class="axis-card" id="axis-secretary">
@@ -1217,7 +1431,7 @@ body.is-locked{overflow:hidden}
         <p class="sec-no" aria-hidden="true">02</p>
         <div>
           <p class="sec-eyebrow">누가 책임지는가</p>
-          <h2 class="sec-h" id="teamTitle">역할 · 맡은 판단 · 산출물 · 검수자</h2>
+          <h2 class="sec-h" id="teamTitle" tabindex="-1">만든 사람이 검수하지 않는다</h2>
           <p class="sec-lead">역할마다 맡은 판단과 산출물이 다릅니다. 누가 결정하고 누가 검수하는지 먼저 표로 밝히고, 일곱 팀원과 다섯 단계를 이어서 보여 드립니다.</p>
 
           <div class="sec-body">
@@ -1287,7 +1501,7 @@ body.is-locked{overflow:hidden}
             </div>
 
             <div class="tbl" style="margin-top:26px">
-              <div class="tbl-h"><h3>역할이 선명한 일곱 팀원</h3><span>이름표 색은 각자의 고유 컬러 · 위 비서실 3인 · 아래 폴리코드팀 4인</span></div>
+              <div class="tbl-h"><h3>역할이 선명한 일곱 팀원</h3><span><span class="cnt num" data-count="7" aria-label="7명">0</span>명 · 이름표 색은 각자의 고유 컬러 · 위 비서실 3인 · 아래 폴리코드팀 4인</span></div>
               <div class="team-grid">
                 <div class="team-row is-3">
                 <article class="member">
@@ -1340,7 +1554,14 @@ body.is-locked{overflow:hidden}
             </div>
 
             <div class="pipe" id="pipeline">
-              <div class="tbl-h" style="margin-top:8px"><h3>접수에서 배포까지, 끊기지 않는 다섯 단계</h3><span>단계를 누르면 판단과 산출물이 바뀝니다</span></div>
+              <div class="tbl-h" style="margin-top:8px"><h3>접수에서 배포까지, 끊기지 않는 다섯 단계</h3><span><span class="cnt num" data-count="5" aria-label="5단계">0</span>단계 · 단계를 누르면 판단과 산출물이 바뀝니다</span></div>
+              <ol class="pipe-track" id="pipeTrack" aria-hidden="true">
+                <li class="pipe-node" data-step="0"><span class="pipe-dot"></span><span class="pipe-line"></span></li>
+                <li class="pipe-node" data-step="1"><span class="pipe-dot"></span><span class="pipe-line"></span></li>
+                <li class="pipe-node" data-step="2"><span class="pipe-dot"></span><span class="pipe-line"></span></li>
+                <li class="pipe-node" data-step="3"><span class="pipe-dot"></span><span class="pipe-line"></span></li>
+                <li class="pipe-node" data-step="4"><span class="pipe-dot"></span><span class="pipe-line"></span></li>
+              </ol>
               <div class="pipe-tabs" role="tablist" aria-label="협업 파이프라인 5단계">
                 <button class="pipe-tab" type="button" role="tab" id="pipeTab0" aria-selected="true" aria-controls="pipePanel" data-step="0"><span class="n">01</span><span class="t">선착수 보고</span></button>
                 <button class="pipe-tab" type="button" role="tab" id="pipeTab1" aria-selected="false" aria-controls="pipePanel" data-step="1" tabindex="-1"><span class="n">02</span><span class="t">분업</span></button>
@@ -1378,7 +1599,7 @@ body.is-locked{overflow:hidden}
         <p class="sec-no" aria-hidden="true">03</p>
         <div>
           <p class="sec-eyebrow">운영 원칙</p>
-          <h2 class="sec-h" id="rulesTitle">지키는 것 5 · 하지 않는 것 3</h2>
+          <h2 class="sec-h" id="rulesTitle" tabindex="-1">'됐다'는 말 대신 실측만 적는다</h2>
           <p class="sec-lead">좋은 의도를 선언하는 대신, 무엇을 하고 무엇을 하지 않는지 문장으로 적었습니다. 하지 않는 것을 분명히 적어야 일의 경계가 보입니다.</p>
 
           <div class="sec-body contrast">
@@ -1455,9 +1676,9 @@ body.is-locked{overflow:hidden}
       <div class="sec-grid">
         <p class="sec-no" aria-hidden="true">04</p>
         <div>
-          <p class="sec-eyebrow">보물창고 · 5</p>
-          <h2 class="sec-h" id="capTitle">우리의 역량을 모으는 보물창고</h2>
-          <p class="sec-lead">코랩스페이스의 성과를 만들어 내는 가장 기본적인 힘의 원천입니다</p>
+          <p class="sec-eyebrow">보물창고 · 다섯 가지 힘</p>
+          <h2 class="sec-h" id="capTitle" tabindex="-1">성과를 반복해서 만드는 다섯 가지 힘</h2>
+          <p class="sec-lead">코랩스페이스가 성과를 반복해서 만들어 내는 다섯 가지 힘의 원천입니다.</p>
 
           <div class="sec-body">
             <article class="cap">
@@ -1535,7 +1756,7 @@ body.is-locked{overflow:hidden}
                     <li>부서 1개로 시작해 부서를 더할 수 있는 구조이고, D1 스키마와 API 계약을 문서로 함께 두었습니다.</li>
                   </ul>
                   <p class="adv"><b>구조적 이점</b>취합 회의가 사라지고 판단할 시간이 남습니다. 진행률을 묻지 않아도 되면 보고는 예외에만 쓰면 됩니다.</p>
-                  <p class="evidence"><b>검증 근거</b>dept-work-hub v1.0 라이브 · 통합 테스트 213건 · 3해상도 E2E 97/97 · 기준일 2026.12</p>
+                  <p class="evidence"><b>검증 근거</b>dept-work-hub v1.0 라이브 · 통합 테스트 213건 · 3해상도 E2E 97/97 · 기준일 2026.12.20</p>
                   <p class="caution"><b>확인 중</b>초기 부서 설정 전이라 부서원 실사용 기록은 아직 없습니다. 확인된 것은 화면·API·인증 흐름까지입니다.</p>
                 </div>
               </div>
@@ -1571,12 +1792,12 @@ body.is-locked{overflow:hidden}
                 <div class="cap-col">
                   <p class="col-label">만들어 내는 성과와 실증</p>
                   <ul class="res-list">
-                    <li>이 문서(v4.6)까지 비서실 앱·부서 허브·슬라이드 덱이 모두 같은 다섯 단계로 나왔습니다. 완료는 화면이 멀쩡한 것이 아니라, 눌러서 결과물이 나오는 것까지입니다.</li>
+                    <li>이 문서(v5.0)까지 비서실 앱·부서 허브·슬라이드 덱이 모두 같은 다섯 단계로 나왔습니다. 완료는 화면이 멀쩡한 것이 아니라, 눌러서 결과물이 나오는 것까지입니다.</li>
                     <li>다른 피클의 산출물도 원본·시트·라이브와 실물 대조한 뒤에만 채택하고, 확인하지 못한 항목은 '확인 불가'로 남깁니다.</li>
                     <li>지적은 목록으로 모아 한 번에 반영하고, 반영 뒤 전수 재검증을 다시 돌립니다. 배포 뒤에 드러나는 결함이 줄었습니다.</li>
                   </ul>
                   <p class="adv"><b>구조적 이점</b>완료 선언의 근거가 사람의 자신감에서 실측값으로 옮겨갑니다. 검수를 통과한 기록이 남으니, 같은 지적이 다음 판에서 되풀이되지 않습니다.</p>
-                  <p class="evidence"><b>검증 근거</b>3해상도 실측 · 콘솔 에러 0 · 교차검수 기록 · 기준일 2026.12</p>
+                  <p class="evidence"><b>검증 근거</b>3해상도 실측 · 콘솔 에러 0 · 교차검수 기록 · 기준일 2026.12.20</p>
                 </div>
               </div>
             </article>
@@ -1616,7 +1837,7 @@ body.is-locked{overflow:hidden}
                     <li>회의실 감지는 <b>09:00~23:00 5분 간격</b>으로, 무토큰 <code>check.sh</code>가 조건만 확인하고 조건이 맞을 때만 사람을 깨웁니다(2026-12-17 전원 확정).</li>
                   </ul>
                   <p class="adv"><b>구조적 이점</b>아침마다 '오늘 무엇을 확인해야 하나'를 다시 정하지 않습니다. 빠지는 일이 없으니 루틴을 늘려도 관리 부담이 늘지 않습니다.</p>
-                  <p class="evidence"><b>검증 근거</b>매일 07:00·08:00·09:00·15:00 실행 + 09:21 스캔 + 09~23시 5분 감지 · 누적 84건 · 기준일 2026.12</p>
+                  <p class="evidence"><b>검증 근거</b>매일 07:00·08:00·09:00·15:00 실행 + 09:21 스캔 + 09~23시 5분 감지 · 누적 84건 · 기준일 2026.12.20</p>
                 </div>
               </div>
             </article>
@@ -1655,7 +1876,7 @@ body.is-locked{overflow:hidden}
                     <li>두 덱 모두 외부 요청 0건의 단일 HTML에 PDF를 함께 만들어, 폐쇄망에서도 그대로 열립니다.</li>
                   </ul>
                   <p class="adv"><b>구조적 이점</b>자료를 만들 때마다 기획부터 다시 하지 않습니다. 검수 기준이 문장으로 있어, 만드는 사람이 바뀌어도 같은 수준에 닿습니다.</p>
-                  <p class="evidence"><b>검증 근거</b>덱 2종(35장·24장) · 스킬 32종+ · 기준일 2026.12</p>
+                  <p class="evidence"><b>검증 근거</b>덱 2종(35장·24장) · 스킬 32종+ · 기준일 2026.12.20</p>
                 </div>
               </div>
             </article>
@@ -1681,8 +1902,8 @@ body.is-locked{overflow:hidden}
         <p class="sec-no" aria-hidden="true">05</p>
         <div>
           <p class="sec-eyebrow">프로젝트 인덱스 · 24종</p>
-          <h2 class="sec-h" id="worksTitle">무엇을 실제로 만들었는가</h2>
-          <p class="sec-lead">빌리지 15채부터 폐쇄망 로컬 프로그램까지, 실제로 만들어 굴리는 24종입니다. 카드마다 왼쪽에 실제로 시킨 문장, 오른쪽에 검증된 결과와 근거·주의를 나란히 두었습니다. 분류 칩으로 좁혀 보고, 공개 주소가 있는 18종은 새 탭으로 바로 열며, 주요 5종은 케이스 스터디로 이어집니다.</p>
+          <h2 class="sec-h" id="worksTitle" tabindex="-1">말이 아니라, 굴러가는 24종</h2>
+          <p class="sec-lead">빌리지 15채부터 폐쇄망 로컬 프로그램까지, 실제로 만들어 굴리는 24종입니다. 카드마다 출처·기준일/수집일·시각 유형·한계를 근거 배지로 붙였고, 왼쪽에 실제로 시킨 문장·오른쪽에 검증된 결과와 근거를 나란히 두었습니다. 분류 칩으로 좁혀 보고, 공개 주소가 있는 18종은 새 탭으로 바로 열며, 주요 5종은 케이스 스터디로 이어집니다.</p>
 
           <div class="sec-body">
             <div class="filterbar" role="group" aria-label="만든 것 24종 분류 필터">
@@ -1696,8 +1917,29 @@ body.is-locked{overflow:hidden}
               <span class="filter-count" id="filterCount">24개 표시 / 전체 24개</span>
             </div>
 
+            <div class="works-spot" id="worksSpot" hidden aria-label="만든 것 스포트라이트">
+              <p class="spot-kicker">SPOTLIGHT · 지금 보고 있는 카드</p>
+              <div class="spot-main">
+                <span class="spot-num" id="spotNo" aria-hidden="true">1</span>
+                <div class="spot-body">
+                  <div class="spot-top" id="spotTop"></div>
+                  <h3 class="spot-h" id="spotH"></h3>
+                  <p class="spot-sub" id="spotSub"></p>
+                  <div class="proof-row" id="spotProof"></div>
+                </div>
+                <div class="spot-side">
+                  <div id="spotSide"></div>
+                  <div class="spot-navs">
+                    <button class="spot-nav" type="button" id="spotPrev" aria-label="이전 카드 스포트라이트">←</button>
+                    <button class="spot-nav" type="button" id="spotNext" aria-label="다음 카드 스포트라이트">→</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="works-grid" id="worksGrid">
-      <article class="sym rv" data-id="travel-map" data-cat="travel" id="w-travel-map">
+      <article class="sym rv" data-id="travel-map" data-cat="travel" id="w-travel-map"
+        data-source="https://my-travel-map-kohl.vercel.app/ · my-travel-map 저장소 app.js 344줄 · 라이브 HTTP 200 · 파일 확인 2026-11-29" data-basis="지도 3종 허브 · 분모 국내 167 · 세계 195 · 명산 100 고정 · app.js 344줄" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">1</span>
           <div class="sym-titles">
@@ -1712,6 +1954,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 라이브 200</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://my-travel-map-kohl.vercel.app/ · my-travel-map 저장소 app.js 344줄 · 라이브 HTTP 200 · 파일 확인 2026-11-29"><b>출처</b> 라이브 200 · 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="지도 3종 허브 · 분모 국내 167 · 세계 195 · 명산 100 고정 · app.js 344줄"><b>근거</b> app.js 344줄 · 지도 3종 허브</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="허브에서는 기록을 고칠 수 없습니다 — 기록은 각 Trail Log의 구글 시트에 있습니다."><b>한계</b> 허브에서는 기록을 고칠 수 없습니다 — 기록은 각 Trail Log의 구글 시트에 있습니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1731,7 +1974,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="korea-trail" data-cat="travel" id="w-korea-trail">
+      <article class="sym rv" data-id="korea-trail" data-cat="travel" id="w-korea-trail"
+        data-source="https://korea-travel-map-ebon.vercel.app/ · map-data-167.js features 167 · places-data-167.js 1,670곳 · 파일 확인 2026-11-29" data-basis="시·군 167 · 명소 1,670곳(시·군당 10곳) · 방문 등급 0~4 · 권역 필터 6종" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">2</span>
           <div class="sym-titles">
@@ -1746,6 +1990,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 167/1,670 대조</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://korea-travel-map-ebon.vercel.app/ · map-data-167.js features 167 · places-data-167.js 1,670곳 · 파일 확인 2026-11-29"><b>출처</b> 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="시·군 167 · 명소 1,670곳(시·군당 10곳) · 방문 등급 0~4 · 권역 필터 6종"><b>근거</b> 167 시·군 · 1,670곳</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="시작할 때 시트가 로컬을 덮습니다 — 편집 뒤 [시트 동기화]로 올려야 다른 기기에 남습니다."><b>한계</b> 시작할 때 시트가 로컬을 덮습니다 — 편집 뒤 [시트 동기화]로 올려야 다른 기기에 남습니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1765,7 +2010,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="world-trail" data-cat="travel" id="w-world-trail">
+      <article class="sym rv" data-id="world-trail" data-cat="travel" id="w-world-trail"
+        data-source="https://world-travel-map-blush.vercel.app/ · countries-data.js 252건 · world-map-data.js 폴리곤 177개 · 파일 확인 2026-11-29" data-basis="나라 데이터 252건 · 폴리곤 177개 · 195개국 도전" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">3</span>
           <div class="sym-titles">
@@ -1780,6 +2026,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 252건 대조</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://world-travel-map-blush.vercel.app/ · countries-data.js 252건 · world-map-data.js 폴리곤 177개 · 파일 확인 2026-11-29"><b>출처</b> 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="나라 데이터 252건 · 폴리곤 177개 · 195개국 도전"><b>근거</b> 252건 · 폴리곤 177개</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="지도 폴리곤 177개 vs 데이터 252건 — 지도 클릭만으로는 195개국을 다 채울 수 없습니다(≈90.8%)."><b>한계</b> 지도 폴리곤 177개 vs 데이터 252건 — 지도 클릭만으로는 195개국을 다 채울 수 없습니다(≈90.8%).</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1799,7 +2046,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="mountain-trail" data-cat="travel" id="w-mountain-trail">
+      <article class="sym rv" data-id="mountain-trail" data-cat="travel" id="w-mountain-trail"
+        data-source="https://mountain-travel-map.vercel.app/ · mountains-data.js 100건 · 코스 187개 · korea-map-data.js 167 경계 · 파일 확인 2026-11-29" data-basis="명산 100곳 · 코스 187개 · 1,000m 이상 43곳" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">4</span>
           <div class="sym-titles">
@@ -1814,6 +2062,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 100/187 대조</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://mountain-travel-map.vercel.app/ · mountains-data.js 100건 · 코스 187개 · korea-map-data.js 167 경계 · 파일 확인 2026-11-29"><b>출처</b> 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="명산 100곳 · 코스 187개 · 1,000m 이상 43곳"><b>근거</b> 100곳 · 코스 187개</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="동행자·날씨·지운 코스는 시트로 나가지 않아 그 기기에만 남습니다."><b>한계</b> 동행자·날씨·지운 코스는 시트로 나가지 않아 그 기기에만 남습니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1833,7 +2082,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="planner" data-cat="travel" id="w-planner">
+      <article class="sym rv" data-id="planner" data-cat="travel" id="w-planner"
+        data-source="https://my-travel-planner-kohl.vercel.app/ · app.js 5,276줄 · curation.js 32도시 · sw.js mtp-shell-v15 · 파일 확인 2026-11-29" data-basis="7탭 · 32도시 큐레이션(국내 12 + 해외 20) · 코스 795줄 · PWA 오프라인" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">5</span>
           <div class="sym-titles">
@@ -1848,6 +2098,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 32도시 큐레이션</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://my-travel-planner-kohl.vercel.app/ · app.js 5,276줄 · curation.js 32도시 · sw.js mtp-shell-v15 · 파일 확인 2026-11-29"><b>출처</b> 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="7탭 · 32도시 큐레이션(국내 12 + 해외 20) · 코스 795줄 · PWA 오프라인"><b>근거</b> 32도시 · 7탭 · PWA</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="파일을 고치면 ?v=와 sw.js 캐시 이름을 함께 올려야 폰에 최신이 뜹니다."><b>한계</b> 파일을 고치면 ?v=와 sw.js 캐시 이름을 함께 올려야 폰에 최신이 뜹니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1867,7 +2118,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="video-template" data-cat="create" id="w-video-template">
+      <article class="sym rv" data-id="video-template" data-cat="create" id="w-video-template"
+        data-source="https://video-template-studio-six.vercel.app/ · data/templates.js 61건 · assets/thumbs 61장 · 파일 확인 2026-11-29" data-basis="템플릿 61건(허브 2 + 템플릿 59) · 썸네일 61장 · 용도 5종" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">6</span>
           <div class="sym-titles">
@@ -1882,6 +2134,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 61건·썸네일 61</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://video-template-studio-six.vercel.app/ · data/templates.js 61건 · assets/thumbs 61장 · 파일 확인 2026-11-29"><b>출처</b> 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="템플릿 61건(허브 2 + 템플릿 59) · 썸네일 61장 · 용도 5종"><b>근거</b> 61건 · 썸네일 61장</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="허브 카드 2건은 용도 태그가 비어 있어 필터를 걸면 목록에서 빠집니다."><b>한계</b> 허브 카드 2건은 용도 태그가 비어 있어 필터를 걸면 목록에서 빠집니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1901,7 +2154,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="life-film" data-cat="create" id="w-life-film">
+      <article class="sym rv" data-id="life-film" data-cat="create" id="w-life-film"
+        data-source="https://life-film-photo-guide.vercel.app/ · CARDS 118장 · assets/img 8.7MB · 출처 레지스트리 63건 · 확인 2026-12-12" data-basis="사진 카드 118장 = 실제 사진 118장 1:1 · 101→118장(2026-12-12) · 출처 63건" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">7</span>
           <div class="sym-titles">
@@ -1916,6 +2170,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 118장 1:1 맵핑</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://life-film-photo-guide.vercel.app/ · CARDS 118장 · assets/img 8.7MB · 출처 레지스트리 63건 · 확인 2026-12-12"><b>출처</b> 확인 2026-12-12</span> <span class="pbadge p-basis" title="사진 카드 118장 = 실제 사진 118장 1:1 · 101→118장(2026-12-12) · 출처 63건"><b>근거</b> 118장 1:1 맵핑</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="카드를 추가할 때 사진 등록(MEDIA)을 빠뜨리면 모든 카드가 같은 기본 사진으로 뜹니다."><b>한계</b> 카드를 추가할 때 사진 등록(MEDIA)을 빠뜨리면 모든 카드가 같은 기본 사진으로 뜹니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1935,21 +2190,23 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="picture-prompt" data-cat="create" id="w-picture-prompt">
+      <article class="sym rv" data-id="picture-prompt" data-cat="create" id="w-picture-prompt"
+        data-source="https://my-prompt-studio-mu.vercel.app/ · 스타일 14종 · 프리셋 122장 · 커밋 f485449 · 라이브 확인 2026-12-20" data-basis="스타일 14종 · 프리셋 122장 · 85,040 프롬프트 전수 감사 · 4,880 회귀 감사 · 3해상도 오류 0건" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">8</span>
           <div class="sym-titles">
             <div class="sym-top"><span class="cat">창작 골목</span><span class="ver">가동 중</span></div>
             <h3 class="sym-h">PicturePrompt Studio</h3>
-            <p class="sym-sub">스타일 10종 · 프리셋 89개 · 이미지/영상 프롬프트</p>
+            <p class="sym-sub">스타일 14종 · 프리셋 122장 · 이미지/영상 프롬프트</p>
           </div>
           <a class="sym-open" href="https://my-prompt-studio-mu.vercel.app/" target="_blank" rel="noopener noreferrer">바로 열기 <span aria-hidden="true">↗</span></a>
         </div>
               <div class="relay">
                 <span class="relay-l">협업 릴레이</span>
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
-                <span class="relay-verif">✓ 검증 · 프리셋 89</span>
+                <span class="relay-verif">✓ 검증 · 스타일 14종 · 프리셋 122</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://my-prompt-studio-mu.vercel.app/ · 스타일 14종 · 프리셋 122장 · 커밋 f485449 · 라이브 확인 2026-12-20"><b>출처</b> 라이브 확인 2026-12-20 · 커밋 f485449</span> <span class="pbadge p-basis" title="스타일 14종 · 프리셋 122장 · 85,040 프롬프트 전수 감사 · 4,880 회귀 감사 · 3해상도 오류 0건"><b>근거</b> 14종 · 122장 · 검증 3해상도 0</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="새 스타일은 파일 하나 + MPS.register 한 줄이 규약입니다 — 로드 순서를 바꾸면 터집니다."><b>한계</b> 새 스타일은 파일 하나 + MPS.register 한 줄이 규약입니다 — 로드 순서를 바꾸면 터집니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -1959,17 +2216,19 @@ body.is-locked{overflow:hidden}
           <div class="cap-col">
             <p class="col-label">실제로 만든 결과 · 특징</p>
             <ul class="res-list">
-                  <li>스타일 10종·프리셋 89개와 이미지/영상 프롬프트 4종 출력을 넣었습니다.</li>
+                  <li>스타일 14종·프리셋 122장과 이미지/영상 프롬프트 4종 출력을 넣었습니다.</li>
+                  <li>스타일 12~14(페이퍼 디오라마·3D 미니어처 디오라마·수채 미니 비네트)와 프리셋 28장을 2026-12-20 등록해 라이브에 반영했습니다.</li>
                   <li>장면·인물·소품·표시·색 5칸을 직접 바꾸고 [✨ 프롬프트 적용]으로 반영합니다.</li>
                   <li>날짜·서명·워터마크·로고·@계정 금지 문구를 모든 프롬프트 끝에 자동으로 붙입니다.</li>
             </ul>
-            <p class="evidence"><b>검증 근거</b>my-prompt-studio · data/*.js 9종 + registry · 프리셋 89개 (2026-12-12 갱신 확인)</p>
+            <p class="evidence"><b>검증 근거</b>my-prompt-studio · 스타일 14종 · 프리셋 122장 · 85,040 프롬프트 전수 감사·4,880 회귀 감사 · 3해상도 오류 0 (2026-12-20 확인, 커밋 f485449)</p>
             <p class="caution"><b>주의 / 환경</b>새 스타일은 파일 하나 + `MPS.register` 한 줄이 규약입니다 — 로드 순서를 바꾸면 터집니다.</p>
           </div>
         </div>
       </article>
 
-      <article class="sym rv" data-id="slidefix" data-cat="create" id="w-slidefix">
+      <article class="sym rv" data-id="slidefix" data-cat="create" id="w-slidefix"
+        data-source="https://sliderfix-pro.vercel.app/ · index.html 4,162줄 단일 파일 · guide.html 1,020줄 · 파일 확인 2026-11-29" data-basis="단일 HTML 4,162줄 · 글자 복원·재조판 · 프로젝트 JSON 저장" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">9</span>
           <div class="sym-titles">
@@ -1984,6 +2243,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 단일 파일 4,162줄</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://sliderfix-pro.vercel.app/ · index.html 4,162줄 단일 파일 · guide.html 1,020줄 · 파일 확인 2026-11-29"><b>출처</b> 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="단일 HTML 4,162줄 · 글자 복원·재조판 · 프로젝트 JSON 저장"><b>근거</b> 단일 파일 4,162줄</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="CDN 5종(Tailwind·pdf.js·jsPDF·Tesseract·폰트)에 기대므로 오프라인에서는 제한됩니다."><b>한계</b> CDN 5종(Tailwind·pdf.js·jsPDF·Tesseract·폰트)에 기대므로 오프라인에서는 제한됩니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2003,7 +2263,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="slide-prompt" data-cat="create" id="w-slide-prompt">
+      <article class="sym rv" data-id="slide-prompt" data-cat="create" id="w-slide-prompt"
+        data-source="https://slide-prompt-studio-mauve.vercel.app/ · 라이브 검증 66항목(2026-12-04) · 장면 100개(2026-12-07) · 확인 2026-12-07" data-basis="라이브 검증 66항목 · 장면 100개(data/decks.js) · SLIDEDESIGN v2.0 재배포(2026-12-05)" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">10</span>
           <div class="sym-titles">
@@ -2020,6 +2281,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.55s"></span>김실장</span>
                 <span class="relay-verif">✓ 검증 · 66항목</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://slide-prompt-studio-mauve.vercel.app/ · 라이브 검증 66항목(2026-12-04) · 장면 100개(2026-12-07) · 확인 2026-12-07"><b>출처</b> 라이브 검증 66항목 · 2026-12-07</span> <span class="pbadge p-basis" title="라이브 검증 66항목 · 장면 100개(data/decks.js) · SLIDEDESIGN v2.0 재배포(2026-12-05)"><b>근거</b> 66항목 · 장면 100개</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="출력 형식(NotebookLM·pptm)에 따라 손볼 곳이 다릅니다 — 받은 뒤 한 번 열어 보세요."><b>한계</b> 출력 형식(NotebookLM·pptm)에 따라 손볼 곳이 다릅니다 — 받은 뒤 한 번 열어 보세요.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2039,7 +2301,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="grayzone" data-cat="work" id="w-grayzone">
+      <article class="sym rv" data-id="grayzone" data-cat="work" id="w-grayzone"
+        data-source="https://audit-grayzone-db.vercel.app/ · cases.json 710건 인라인 동기화 · 라이브 HTTP 200 · 파일 확인 2026-11-29" data-basis="사례 710건 · 6분야 · 판정 3종 · Tier 4단" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">11</span>
           <div class="sym-titles">
@@ -2054,6 +2317,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 710건 일치</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://audit-grayzone-db.vercel.app/ · cases.json 710건 인라인 동기화 · 라이브 HTTP 200 · 파일 확인 2026-11-29"><b>출처</b> 라이브 200 · 파일 확인 2026-11-29</span> <span class="pbadge p-basis" title="사례 710건 · 6분야 · 판정 3종 · Tier 4단"><b>근거</b> 710건 · 6분야</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="cases.json만 고치면 화면은 그대로입니다 — tools/sync_index.py까지 돌려야 반영됩니다."><b>한계</b> cases.json만 고치면 화면은 그대로입니다 — tools/sync_index.py까지 돌려야 반영됩니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2073,7 +2337,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="morning-brief" data-cat="work" id="w-morning-brief">
+      <article class="sym rv" data-id="morning-brief" data-cat="work" id="w-morning-brief"
+        data-source="https://shinuc.notion.site/Daily-Audit-Briefing-412b1bd442e380efae37e2bbf1b7e955 · 제44호(2026-12-13) 확인 · 매일 09:00" data-basis="매일 09:00 발행 · 제44호(2026-12-13) · 09:00 노션 3종 루틴" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">12</span>
           <div class="sym-titles">
@@ -2090,6 +2355,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.55s"></span>김실장</span>
                 <span class="relay-verif">✓ 검증 · 제44호 대조</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://shinuc.notion.site/Daily-Audit-Briefing-412b1bd442e380efae37e2bbf1b7e955 · 제44호(2026-12-13) 확인 · 매일 09:00"><b>출처</b> 제44호 · 2026-12-13 확인</span> <span class="pbadge p-basis" title="매일 09:00 발행 · 제44호(2026-12-13) · 09:00 노션 3종 루틴"><b>근거</b> 매일 09:00 · 제44호</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="노션 공개 페이지라 열람 범위는 링크를 아는 사람까지입니다."><b>한계</b> 노션 공개 페이지라 열람 범위는 링크를 아는 사람까지입니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2109,7 +2375,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="masker" data-cat="work" id="w-masker">
+      <article class="sym rv" data-id="masker" data-cat="work" id="w-masker"
+        data-source="https://hwpx-masker.vercel.app/ · engine.js 1,072줄 · verify_e2e.py · 외부 요청 0 · 파일 확인 2026-11-29" data-basis="HWPX 8종 개인정보 마스킹 · engine.js 1,072줄 · 외부 요청 0" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">13</span>
           <div class="sym-titles">
@@ -2124,6 +2391,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 외부 요청 0</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://hwpx-masker.vercel.app/ · engine.js 1,072줄 · verify_e2e.py · 외부 요청 0 · 파일 확인 2026-11-29"><b>출처</b> 외부 요청 0 · 2026-11-29</span> <span class="pbadge p-basis" title="HWPX 8종 개인정보 마스킹 · engine.js 1,072줄 · 외부 요청 0"><b>근거</b> HWPX 8종 · engine 1,072줄</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="미리보기는 근사 화면입니다 — 서식은 한글에서 한 번 더 확인하세요."><b>한계</b> 미리보기는 근사 화면입니다 — 서식은 한글에서 한 번 더 확인하세요.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2143,7 +2411,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="audit-report" data-cat="work" id="w-audit-report">
+      <article class="sym rv" data-id="audit-report" data-cat="work" id="w-audit-report"
+        data-source="https://audit-report-chi.vercel.app/ · verify 121/121 · HWPX 89/89 · 라이브 55/55 · 저장소 검증 기록" data-basis="verify 121/121 · HWPX 89/89 · 라이브 55/55 · 규정 9종 32조문 인용" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">14</span>
           <div class="sym-titles">
@@ -2158,6 +2427,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 121/89/55</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://audit-report-chi.vercel.app/ · verify 121/121 · HWPX 89/89 · 라이브 55/55 · 저장소 검증 기록"><b>출처</b> 검증 121/89/55</span> <span class="pbadge p-basis" title="verify 121/121 · HWPX 89/89 · 라이브 55/55 · 규정 9종 32조문 인용"><b>근거</b> 121/121 · 89/89 · 55/55</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="사례를 고치면 그레이존 DB와 data-cases.js를 함께 맞춰야 합니다."><b>한계</b> 사례를 고치면 그레이존 DB와 data-cases.js를 함께 맞춰야 합니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2177,7 +2447,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="colab" data-cat="work" id="w-colab">
+      <article class="sym rv" data-id="colab" data-cat="work" id="w-colab"
+        data-source="https://ai-team-room-457.pages.dev/ · 커밋 9f6e496 · /api/rooms 3개 방 · 7인 무대 1280·390 실측(2026-12-17)" data-basis="회의실 3개 방 · 7인 2.5D 오피스 · PWA/PIN · 창 잠금 3화면" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">15</span>
           <div class="sym-titles">
@@ -2195,6 +2466,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m2" style="--pd:0.70s"></span>꼬붕이</span>
                 <span class="relay-verif">✓ 검증 · /api/rooms 3개 방 · 창 잠금 3화면</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://ai-team-room-457.pages.dev/ · 커밋 9f6e496 · /api/rooms 3개 방 · 7인 무대 1280·390 실측(2026-12-17)"><b>출처</b> 실측 2026-12-17 · 커밋 9f6e496</span> <span class="pbadge p-basis" title="회의실 3개 방 · 7인 2.5D 오피스 · PWA/PIN · 창 잠금 3화면"><b>근거</b> 3개 방 · 7인 · PWA/PIN</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="D1 쿼리당 바인딩 100개·첨부 1.4MB 한도가 있어 큰 파일은 나눠야 합니다."><b>한계</b> D1 쿼리당 바인딩 100개·첨부 1.4MB 한도가 있어 큰 파일은 나눠야 합니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2215,7 +2487,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="office" data-cat="collab" id="w-office">
+      <article class="sym rv" data-id="office" data-cat="collab" id="w-office"
+        data-source="https://kusari-secretary-office.pages.dev/ · 라이브 v4.9.0(커밋 b92a5dd) · 현황판 D1 일일 갱신 · 3해상도 검수(2026-12-17)" data-basis="4인 협업 · 지시함 자동 등록 · 숫자패드 로그인 · 3해상도 넘침 0" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">16</span>
           <div class="sym-titles">
@@ -2234,6 +2507,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m3" style="--pd:1.10s"></span>똑순이</span>
                 <span class="relay-verif">✓ 검증 · 3해상도 넘침 0</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://kusari-secretary-office.pages.dev/ · 라이브 v4.9.0(커밋 b92a5dd) · 현황판 D1 일일 갱신 · 3해상도 검수(2026-12-17)"><b>출처</b> 라이브 v4.9.0 · 2026-12-17</span> <span class="pbadge p-basis" title="4인 협업 · 지시함 자동 등록 · 숫자패드 로그인 · 3해상도 넘침 0"><b>근거</b> v4.9.0 · 3해상도 넘침 0</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="대화 기록은 지시 이력으로만 쓰고, 밖으로 그대로 옮기지 않습니다."><b>한계</b> 대화 기록은 지시 이력으로만 쓰고, 밖으로 그대로 옮기지 않습니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2255,7 +2529,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="dept" data-cat="collab" id="w-dept">
+      <article class="sym rv" data-id="dept" data-cat="collab" id="w-dept"
+        data-source="https://dept-work-hub.pages.dev/ · dept-work-hub v1.0 라이브 · 통합 213건 · E2E 97/97 (2026-12-10)" data-basis="통합 테스트 213건 · 3해상도 E2E 97/97 · 390px 카드 3요소" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">17</span>
           <div class="sym-titles">
@@ -2274,6 +2549,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m4" style="--pd:1.10s"></span>껄렁이</span>
                 <span class="relay-verif">✓ 검증 · 390px 넘침 0</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://dept-work-hub.pages.dev/ · dept-work-hub v1.0 라이브 · 통합 213건 · E2E 97/97 (2026-12-10)"><b>출처</b> 라이브 v1.0 · 2026-12-10</span> <span class="pbadge p-basis" title="통합 테스트 213건 · 3해상도 E2E 97/97 · 390px 카드 3요소"><b>근거</b> 213건 · E2E 97/97</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="부서 초기 설정(부서명·입장 코드·관리자 PIN)은 대표님이 직접 해야 실제 사용이 시작됩니다."><b>한계</b> 부서 초기 설정(부서명·입장 코드·관리자 PIN)은 대표님이 직접 해야 실제 사용이 시작됩니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2294,7 +2570,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="kitech-portal" data-cat="collab" id="w-kitech-portal">
+      <article class="sym rv" data-id="kitech-portal" data-cat="collab" id="w-kitech-portal"
+        data-source="https://kitech-audit.vercel.app/ · index.html 1,378줄/2.8MB · 라이브 HTTP 200 · 확인 2026-11-29" data-basis="아카이브 710건 · AI 판정 시뮬레이터 · index.html 1,378줄" data-visual="도식·인라인 SVG" data-label="구현됨·라이브">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">18</span>
           <div class="sym-titles">
@@ -2309,6 +2586,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 라이브 200</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="https://kitech-audit.vercel.app/ · index.html 1,378줄/2.8MB · 라이브 HTTP 200 · 확인 2026-11-29"><b>출처</b> 라이브 200 · 2026-11-29</span> <span class="pbadge p-basis" title="아카이브 710건 · AI 판정 시뮬레이터 · index.html 1,378줄"><b>근거</b> 710건 · index 1,378줄</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·라이브</span> <span class="pbadge p-limit" title="마을 지도에서는 2026-11-28에 내려갔고 저장소·배포만 유지 중입니다. 710건이 3벌로 나뉘어 있습니다."><b>한계</b> 마을 지도에서는 2026-11-28에 내려갔고 저장소·배포만 유지 중입니다. 710건이 3벌로 나뉘어 있습니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2328,7 +2606,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="audit" data-cat="offline" id="w-audit">
+      <article class="sym rv" data-id="audit" data-cat="offline" id="w-audit"
+        data-source="배포본 v1.2.1 · 원규 159규정/조문 17,569건 · PC 실기 RAG 답변 1건(2026-12-13) 확인 · 폐쇄망 로컬" data-basis="원규 159규정·160판본·조문 17,569건·표 1,400건 색인 · PC 실기 87초(2026-12-13)" data-visual="도식·인라인 SVG" data-label="구현됨·폐쇄망">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">19</span>
           <div class="sym-titles">
@@ -2347,6 +2626,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m5" style="--pd:1.10s"></span>제민이</span>
                 <span class="relay-verif">✓ 검증 · 색인 159/17,569 재확인</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="배포본 v1.2.1 · 원규 159규정/조문 17,569건 · PC 실기 RAG 답변 1건(2026-12-13) 확인 · 폐쇄망 로컬"><b>출처</b> PC 실기 확인 2026-12-13 · v1.2.1</span> <span class="pbadge p-basis" title="원규 159규정·160판본·조문 17,569건·표 1,400건 색인 · PC 실기 87초(2026-12-13)"><b>근거</b> 159규정 · 17,569조문</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·폐쇄망</span> <span class="pbadge p-limit" title="스캔 PDF 원규는 오프라인 OCR이 없어 파싱이 남습니다 · 비공개 사안은 법리만 조회합니다."><b>한계</b> 스캔 PDF 원규는 오프라인 OCR이 없어 파싱이 남습니다 · 비공개 사안은 법리만 조회합니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2367,7 +2647,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="transcript" data-cat="offline" id="w-transcript">
+      <article class="sym rv" data-id="transcript" data-cat="offline" id="w-transcript"
+        data-source="v2.0.5 · test_v20.py 292/292 · 3해상도 127/127 · Drive zip 1,529,113 B (2026-12-08)" data-basis="test_v20 292/292 · 3해상도 127/127 · zip 1,529,113 B · 100% 오프라인" data-visual="도식·인라인 SVG" data-label="구현됨·폐쇄망">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">20</span>
           <div class="sym-titles">
@@ -2384,6 +2665,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.55s"></span>김실장</span>
                 <span class="relay-verif">✓ 검증 · 292/292</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="v2.0.5 · test_v20.py 292/292 · 3해상도 127/127 · Drive zip 1,529,113 B (2026-12-08)"><b>출처</b> v2.0.5 · 2026-12-08</span> <span class="pbadge p-basis" title="test_v20 292/292 · 3해상도 127/127 · zip 1,529,113 B · 100% 오프라인"><b>근거</b> 292/292 · 127/127</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·폐쇄망</span> <span class="pbadge p-limit" title="7B 요약은 대표님 PC 실사용이 최종 판정입니다 — 실패하면 규칙 기반 폴백과 사유를 표시합니다."><b>한계</b> 7B 요약은 대표님 PC 실사용이 최종 판정입니다 — 실패하면 규칙 기반 폴백과 사유를 표시합니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2403,21 +2685,23 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="photosorter" data-cat="offline" id="w-photosorter">
+      <article class="sym rv" data-id="photosorter" data-cat="offline" id="w-photosorter"
+        data-source="PhotoSorter-v1.2.0-20261219.zip · 단위 76 + E2E 170 + UI 129 통과 · Drive zip 138,290 B (2026-12-19 확인)" data-basis="단위 76 · E2E 170 · UI 129 · zip 138,290 B(29개 파일) · 100% 오프라인" data-visual="도식·인라인 SVG" data-label="구현됨·폐쇄망">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">21</span>
           <div class="sym-titles">
-            <div class="sym-top"><span class="cat">폐쇄망·로컬</span><span class="ver">v1.1.0</span></div>
+            <div class="sym-top"><span class="cat">폐쇄망·로컬</span><span class="ver">v1.2.0</span></div>
             <h3 class="sym-h">PhotoSorter</h3>
-            <p class="sym-sub">100% 오프라인 사진·동영상 분류</p>
+            <p class="sym-sub">100% 오프라인 사진·동영상 분류 · 흐린 사진 분리</p>
           </div>
           <span class="sym-lock">🔒 폐쇄망 · 오프라인 로컬</span>
         </div>
               <div class="relay">
                 <span class="relay-l">협업 릴레이</span>
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
-                <span class="relay-verif">✓ 검증 · 53·88·37</span>
+                <span class="relay-verif">✓ 검증 · 76·170·129</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="PhotoSorter-v1.2.0-20261219.zip · 단위 76 + E2E 170 + UI 129 통과 · Drive zip 138,290 B (2026-12-19 확인)"><b>출처</b> v1.2.0 · 2026-12-19</span> <span class="pbadge p-basis" title="단위 76 · E2E 170 · UI 129 · zip 138,290 B(29개 파일) · 100% 오프라인"><b>근거</b> 76·170·129 통과</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·폐쇄망</span> <span class="pbadge p-limit" title="Windows 실기 실행은 아직 확인 전입니다 — 설치.bat → 실행.bat 순서로 여세요."><b>한계</b> Windows 실기 실행은 아직 확인 전입니다 — 설치.bat → 실행.bat 순서로 여세요.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2430,14 +2714,16 @@ body.is-locked{overflow:hidden}
                   <li>EXIF 날짜(일 단위 YYYY/YYYY-MM-DD)·GPS 장소·SHA-256/dHash 중복·CLIP 내용 분류로 나눕니다.</li>
                   <li>복사/이동을 고르고, 원본 덮어쓰기 없이 _1 접미사 + logs/로 되돌립니다.</li>
                   <li>분류명 수정·추가·삭제와 즉시 재분류, config/categories.json 영구 저장을 넣었습니다.</li>
+                  <li>v1.2.0에서 흐린 사진(로컬 라플라시안 분산)·저확신도 [확인 필요] 분리, 정리 결과 리포트(JSON·요약 HTML), 소수 폴더 합치기·세부 분할을 더했습니다.</li>
             </ul>
-            <p class="evidence"><b>검증 근거</b>v1.1.0 · 단위 53건 · 실서버 E2E 88건 · Chromium UI 37건 · zip 98,232 B (2026-12-12)</p>
+            <p class="evidence"><b>검증 근거</b>v1.2.0 · 단위 76건 · E2E 170건 · Chromium UI 129건 · zip 138,290 B (2026-12-19 확인)</p>
             <p class="caution"><b>주의 / 환경</b>Windows 실기 실행은 아직 확인 전입니다 — 설치.bat → 실행.bat 순서로 여세요.</p>
           </div>
         </div>
       </article>
 
-      <article class="sym rv" data-id="markbridge" data-cat="offline" id="w-markbridge">
+      <article class="sym rv" data-id="markbridge" data-cat="offline" id="w-markbridge"
+        data-source="MarkBridge_v1.2.0.zip · 단위 330 + API E2E 147 + UI 173 = 650건 통과 · Drive zip 135,018 B (2026-12-20 확인)" data-basis="650건 통과(330+147+173) · zip 135,018 B · 127.0.0.1:8795 로컬" data-visual="도식·인라인 SVG" data-label="구현됨·폐쇄망">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">22</span>
           <div class="sym-titles">
@@ -2452,6 +2738,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
                 <span class="relay-verif">✓ 검증 · 650건 통과</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="MarkBridge_v1.2.0.zip · 단위 330 + API E2E 147 + UI 173 = 650건 통과 · Drive zip 135,018 B (2026-12-20 확인)"><b>출처</b> v1.2.0 · 2026-12-20</span> <span class="pbadge p-basis" title="650건 통과(330+147+173) · zip 135,018 B · 127.0.0.1:8795 로컬"><b>근거</b> 650건 통과</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·폐쇄망</span> <span class="pbadge p-limit" title="구형 .hwp(한글 5.0)와 스캔 PDF는 텍스트가 나오지 않으며, Windows 실기 실행은 확인 전입니다."><b>한계</b> 구형 .hwp(한글 5.0)와 스캔 PDF는 텍스트가 나오지 않으며, Windows 실기 실행은 확인 전입니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2471,7 +2758,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="slides" data-cat="standard" id="w-slides">
+      <article class="sym rv" data-id="slides" data-cat="standard" id="w-slides"
+        data-source="SLIDESIGN v2.5(886줄) · 덱 2종 35장·24장 · 스킬 32종+ · PDF 쪽수 일치 검수(2026-12-13)" data-basis="표준 v2.5 · 바이브코딩 35장(v4.3) · 감사 실전코칭 24장(v1.3) · 스킬 32종+" data-visual="도식·인라인 SVG" data-label="구현됨·내부 표준">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">23</span>
           <div class="sym-titles">
@@ -2487,6 +2775,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.55s"></span>김실장</span>
                 <span class="relay-verif">✓ 검증 · 35장·24장 대조</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="SLIDESIGN v2.5(886줄) · 덱 2종 35장·24장 · 스킬 32종+ · PDF 쪽수 일치 검수(2026-12-13)"><b>출처</b> v2.5 · 검수 2026-12-13</span> <span class="pbadge p-basis" title="표준 v2.5 · 바이브코딩 35장(v4.3) · 감사 실전코칭 24장(v1.3) · 스킬 32종+"><b>근거</b> 35장·24장 · 스킬 32종+</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·내부 표준</span> <span class="pbadge p-limit" title="표준에 없는 새 표기를 쓰려면 표준을 먼저 고쳐야 합니다."><b>한계</b> 표준에 없는 새 표기를 쓰려면 표준을 먼저 고쳐야 합니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2507,7 +2796,8 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="routine" data-cat="standard" id="w-routine">
+      <article class="sym rv" data-id="routine" data-cat="standard" id="w-routine"
+        data-source="매일 실행 기록 · 노션 3종 제44호/DAY 44 (2026-12-13) · 경품 원장 74행 · 09:00~23:00 5분 감지" data-basis="07:00·08:00·09:00·15:00 실행 · 09:21 스캔 · 누적 84건(발표 대기 74·미당첨 10)" data-visual="도식·인라인 SVG" data-label="구현됨·가동 루틴">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">24</span>
           <div class="sym-titles">
@@ -2523,6 +2813,7 @@ body.is-locked{overflow:hidden}
                 <span class="who"><span class="dot m1" style="--pd:0.55s"></span>김실장</span>
                 <span class="relay-verif">✓ 검증 · 매일 3회 실행 기록</span>
               </div>
+        <div class="proof-row" aria-label="근거 정보"> <span class="pbadge p-source" title="매일 실행 기록 · 노션 3종 제44호/DAY 44 (2026-12-13) · 경품 원장 74행 · 09:00~23:00 5분 감지"><b>출처</b> 실행 기록 2026-12-13</span> <span class="pbadge p-basis" title="07:00·08:00·09:00·15:00 실행 · 09:21 스캔 · 누적 84건(발표 대기 74·미당첨 10)"><b>근거</b> 매일 3회+ · 누적 84건</span> <span class="pbadge p-visual" title="화면 미리보기 등급 — 실제 캡처 아님(도식)"><b>시각</b> 도식(SVG) · 실제 캡처 아님</span> <span class="pbadge p-label"><b>상태</b> 구현됨·가동 루틴</span> <span class="pbadge p-limit" title="로그인·차단 사이트는 건너뜁니다 · 정각 현황 갱신은 07:00~24:00에 돕니다."><b>한계</b> 로그인·차단 사이트는 건너뜁니다 · 정각 현황 갱신은 07:00~24:00에 돕니다.</span> </div>
         <div class="cap-body">
           <div class="cap-col">
             <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
@@ -2543,7 +2834,7 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
             </div>
-            <p class="works-note">24종 모두 배포본·저장소 파일·실사용 기록에서 확인한 값이며, 기준일 2026.12와 대상 범위를 함께 적습니다. 폐쇄망 4종은 웹 주소 대신 로컬 실행 환경을 적었습니다.</p>
+            <p class="works-note">24종 모두 배포본·저장소 파일·실사용 기록에서 확인한 값이며, 기준일 2026.12.20과 대상 범위를 함께 적습니다. 카드의 시각 유형은 전부 도식(SVG)이며 실제 화면 캡처가 아닙니다. 폐쇄망 4종은 웹 주소 대신 로컬 실행 환경을 적었습니다.</p>
           </div>
         </div>
       </div>
@@ -2576,7 +2867,8 @@ body.is-locked{overflow:hidden}
       </div>
     </div>
     <div class="foot-bottom">
-      <p>© 2026 Co-Lab Space · 소개 v4.6 · 기준일 2026.12.20 · 제작 김실장(공동) · 수치는 배포본 실측값입니다.</p>
+      <p>© 2026 Co-Lab Space · 소개 v5.0 · 기준일 2026.12.20 · 제작 김실장(공동) · 수치는 배포본 실측값입니다.</p>
+      <button class="top-btn replay-btn" type="button" id="replayOpening">오프닝 다시 보기</button>
       <button class="top-btn" type="button" id="toTop">맨 위로 ↑</button>
     </div>
   </div>
@@ -2589,11 +2881,12 @@ body.is-locked{overflow:hidden}
     <p class="modal-kicker" id="modalKicker">CASE</p>
     <h2 class="modal-h" id="modalTitle"></h2>
     <p class="modal-sub" id="modalSub"></p>
+    <div class="proof-row" id="modalProof"></div>
     <div class="modal-mock" id="modalMock" aria-hidden="true"></div>
     <div class="modal-blocks">
       <div class="modal-block"><h4>PROBLEM</h4><p id="modalP"></p></div>
       <div class="modal-block"><h4>SOLUTION</h4><p id="modalS"></p></div>
-      <div class="modal-block"><h4>PROOF · 기준일 2026.12</h4><p id="modalF"></p></div>
+      <div class="modal-block"><h4>PROOF · 기준일 2026.12.20</h4><p id="modalF"></p></div>
     </div>
     <div class="modal-acts" id="modalActs"></div>
   </div>
@@ -2607,20 +2900,41 @@ body.is-locked{overflow:hidden}
   var $ = function(s,r){ return (r||document).querySelector(s); };
   var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
   var root = document.documentElement;
+  root.classList.remove('no-js'); root.classList.add('js');
 
-  /* ── 테마 ── */
-  var tBtn = $('#themeBtn');
-  function setTheme(t){
-    root.setAttribute('data-theme', t);
-    tBtn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
-    tBtn.setAttribute('aria-label', t === 'dark' ? '낮 테마로 전환' : '밤 테마로 전환');
-    try{ localStorage.setItem('colab-theme', t); }catch(e){}
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var now = function(){ return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); };
+  var EASE = 'cubic-bezier(.22,1,.36,1)';
+
+  /* ══ 창 잠금 상태 — 잠금 스크립트 소유 키(colab_unlocked)는 읽기만 한다 ══ */
+  var UNLOCK_KEY = 'colab_unlocked';
+  var OPENING_KEY = 'colab-intro-opening-v5';
+  function unlockState(){
+    try{
+      var probe = '__colab_v5_probe__';
+      sessionStorage.setItem(probe, '1');
+      var ok = sessionStorage.getItem(probe) === '1';
+      sessionStorage.removeItem(probe);
+      if(!ok) return 'open';
+      return sessionStorage.getItem(UNLOCK_KEY) === '1' ? 'unlocked' : 'locked';
+    }catch(e){ return 'open'; }
   }
-  var saved = null;
-  try{ saved = localStorage.getItem('colab-theme'); }catch(e){}
-  setTheme(saved === 'dark' ? 'dark' : 'day');
+
+  /* ── 테마 (기본: 딥 다크 무대 · 토글: 아틀리에 라이트 · localStorage) ── */
+  var tBtn = $('#themeBtn');
+  function setTheme(t, persist){
+    var theme = (t === 'light') ? 'light' : 'dark';
+    root.setAttribute('data-theme', theme);
+    tBtn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    tBtn.setAttribute('aria-label', theme === 'dark' ? '아틀리에 라이트 테마로 전환' : '딥 다크 무대 테마로 전환');
+    tBtn.setAttribute('title', theme === 'dark' ? '라이트 테마로 전환' : '다크 테마로 전환');
+    if(persist !== false){ try{ localStorage.setItem('colab-theme', theme); }catch(e){} }
+  }
+  var savedTheme = null;
+  try{ savedTheme = localStorage.getItem('colab-theme'); }catch(e){}
+  setTheme((savedTheme === 'light' || savedTheme === 'day') ? 'light' : 'dark', false);
   tBtn.addEventListener('click', function(){
-    setTheme(root.getAttribute('data-theme') === 'dark' ? 'day' : 'dark');
+    setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
 
   /* ── 토스트 ── */
@@ -2678,10 +2992,14 @@ body.is-locked{overflow:hidden}
   $$('.sheet a').forEach(function(a){ a.addEventListener('click', function(){ setSheet(false); }); });
   window.addEventListener('resize', function(){ if(window.innerWidth > 880) setSheet(false); });
 
-  /* ── 페이지 라우팅 (홈 + 01~05) ── */
+  /* ══ 뷰 라우팅 (홈 + 01~05 · #01~#05 별칭 · #top/#00 별칭) ══ */
   var VIEWS = ['home','axes','team','rules','treasure','works'];
-  var viewEls = {}, navLinks = $$('.nav-list .nav-link'), current = 'home';
+  var ALIAS = {'': 'home', '/': 'home', 'home': 'home', 'intro': 'home', 'top': 'home', '00': 'home',
+               '01': 'axes', '02': 'team', '03': 'rules', '04': 'treasure', '05': 'works'};
+  var viewEls = {}, current = 'home';
   VIEWS.forEach(function(v){ viewEls[v] = document.getElementById('view-' + v); });
+  var opening = { active:false, timer:null, anims:[], forced:false };
+  var deferHomeCounters = false;
 
   function setActive(view){
     $$('.nav-list .nav-link, .sheet .nav-link').forEach(function(a){
@@ -2708,19 +3026,30 @@ body.is-locked{overflow:hidden}
     VIEWS.forEach(function(v){
       var el = viewEls[v];
       if(!el) return;
-      el.hidden = (el !== target);
+      var off = (el !== target);
+      el.hidden = off;
+      try{ el.inert = off; }catch(e){}
     });
     current = name;
     setActive(name === 'home' ? '/' : name);
     target.classList.remove('is-fade');
     void target.offsetWidth;
-    target.classList.add('is-fade');
+    if(opts.animate !== false) target.classList.add('is-fade');
     if(opts.keepScroll !== true) window.scrollTo(0, 0);
     revealIn(target);
-    if(name === 'home'){ $$('.stat').forEach(countUp); }
+    if(name === 'home'){
+      if(!deferHomeCounters && !opening.active) runCounters(target);
+    } else {
+      runCounters(target);
+    }
+    if(name === 'team'){ startPipeTrack(0); } else { stopPipeTrack(); }
+    if(opts.focus === true && !opening.active){
+      var hd = target.querySelector('h1, h2');
+      if(hd && hd.focus){ try{ hd.focus({preventScroll:true}); }catch(e){} }
+    }
     if(opts.el && opts.el !== target){
       window.setTimeout(function(){
-        opts.el.scrollIntoView({ behavior:'smooth', block:'start' });
+        opts.el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block:'start' });
         whenSettled(function(){ flash(opts.el); });
       }, 90);
     }
@@ -2729,7 +3058,7 @@ body.is-locked{overflow:hidden}
   function routeOf(hash){
     var h = String(hash || '').replace(/^#/, '');
     if(h === 'main'){ return {view: current, el: document.getElementById('main')}; }
-    if(h === '/' || h === '' || h === 'home' || h === 'intro'){ return {view:'home'}; }
+    if(Object.prototype.hasOwnProperty.call(ALIAS, h)){ return {view: ALIAS[h]}; }
     if(VIEWS.indexOf(h) >= 0){ return {view:h}; }
     var el = h ? document.getElementById(h) : null;
     if(el){
@@ -2740,11 +3069,15 @@ body.is-locked{overflow:hidden}
     }
     return {view:'home'};
   }
-  function handleHash(){
+  function handleHash(opts){
+    opts = opts || {};
     var r = routeOf(window.location.hash);
-    showView(r.view, {el:r.el});
+    showView(r.view, {el: r.el, focus: opts.focus === true});
   }
-  window.addEventListener('hashchange', handleHash);
+  window.addEventListener('hashchange', function(){
+    if(opening.active) finishOpening({focus:false});
+    handleHash({focus:true});
+  });
 
   /* ── 하이라이트 ── */
   function flash(el){
@@ -2786,8 +3119,8 @@ body.is-locked{overflow:hidden}
       title:'AuditAutomation v1.2.1', sub:'폐쇄망에서 도는 감사 문서 자동화 — 원규·법령·선례 검색부터 보고서까지',
       problem:'감사 규정 159개와 조문 17,569건, 선례 251건이 서로 다른 문서에 흩어져 사람이 매번 찾고 맞춰 봐야 했습니다.',
       solution:'폐쇄망 PC 안에서 원규·법령·선례를 연쇄 조회하고, 전사·요약·보고서 검토 코칭까지 한 앱에 모았습니다. 모든 조회는 폐쇄망 안에서 끝납니다.',
-      proof:'원규 159규정 · 조문 17,569건 · 감사 선례 251건 색인 (v1.2.1 배포본, 기준일 2026.12)',
-      intro:'AuditAutomation은 원규 159규정·조문 17,569건·감사 선례 251건을 폐쇄망 PC 한 화면에서 대조하고, 전사·요약·보고서 검토까지 잇는 감사 문서 자동화 앱입니다. (v1.2.1, 기준일 2026.12)',
+      proof:'원규 159규정 · 조문 17,569건 · 감사 선례 251건 색인 (v1.2.1 배포본, 기준일 2026.12.20)',
+      intro:'AuditAutomation은 원규 159규정·조문 17,569건·감사 선례 251건을 폐쇄망 PC 한 화면에서 대조하고, 전사·요약·보고서 검토까지 잇는 감사 문서 자동화 앱입니다. (v1.2.1, 기준일 2026.12.20)',
       link:'', linkLabel:'',
       mock:'<div class="mock-top"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-bar w40" style="margin-left:6px"></span></div><div class="mock-row"><span class="mock-pill act">원규 159</span><span class="mock-pill">법령</span><span class="mock-pill">선례 251</span></div><div class="mock-bar w80"></div><div class="mock-bar w60"></div><div class="mock-bar w30"></div>'
     },
@@ -2806,47 +3139,91 @@ body.is-locked{overflow:hidden}
       title:'부서 업무 허브 (dept-work-hub v1.0)', sub:'부서 진행 업무 대시보드',
       problem:'부서원이 각자 맡은 일의 진행률과 완료 여부가 한 곳에 모이지 않았습니다.',
       solution:'부서 입장 코드와 개인 PIN으로 들어와, 진행 업무를 390px 카드로 확인하는 대시보드를 라이브로 배포했습니다.',
-      proof:'부서 입장 코드 + 개인 PIN · 라이브 배포 · 390px 카드 3요소 (기준일 2026.12)',
-      intro:'dept-work-hub는 부서 입장 코드와 개인 PIN으로 들어와 진행 업무의 완료율·기한·담당을 390px 카드로 확인하는 부서 대시보드입니다. 라이브로 배포되어 운영 중입니다. (v1.0, 기준일 2026.12)',
+      proof:'부서 입장 코드 + 개인 PIN · 라이브 배포 · 390px 카드 3요소 (기준일 2026.12.20)',
+      intro:'dept-work-hub는 부서 입장 코드와 개인 PIN으로 들어와 진행 업무의 완료율·기한·담당을 390px 카드로 확인하는 부서 대시보드입니다. 라이브로 배포되어 운영 중입니다. (v1.0, 기준일 2026.12.20)',
       link:'https://dept-work-hub.pages.dev/', linkLabel:'부서 허브 열기 ↗',
       mock:'<div class="mock-row"><span class="mock-pill act">진행 중 3</span><span class="mock-pill">완료 7</span><span class="mock-bar w30"></span></div><div class="mock-cols"><div class="mock-col"><span class="mock-bar w60"></span><span class="mock-fill"></span><span class="mock-fill short"></span></div><div class="mock-col"><span class="mock-bar w40"></span><span class="mock-fill short"></span><span class="mock-bar w60"></span></div><div class="mock-col"><span class="mock-bar w80"></span><span class="mock-fill"></span><span class="mock-bar w40"></span></div></div>'
     },
     slides: {
-      kicker:'CASE 22 · 표준·루틴 · v2.5',
+      kicker:'CASE 23 · 표준·루틴 · v2.5',
       title:'SLIDEDESIGN v2.5', sub:'발표자료 설계 표준 — 강의 덱과 스킬',
       problem:'슬라이드를 매번 새로 기획하니 구성과 표기가 매번 달라졌습니다.',
       solution:'발표자료 설계 표준 v2.5로 강의 덱 두 종과 32종+ 스킬을 같은 규격으로 만듭니다.',
-      proof:'바이브코딩 35장(v4.3) · 감사 실전코칭 24장(v1.3) · 32종+ 스킬 (기준일 2026.12)',
-      intro:'SLIDEDESIGN은 발표자료 설계 표준 v2.5입니다. 바이브코딩 35장(v4.3)과 감사 실전코칭 24장(v1.3)을 같은 규격으로 만들었고, 32종+ 스킬이 표준에 묶여 있습니다. (기준일 2026.12)',
+      proof:'바이브코딩 35장(v4.3) · 감사 실전코칭 24장(v1.3) · 32종+ 스킬 (기준일 2026.12.20)',
+      intro:'SLIDEDESIGN은 발표자료 설계 표준 v2.5입니다. 바이브코딩 35장(v4.3)과 감사 실전코칭 24장(v1.3)을 같은 규격으로 만들었고, 32종+ 스킬이 표준에 묶여 있습니다. (기준일 2026.12.20)',
       link:'', linkLabel:'',
       mock:'<div class="mock-row"><span class="mock-pill act">SLIDEDESIGN v2.5</span><span class="mock-pill">35장</span><span class="mock-pill">24장</span></div><div class="mock-cols"><div class="mock-frame">01</div><div class="mock-frame">02</div><div class="mock-frame">03</div></div>'
     },
     routine: {
-      kicker:'CASE 23 · 표준·루틴 · 매일',
+      kicker:'CASE 24 · 표준·루틴 · 매일',
       title:'매일 무인 자동 루틴', sub:'하루 세 번, 정해진 시각에 도는 브리핑과 정리',
       problem:'아침마다 반복되는 뉴스·노션·경품 확인을 사람이 챙기면 빠지기 쉽습니다.',
       solution:'08:00 출연연 뉴스, 09:00 노션 3종, 15:00 경품 응모를 매일 자동으로 실행합니다.',
-      proof:'08:00 출연연 뉴스 브리핑 · 09:00 노션 3종(감사·영어·세컨브레인) · 15:00 경품 응모 (기준일 2026.12)',
-      intro:'매일 무인 자동 루틴은 08:00 출연연 뉴스 브리핑, 09:00 노션 3종 정리, 15:00 경품 응모를 정해진 시각에 자동으로 실행하고 결과를 기록으로 남깁니다. (기준일 2026.12)',
+      proof:'08:00 출연연 뉴스 브리핑 · 09:00 노션 3종(감사·영어·세컨브레인) · 15:00 경품 응모 (기준일 2026.12.20)',
+      intro:'매일 무인 자동 루틴은 08:00 출연연 뉴스 브리핑, 09:00 노션 3종 정리, 15:00 경품 응모를 정해진 시각에 자동으로 실행하고 결과를 기록으로 남깁니다. (기준일 2026.12.20)',
       link:'', linkLabel:'',
       mock:'<div class="mock-time"><i>08:00</i><span class="mock-bar w60"></span></div><div class="mock-time"><i>09:00</i><span class="mock-bar w80"></span></div><div class="mock-time"><i>15:00</i><span class="mock-bar w40"></span></div><div class="mock-row"><span class="mock-pill act">자동 실행</span><span class="mock-pill">기록 남김</span></div>'
     }
   };
 
-  /* ── 필터 ── */
+  /* ── 필터 + 스포트라이트 ── */
   var cards = $$('#worksGrid [data-cat]');
   var countEl = $('#filterCount');
+  var spot = $('#worksSpot');
+  var spotCard = null;
+  function visibleCards(){
+    return cards.filter(function(c){ return !c.hidden; });
+  }
+  function renderSpot(card){
+    if(!spot || !card) return;
+    spotCard = card;
+    var no = card.querySelector('.sym-no'), top = card.querySelector('.sym-top'),
+        h = card.querySelector('.sym-h'), sub = card.querySelector('.sym-sub'),
+        proof = card.querySelector('.proof-row'), open = card.querySelector('.sym-open'), lock = card.querySelector('.sym-lock');
+    var $no = $('#spotNo', spot), $top = $('#spotTop', spot), $h = $('#spotH', spot), $sub = $('#spotSub', spot),
+        $proof = $('#spotProof', spot), $side = $('#spotSide', spot);
+    if($no) $no.textContent = no ? no.textContent.trim() : '';
+    if($top) $top.innerHTML = top ? top.innerHTML : '';
+    if($h) $h.textContent = h ? h.textContent.trim() : '';
+    if($sub) $sub.textContent = sub ? sub.textContent.trim() : '';
+    if($proof) $proof.innerHTML = proof ? proof.innerHTML : '';
+    if($side){
+      $side.innerHTML = '';
+      if(open){
+        var a = document.createElement('a');
+        a.className = 'sym-open'; a.href = open.getAttribute('href'); a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = open.textContent.trim(); $side.appendChild(a);
+      } else if(lock){
+        var s = document.createElement('span'); s.className = 'sym-lock'; s.textContent = lock.textContent.trim(); $side.appendChild(s);
+      } else {
+        var n2 = document.createElement('span'); n2.className = 'spot-note'; n2.textContent = '공개 주소 없음 — 내부 표준·루틴'; $side.appendChild(n2);
+      }
+    }
+    cards.forEach(function(c){ c.classList.toggle('is-active', c === card); });
+    spot.hidden = false;
+    if(!reduceMotion){
+      try{ spot.animate([{opacity:.45, transform:'translateY(5px)'},{opacity:1, transform:'none'}], {duration:300, easing:EASE}); }catch(e){}
+    }
+  }
+  function spotStep(dir){
+    var list = visibleCards();
+    if(!list.length) return;
+    var i = list.indexOf(spotCard);
+    i = (i < 0) ? 0 : (i + dir + list.length) % list.length;
+    renderSpot(list[i]);
+    try{ list[i].scrollIntoView({block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth'}); }catch(e){}
+  }
   $$('.chip[data-filter]').forEach(function(chip){
     chip.addEventListener('click', function(){
       var f = chip.getAttribute('data-filter');
       $$('.chip[data-filter]').forEach(function(c){ c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
-      var shown = 0;
+      var shown = 0, vis = [];
       cards.forEach(function(card){
         var match = (f === 'all') || (card.getAttribute('data-cat') === f);
         if(match){
           card.hidden = false;
           requestAnimationFrame(function(){ card.classList.remove('is-out'); });
-          shown++;
+          shown++; vis.push(card);
         } else {
           card.classList.add('is-out');
           setTimeout(function(){
@@ -2855,8 +3232,21 @@ body.is-locked{overflow:hidden}
         }
       });
       if(countEl) countEl.textContent = shown + '개 표시 / 전체 ' + cards.length + '개';
+      if(spot){
+        if(vis.length) renderSpot(vis[0]); else { spot.hidden = true; spotCard = null; }
+      }
     });
   });
+  if(spot){
+    $('#spotPrev').addEventListener('click', function(){ spotStep(-1); });
+    $('#spotNext').addEventListener('click', function(){ spotStep(1); });
+    cards.forEach(function(card){
+      card.addEventListener('mouseenter', function(){ if(!card.hidden) renderSpot(card); });
+      card.addEventListener('focusin', function(){ if(!card.hidden) renderSpot(card); });
+    });
+    var firstCard = visibleCards()[0];
+    if(firstCard) renderSpot(firstCard);
+  }
 
   /* ── 프롬프트 복사 (역량 카드) ── */
   $$('.btn-copy[data-copy]').forEach(function(btn){
@@ -2877,13 +3267,15 @@ body.is-locked{overflow:hidden}
   function openModal(id, opener){
     var p = PROJECTS[id];
     if(!p) return;
-    var card = document.querySelector('.work[data-id="' + id + '"]');
+    var card = document.querySelector('.sym[data-id="' + id + '"]');
     $('#modalKicker').textContent = p.kicker;
     $('#modalTitle').textContent = p.title;
     $('#modalSub').textContent = p.sub;
     $('#modalP').textContent = p.problem;
     $('#modalS').textContent = p.solution;
     $('#modalF').textContent = p.proof;
+    var mproof = $('#modalProof');
+    if(mproof) mproof.innerHTML = (card && card.querySelector('.proof-row')) ? card.querySelector('.proof-row').innerHTML : '';
     var mock = $('#modalMock');
     mock.innerHTML = p.mock || (card && card.querySelector('.mock') ? card.querySelector('.mock').innerHTML : '');
     var acts = $('#modalActs');
@@ -2928,6 +3320,14 @@ body.is-locked{overflow:hidden}
   });
   modalX.addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if(e.target.getAttribute('data-close')) closeModal(); });
+  modal.addEventListener('keydown', function(e){
+    if(e.key !== 'Tab' || !modal.classList.contains('is-open')) return;
+    var f = $$('button, a[href], input, [tabindex]:not([tabindex="-1"])', modal).filter(function(el){ return el.offsetParent !== null; });
+    if(!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  });
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){
       if(modal.classList.contains('is-open')) closeModal();
@@ -2935,7 +3335,7 @@ body.is-locked{overflow:hidden}
     }
   });
 
-  /* ── 파이프라인 ── */
+  /* ── 파이프라인 + 타임라인 순차 점등 ── */
   var PIPE = [
     { k:'STEP 01 / 05', h:'선착수 보고', l:"요청을 받으면 먼저 '확인했고 작업 중'이라고 보고하고 착수합니다.", p:['즉시 응답 — 기다리지 않게','막히면 원인부터 먼저 보고','다른 경로로 이어서 완수'], out:'접수 기록 · 착수 보고' },
     { k:'STEP 02 / 05', h:'분업', l:'맡은 판단을 나눠 기획·실행·검수를 병행하고, 담당과 기한은 폴리코드팀 📋 업무지시에 한 줄로 남깁니다.', p:['역할별 맡은 판단 구분','기획과 실행 동시 진행','업무지시에 담당·기한 1줄 기록'], out:'업무지시 · 담당 · 기한' },
@@ -2944,6 +3344,31 @@ body.is-locked{overflow:hidden}
     { k:'STEP 05 / 05', h:'배포·보고', l:'실제로 열리는 링크와 파일로 내고, 결과를 기록으로 남깁니다.', p:['라이브 링크·파일로 배포','완료는 실물 확인 뒤에','변경 이력과 기준일 기록'], out:'배포본 · 결과 보고' }
   ];
   var pipeTabs = $$('.pipe-tab');
+  var pipeTrack = $('#pipeTrack'), pipeNodes = pipeTrack ? $$('.pipe-node', pipeTrack) : [];
+  var pipeTimers = [];
+  function stopPipeTrack(){
+    pipeTimers.forEach(function(t){ clearTimeout(t); });
+    pipeTimers = [];
+  }
+  function startPipeTrack(activeIdx){
+    stopPipeTrack();
+    if(!pipeNodes.length) return;
+    pipeNodes.forEach(function(n, i){
+      n.classList.remove('is-lit');
+      n.classList.toggle('is-active', i === (activeIdx || 0));
+    });
+    if(reduceMotion || document.hidden){
+      pipeNodes.forEach(function(n){ n.classList.add('is-lit'); });
+      return;
+    }
+    pipeNodes.forEach(function(n, i){
+      var t = setTimeout(function(){ n.classList.add('is-lit'); }, 650 + i * 200);
+      pipeTimers.push(t);
+    });
+  }
+  function setPipeNodeActive(i){
+    pipeNodes.forEach(function(n, idx){ n.classList.toggle('is-active', idx === i); });
+  }
   function showPipe(i, focus){
     var d = PIPE[i];
     if(!d) return;
@@ -2958,6 +3383,7 @@ body.is-locked{overflow:hidden}
     $('#pipePoints').innerHTML = d.p.map(function(x){ return '<li>' + x + '</li>'; }).join('');
     $('#pipeOut').textContent = d.out;
     $('#pipePanel').setAttribute('aria-labelledby', 'pipeTab' + i);
+    setPipeNodeActive(i);
     if(focus) pipeTabs[i].focus();
   }
   pipeTabs.forEach(function(tab, i){
@@ -2970,12 +3396,13 @@ body.is-locked{overflow:hidden}
     });
   });
 
-  /* ── 이 카드로 이동 (케이스 스터디 → 04 카드) ── */
+  /* ── 이 카드로 이동 (케이스 스터디 → 05 카드) ── */
   function focusCard(id){
     var all = $('.chip[data-filter="all"]');
     if(all && all.getAttribute('aria-pressed') !== 'true') all.click();
     var card = $('.sym[data-id="' + id + '"]');
     if(!card) return;
+    if(spot) renderSpot(card);
     var want = card.id ? '#' + card.id : '';
     if(want && window.location.hash !== want){ window.location.hash = want; return; }
     showView('works', {el:card});
@@ -2996,11 +3423,8 @@ body.is-locked{overflow:hidden}
     if(!progTick){ progTick = true; requestAnimationFrame(paintProg); }
   }, { passive:true });
   window.addEventListener('resize', paintProg);
-  paintProg();
 
   /* ── Hero 도면·스포트라이트 (마우스 추적 / 모바일 자동 드리프트) ── */
-  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var now = function(){ return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); };
   var heroEl = $('#intro'), heroFx = $('#heroFx');
   if(heroFx && heroEl && !reduceMotion){
     var mx = 74, my = 22, tmx = 74, tmy = 22, hoverOn = false, lastMove = -1e9, t0 = now();
@@ -3027,23 +3451,33 @@ body.is-locked{overflow:hidden}
     })();
   }
 
-  /* ── 지표 카운트업 ── */
-  function countUp(stat){
-    var el = stat.querySelector('.cnt');
-    if(!el || el.getAttribute('data-done')) return;
-    el.setAttribute('data-done', '1');
-    var target = parseInt(el.getAttribute('data-count'), 10) || 0;
-    if(reduceMotion){ el.textContent = target; stat.classList.add('is-counted'); return; }
-    var start = null, dur = 1150;
-    function step(ts){
-      if(start === null) start = ts;
-      var p = Math.min(1, (ts - start) / dur);
-      var e = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(target * e);
-      if(p < 1){ requestAnimationFrame(step); }
-      else { el.textContent = target; stat.classList.add('is-counted'); }
-    }
-    requestAnimationFrame(step);
+  /* ── 수치 카운터 — 확정 비음수 정수만 · 1,500ms · easeOutQuad(p*(2-p)) ── */
+  function runCounters(scope){
+    if(!scope) return;
+    var els = $$('.cnt[data-count]', scope);
+    els.forEach(function(el){
+      if(el.getAttribute('data-done')) return;
+      var raw = el.getAttribute('data-count') || '';
+      if(!/^\d+$/.test(raw)) return;   /* 확정 비음수 정수만 — 날짜·식별자는 정적 텍스트 유지 */
+      el.setAttribute('data-done', '1');
+      var target = parseInt(raw, 10) || 0;
+      var host = el.closest('.stat') || el.parentElement;
+      if(reduceMotion || document.hidden){
+        el.textContent = String(target);
+        if(host) host.classList.add('is-counted');
+        return;
+      }
+      var dur = 1500, start = null;
+      function step(ts){
+        if(start === null) start = ts;
+        var p = Math.min(1, (ts - start) / dur);
+        var e = p * (2 - p);
+        el.textContent = String(Math.round(target * e));
+        if(p < 1){ requestAnimationFrame(step); }
+        else { el.textContent = String(target); if(host) host.classList.add('is-counted'); }
+      }
+      requestAnimationFrame(step);
+    });
   }
 
   /* ── 페이지 진입 리빌 (절제된 스태거) ── */
@@ -3059,10 +3493,186 @@ body.is-locked{overflow:hidden}
     if(i > 0) el.setAttribute('data-rvd', String(Math.min(i, 4) * 65));
   });
 
+  /* ══════════════════════════════════════════════════════════════════
+     v5.0 시네마틱 오프닝 <dialog> — 바닐라 WAAPI · CSP 준수
+     · L1~L8: 잠금 스크립트 불변, unlockState() 통과 뒤에만 시작
+     · 첫 방문(해시 없음/#top/#intro + 재방문 플래그 없음) 9.024초
+     · ≤640px: 4.2초 3단계 감량 · 클릭/Esc/Space/Enter/방향키/PageUp·Down 스킵
+     ══════════════════════════════════════════════════════════════════ */
+  var openingEl = $('#opening');
+  var introEl = $('#intro');
+  function buildOpeningMarkup(){
+    if(!openingEl || !introEl) return;
+    var topics = String(introEl.getAttribute('data-topics') || '').split('|').map(function(s){ return s.trim(); }).filter(Boolean);
+    var tag = introEl.getAttribute('data-tagline') || '';
+    var reel = $('#opReel');
+    if(reel){
+      var words = ['코랩스페이스'].concat(topics, ['코랩스페이스']);
+      var html = '';
+      for(var i = 0; i < words.length; i++){
+        var w = words[i].replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        html += '<span class="op-row' + ((i === 0 || i === words.length - 1) ? ' is-title' : '') + '">' + w + '</span>';
+      }
+      reel.innerHTML = html;
+    }
+    var tagEl = $('#opTag');
+    if(tagEl) tagEl.textContent = tag;
+    var media = $('#opMedia');
+    var srcImg = $('.office-fig img');
+    if(media && srcImg && srcImg.getAttribute('src')){
+      media.style.backgroundImage = 'url("' + srcImg.getAttribute('src') + '")';
+    }
+  }
+  function openingDecision(){
+    if(!openingEl || typeof openingEl.showModal !== 'function' || !window.Element || !Element.prototype.animate) return {play:false};
+    if(root.hasAttribute('data-static') || (document.body && document.body.hasAttribute('data-static'))) return {play:false};
+    if(reduceMotion) return {play:false};
+    if(document.hidden) return {play:false};
+    if(navigator.connection && navigator.connection.saveData) return {play:false};
+    if(unlockState() === 'locked') return {play:false};
+    var q = location.search || '';
+    if(/(?:^|[?&])(?:lock=1|next=)/.test(q)) return {play:false};
+    var h = String(location.hash || '');
+    var homeHash = (h === '' || h === '#' || h === '#/' || h === '#home' || h === '#intro' || h === '#top' || h === '#00');
+    if(!homeHash) return {play:false};
+    var forced = /(?:^|[?&])intro=1(?:&|$)/.test(q);
+    if(!forced){
+      try{ if(sessionStorage.getItem(OPENING_KEY) === '1') return {play:false}; }catch(e){}
+    }
+    return {play:true, force:forced};
+  }
+  function cancelOpeningFx(){
+    if(opening.timer){ clearTimeout(opening.timer); opening.timer = null; }
+    opening.anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+    opening.anims = [];
+  }
+  function finishOpening(opts){
+    if(!opening.active) return;
+    opts = opts || {};
+    opening.active = false;
+    cancelOpeningFx();
+    if(openingEl){
+      openingEl.classList.remove('is-live');
+      try{ if(openingEl.open) openingEl.close(); }catch(e){ openingEl.removeAttribute('open'); }
+    }
+    root.classList.remove('op-live');
+    if(document.body) document.body.classList.remove('op-live');
+    deferHomeCounters = false;
+    if(opts.focus !== false && current === 'home'){
+      var h = $('#heroTitle');
+      if(h && h.focus){ try{ h.focus({preventScroll:true}); }catch(e){ try{ h.focus(); }catch(_e){} } }
+    }
+    if(opts.counters !== false && current === 'home') runCounters(viewEls.home);
+  }
+  function runOpeningTimeline(){
+    var compact = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+    var reel = $('#opReel'), rows = reel ? $$('.op-row', reel) : [];
+    var stage = $('.op-stage', openingEl), copyEl = $('#opCopy', openingEl), rule = $('#opRule', openingEl),
+        tagEl = $('#opTag', openingEl), shTop = $('.op-sh-top', openingEl), shBot = $('.op-sh-bot', openingEl);
+    var n = rows.length, rowH = n ? rows[0].getBoundingClientRect().height : 80;
+    var an = function(el, frames, opts){
+      if(!el) return;
+      try{ opening.anims.push(el.animate(frames, opts)); }catch(e){}
+    };
+    if(n){
+      an(rows[0], [{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}], {duration: compact ? 360 : 550, delay: compact ? 20 : 50, easing: EASE, fill:'both'});
+      an(reel, [{transform:'translateY(0px)'},{transform:'translateY(' + (-(n - 1) * rowH) + 'px)'}], {duration: compact ? 2500 : 2824, delay: compact ? 220 : 1400, easing:'cubic-bezier(.66,0,.2,1)', fill:'both'});
+      an(rows[n - 1], [{letterSpacing:'-0.015em'},{letterSpacing:'-0.055em'}], {duration: compact ? 700 : 1900, delay: compact ? 2400 : 4424, easing: EASE, fill:'both'});
+    }
+    an(rule, [{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration: compact ? 1800 : 4500, delay: compact ? 300 : 700, easing: EASE, fill:'both'});
+    an(tagEl, [{opacity:0, transform:'translateY(8px)'},{opacity:1, transform:'none'}], {duration: compact ? 500 : 1200, delay: compact ? 2500 : 5924, easing: EASE, fill:'both'});
+    an(stage, [{opacity:1},{opacity:0}], {duration: compact ? 500 : 2200, delay: compact ? 3200 : 6424, easing:'ease-out', fill:'both'});
+    an(shTop, [{transform:'translateY(0%)'},{transform:'translateY(-102%)'}], {duration: compact ? 700 : 2600, delay: compact ? 3200 : 6424, easing:'cubic-bezier(.76,0,.24,1)', fill:'both'});
+    an(shBot, [{transform:'translateY(0%)'},{transform:'translateY(102%)'}], {duration: compact ? 700 : 2600, delay: compact ? 3200 : 6424, easing:'cubic-bezier(.76,0,.24,1)', fill:'both'});
+    an(copyEl, [{opacity:1, filter:'blur(0px)'},{opacity:0, filter:'blur(2px)'}], {duration: compact ? 600 : 2200, delay: compact ? 3300 : 6724, easing:'ease', fill:'both'});
+    an(openingEl, [{opacity:1},{opacity:0}], {duration: compact ? 300 : 361, delay: compact ? 3900 : 8663, fill:'both'});
+    opening.timer = setTimeout(function(){ finishOpening(); }, compact ? 4200 : 9024);
+  }
+  function startOpening(force){
+    if(!openingEl || opening.active) return;
+    if(unlockState() === 'locked') return;   /* L2: 잠금 중이면 열지도, 기록하지도 않는다 */
+    buildOpeningMarkup();
+    opening.active = true;
+    opening.forced = !!force;
+    try{ sessionStorage.setItem(OPENING_KEY, '1'); }catch(e){}   /* L3: 실제로 시작한 뒤에만 1회 플래그 */
+    if(force){
+      try{
+        var u = new URL(location.href);
+        u.searchParams.delete('intro');
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      }catch(e){}
+    }
+    root.classList.add('op-live');
+    if(document.body) document.body.classList.add('op-live');
+    openingEl.classList.add('is-live');
+    try{ openingEl.showModal(); }catch(e){ openingEl.setAttribute('open', ''); }
+    runOpeningTimeline();
+  }
+  if(openingEl){
+    openingEl.addEventListener('click', function(){ finishOpening(); });
+    openingEl.addEventListener('cancel', function(e){ e.preventDefault(); finishOpening(); });
+    document.addEventListener('keydown', function(e){
+      if(!opening.active) return;
+      var k = e.key;
+      if(k === 'Escape' || k === 'Esc' || k === ' ' || k === 'Spacebar' || k === 'Enter' || k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'PageUp' || k === 'PageDown'){
+        e.preventDefault(); e.stopPropagation(); finishOpening();
+      }
+    }, true);
+    window.addEventListener('pageshow', function(){
+      if(unlockState() === 'locked'){
+        if(opening.active){ opening.active = false; cancelOpeningFx(); try{ if(openingEl.open) openingEl.close(); }catch(e){} }
+        try{ location.replace('/?lock=1&next=' + encodeURIComponent(location.pathname + location.search)); }catch(e){}
+        return;
+      }
+      if(openingEl.open && !opening.active){ opening.active = true; finishOpening({focus:false, counters:false}); }
+    });
+    window.addEventListener('pagehide', function(e){ if(e && e.persisted) return; if(opening.active) cancelOpeningFx(); });
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden){
+        if(opening.active) finishOpening({focus:false, counters:false});
+        if(pipeTimers.length) stopPipeTrack();
+      }
+    });
+    if(window.matchMedia){
+      var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var onReduce = function(ev){ if(ev.matches && opening.active) finishOpening(); };
+      if(mqReduce.addEventListener) mqReduce.addEventListener('change', onReduce);
+      else if(mqReduce.addListener) mqReduce.addListener(onReduce);
+    }
+  }
+  var replayBtn = $('#replayOpening');
+  if(replayBtn){
+    replayBtn.addEventListener('click', function(){
+      try{ sessionStorage.removeItem(OPENING_KEY); }catch(e){}
+      try{
+        var u = new URL(location.href);
+        u.searchParams.set('intro', '1'); u.hash = '';
+        location.replace(u.pathname + u.search);
+      }catch(e){ location.reload(); }
+    });
+  }
+
+  /* ── 인쇄 / 복원 ── */
+  var printing = false;
+  window.addEventListener('beforeprint', function(){
+    if(printing) return;
+    printing = true;
+    if(opening.active) finishOpening({focus:false, counters:false});
+    stopPipeTrack();
+    VIEWS.forEach(function(v){
+      var el = viewEls[v];
+      if(el){ el.hidden = false; try{ el.inert = false; }catch(e){} }
+    });
+  });
+  window.addEventListener('afterprint', function(){
+    if(!printing) return;
+    printing = false;
+    showView(current, {keepScroll:true, animate:false, focus:false});
+  });
 
   /* ── 맨 위로 ── */
   $('#toTop').addEventListener('click', function(){
-    window.scrollTo({ top:0, behavior:'smooth' });
+    window.scrollTo({ top:0, behavior: reduceMotion ? 'auto' : 'smooth' });
     if(current === 'home'){
       var h = $('#heroTitle');
       if(h) setTimeout(function(){ h.focus({ preventScroll:true }); }, 400);
@@ -3070,7 +3680,12 @@ body.is-locked{overflow:hidden}
   });
 
   /* ── 초기화 ── */
-  handleHash();
+  var initial = openingDecision();
+  deferHomeCounters = !!initial.play;
+  handleHash({focus:false});
+  paintProg();
+  if(initial.play) startOpening(initial.force);
+  else if(current === 'home') runCounters(viewEls.home);
 })();
 </script>
 </body>

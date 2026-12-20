@@ -15,7 +15,7 @@ work/ai-team-room 정적 파일을 로컬 HTTP 서버로 서빙하고 /api/* 는
   C. 원형 도넛 그리드 — 비서실 3열(모바일도 3열 한 줄) · 폴리코드팀 4열(모바일 2×2)
      7명 전원 · 1280×800 스크롤 없이 한 화면 · 390×844 도 스크롤 없이 한 화면
      상태 색: 정상 민트 · 80%↑ 앰버 · 95%↑ 코랄 · 이전 주기 회색 · hold/unavailable/미보고 점선 트랙
-     곰곰이 팀장 리스크(#873): usage_pct null + status normal 은 '정상'이 아니라 '미보고'
+     곰곰이 리스크(#873): usage_pct null + status normal 은 '정상'이 아니라 '미보고'
   D. 비서실 편집 — 별도 초기화 버튼 없음 · 카드를 누르면 컴팩트 편집 바
      0~100 저장 POST · 빈 값 저장 = 미확인(null) 초기화 · 잘못된 입력 거부 · 저장 버튼은 차분한 보조톤
   E. 401 → 회의실 비밀번호 연결(/api/session) → 다시 불러오기
@@ -63,11 +63,11 @@ def mk_usage(status_overrides=None):
                 ],
             },
             {
-                "id": "poly", "title": "폴리코드팀", "subtitle": "곰곰이 팀장 · 껄렁이 · 댕댕이 · 제민이",
+                "id": "poly", "title": "폴리코드팀", "subtitle": "곰곰이 · 껄렁이 · 댕댕이 · 제민이",
                 "note": "매일 09:00 · 17:00 팀원 보고 기준", "editable": False,
                 "members": [
-                    # 곰곰이 팀장: 아직 첫 보고 전 — usage_pct null + status normal (#873) → '미보고'
-                    {"id": "gomgomi", "name": "곰곰이 팀장", "emoji": "🐻", "team": "poly", "usage_pct": None, "level": "none",
+                    # 곰곰이: 아직 첫 보고 전 — usage_pct null + status normal (#873) → '미보고'
+                    {"id": "gomgomi", "name": "곰곰이", "emoji": "🐻", "team": "poly", "usage_pct": None, "level": "none",
                      "status": "normal", "reset_at": "2026-12-19T00:00:00+09:00", "note": "", "updated_at": None, "updated_by": "", "stale": False},
                     {"id": "kkulreong", "name": "껄렁이", "emoji": "😎", "team": "poly", "usage_pct": 80, "level": "warn",
                      "status": "normal", "reset_at": "2026-12-19T09:00:00+09:00", "note": "", "updated_at": "2026-12-18T05:52:00.000Z", "updated_by": "api:kkulreong", "stale": False},
@@ -339,12 +339,12 @@ def main():
         }""")
 
         note(cards["gomgomi"]["state"] == "missed" and cards["gomgomi"]["status"] == "normal" and cards["gomgomi"]["level"] == "none",
-             "곰곰이 팀장(#873): null+normal → 상태 missed", cards["gomgomi"])
+             "곰곰이(#873): null+normal → 상태 missed", cards["gomgomi"])
         note(cards["gomgomi"]["badge"] == "미보고" and "is-none" in cards["gomgomi"]["badgeCls"],
-             "곰곰이 팀장: '정상'이 아니라 '미보고' 배지", cards["gomgomi"]["badge"])
-        note("정상" not in cards["gomgomi"]["text"], "곰곰이 팀장 카드에 '정상' 문구 없음", cards["gomgomi"]["text"])
+             "곰곰이: '정상'이 아니라 '미보고' 배지", cards["gomgomi"]["badge"])
+        note("정상" not in cards["gomgomi"]["text"], "곰곰이 카드에 '정상' 문구 없음", cards["gomgomi"]["text"])
         note(cards["gomgomi"]["word"] == "미보고" and cards["gomgomi"]["arcDisplay"] == "none" and cards["gomgomi"]["trackDash"] not in ("none", ""),
-             "곰곰이 팀장: 점선 트랙 + 가운데 '미보고' + 진행 링 없음", (cards["gomgomi"]["arcDisplay"], cards["gomgomi"]["trackDash"]))
+             "곰곰이: 점선 트랙 + 가운데 '미보고' + 진행 링 없음", (cards["gomgomi"]["arcDisplay"], cards["gomgomi"]["trackDash"]))
 
         note(cards["kkulreong"]["level"] == "warn" and cards["kkulreong"]["state"] == "warn" and cards["kkulreong"]["pct"] == "80%",
              "껄렁이 80% → warn · 80%", cards["kkulreong"])
@@ -558,7 +558,7 @@ def main():
         note(not L["over"], "390px: 팝업 안 요소가 화면 밖으로 나가지 않음", L["over"])
         note(pg.locator(".us-card[data-member='jaemin'] .us-badge.is-hold").is_visible(), "390px: 제민이 갱신 보류 배지 보임")
         note(pg.locator(".us-card[data-member='gomgomi'] .us-badge.is-none").is_visible()
-             and "미보고" in pg.inner_text(".us-card[data-member='gomgomi']"), "390px: 곰곰이 팀장 미보고 배지 보임")
+             and "미보고" in pg.inner_text(".us-card[data-member='gomgomi']"), "390px: 곰곰이 미보고 배지 보임")
         pg.screenshot(path=os.path.join(SHOTS, "colab-token-usage-v2-390.png"))
 
         # 390 편집 상태

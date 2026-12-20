@@ -44,7 +44,7 @@ insert or ignore into rooms (slug, name, description, position) values
 -- delete from rooms where slug in ('audit', 'village', 'creative');
 
 -- 폴리코드팀 업무지시 (2026-12-17 추가 — _worker.js 의 ensureTasksTable 로도 자동 생성됩니다)
--- 담당: 곰곰이 팀장 / 껄렁이 / 댕댕이 / 제민이 / 폴리코드팀 전체
+-- 담당: 곰곰이 / 껄렁이 / 댕댕이 / 제민이 / 폴리코드팀 전체 (2026-12-20 곰곰이 팀장 해임 — 예전 담당 표기 '곰곰이 팀장' 은 _worker.js ensureTasksTable 이 '곰곰이' 로 정리)
 -- 우선순위: 높음 / 보통 · 상태: pending / in_progress / done
 create table if not exists tasks (
   id          integer primary key autoincrement,

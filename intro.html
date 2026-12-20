@@ -30,11 +30,11 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'">
-<title>코랩스페이스 소개 v4.5 — 함께 일하는 실험실</title>
-<meta name="description" content="코랩스페이스(Co-Lab Space) 소개 v4.5 — 홈과 5개 페이지(3대 축·팀·파이프라인·지키는 것·보물창고·만든 것 23종)로 나눠 보는 단일 HTML. 2026-12-17 인사개편(김실장·곰곰이 팀장·껄렁이·댕댕이·제민이) 반영. 기준일 2026.12.17.">
+<title>코랩스페이스 소개 v4.6 — 함께 일하는 실험실</title>
+<meta name="description" content="코랩스페이스(Co-Lab Space) 소개 v4.6 — 홈과 5개 페이지(3대 축·팀·파이프라인·지키는 것·보물창고·만든 것 24종)로 나눠 보는 단일 HTML. 2026-12-17 인사개편(김실장·곰곰이 팀장·껄렁이·댕댕이·제민이) 반영, 2026-12-20 MarkBridge v1.2.0 추가. 기준일 2026.12.20.">
 <style>
 /* ============================================================
-   Co-Lab Space 소개 v4.5 — Atelier Guidebook
+   Co-Lab Space 소개 v4.6 — Atelier Guidebook
    팔레트: 아틀리에 아이보리 · 버밀리온 코랄 · 웜 앰버 · 인디고 슬레이트
    초록·라임 계열은 쓰지 않습니다.
    ============================================================ */
@@ -747,7 +747,7 @@ body.is-locked{overflow:hidden}
 }
 
 /* ══════════════════════════════════════════════════════════
-   v4.2~4.5 — 모션·인터랙티브 (아틀리에 톤: 타이포·라인·헤어라인)
+   v4.2~4.6 — 모션·인터랙티브 (아틀리에 톤: 타이포·라인·헤어라인)
    이징 통일 cubic-bezier(.22,1,.36,1) · 네온·과한 바운스·무한 회전 없음
    ══════════════════════════════════════════════════════════ */
 :root{--ease:cubic-bezier(.22,1,.36,1)}
@@ -897,7 +897,7 @@ body.is-locked{overflow:hidden}
 .member:hover .av img{transform:scale(1.05);box-shadow:0 0 0 1px var(--coral),0 12px 24px -14px rgba(217,72,59,.6)}
 @media (max-width:720px){.member .av img{width:68px;height:68px}}
 
-/* ── 04 대칭 실증 카드 (23종) ── */
+/* ── 04 대칭 실증 카드 (24종) ── */
 .works-grid{display:flex;flex-direction:column;gap:16px;margin-top:16px}
 .sym{
   position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;
@@ -1015,7 +1015,7 @@ body.is-locked{overflow:hidden}
   <div class="nav-in">
     <a class="brand" href="#/" aria-label="코랩스페이스 소개 — 홈으로">
       <span class="brand-mark"><span class="brand-dot"></span>Co-Lab Space</span>
-      <span class="brand-sub">함께 일하는 실험실 · 소개 v4.5</span>
+      <span class="brand-sub">함께 일하는 실험실 · 소개 v4.6</span>
     </a>
     <nav class="nav-list" aria-label="차례">
       <a class="nav-link nav-home" href="#/"><i>00</i>홈</a>
@@ -1074,7 +1074,7 @@ body.is-locked{overflow:hidden}
     <div class="wrap">
       <div class="hero-grid">
         <div>
-          <p class="eyebrow">함께 일하는 실험실 · 기준일 2026.12.17</p>
+          <p class="eyebrow">함께 일하는 실험실 · 기준일 2026.12.20</p>
           <h1 id="heroTitle" class="hero-title" tabindex="-1">
             <span class="sr-only">코랩스페이스 — CO-LAB SPACE</span>
             <span class="ht-ko" aria-hidden="true"><span class="ht-char" style="--i:0">코</span><span class="ht-char" style="--i:1">랩</span><span class="ht-char" style="--i:2">스</span><span class="ht-char" style="--i:3">페</span><span class="ht-char" style="--i:4">이</span><span class="ht-char" style="--i:5">스</span></span>
@@ -1088,7 +1088,7 @@ body.is-locked{overflow:hidden}
             <a class="btn btn-ghost" href="#treasure">보물창고 5 보기</a>
           </div>
           <div class="hero-tags">
-            <span class="tag"><b>23종</b> 만든 도구·서비스</span>
+            <span class="tag"><b>24종</b> 만든 도구·서비스</span>
             <span class="tag"><b>15채</b> 쿠사리 빌리지</span>
             <span class="tag">오프라인 단일 HTML</span>
             <span class="tag">3해상도 교차검수</span>
@@ -1111,7 +1111,7 @@ body.is-locked{overflow:hidden}
             </button>
             <button class="qstep" type="button" data-q="3" data-target="#works" data-flash="#worksGrid">
               <span class="qstep-no" aria-hidden="true">3</span>
-              <span><strong>만든 것 23종에서 골라 보기</strong><span>카드마다 실제 지시 문장과 결과가 붙어 있습니다. 복사해 그대로 시키면 됩니다.</span></span>
+              <span><strong>만든 것 24종에서 골라 보기</strong><span>카드마다 실제 지시 문장과 결과가 붙어 있습니다. 복사해 그대로 시키면 됩니다.</span></span>
             </button>
           </div>
           <p class="quick-foot">회사 자료·고객 정보는 넘기기 전에 회사 보안 규정부터 확인하세요. 이 문서는 외부로 요청을 보내지 않습니다.</p>
@@ -1121,9 +1121,9 @@ body.is-locked{overflow:hidden}
       <div class="stats">
         <div class="stats-grid stats-3">
           <div class="stat" tabindex="0">
-            <div class="stat-v num"><span class="cnt" data-count="23">0</span><em>종</em></div>
+            <div class="stat-v num"><span class="cnt" data-count="24">0</span><em>종</em></div>
             <div class="stat-k">만든 도구·서비스</div>
-            <div class="stat-s">빌리지 15 + 협업·포털 3 + 폐쇄망·로컬 3 + 표준·루틴 2</div>
+            <div class="stat-s">빌리지 15 + 협업·포털 3 + 폐쇄망·로컬 4 + 표준·루틴 2</div>
           </div>
           <div class="stat" tabindex="0">
             <div class="stat-v num"><span class="cnt" data-count="15">0</span><em>채</em></div>
@@ -1131,9 +1131,9 @@ body.is-locked{overflow:hidden}
             <div class="stat-s">여행 지구 5 · 창작 골목 5 · 업무 광장·놀이터 5</div>
           </div>
           <div class="stat" tabindex="0">
-            <div class="stat-v num"><span class="cnt" data-count="3">0</span><em>종</em></div>
+            <div class="stat-v num"><span class="cnt" data-count="4">0</span><em>종</em></div>
             <div class="stat-k">폐쇄망 오프라인 앱</div>
-            <div class="stat-s">AuditAutomation · 전사·요약 · PhotoSorter</div>
+            <div class="stat-s">AuditAutomation · 전사·요약 · PhotoSorter · MarkBridge</div>
           </div>
         </div>
         <p class="stats-note">모든 수치는 배포본 실측 · <b>기준일 2026.12</b></p>
@@ -1571,7 +1571,7 @@ body.is-locked{overflow:hidden}
                 <div class="cap-col">
                   <p class="col-label">만들어 내는 성과와 실증</p>
                   <ul class="res-list">
-                    <li>이 문서(v4.5)까지 비서실 앱·부서 허브·슬라이드 덱이 모두 같은 다섯 단계로 나왔습니다. 완료는 화면이 멀쩡한 것이 아니라, 눌러서 결과물이 나오는 것까지입니다.</li>
+                    <li>이 문서(v4.6)까지 비서실 앱·부서 허브·슬라이드 덱이 모두 같은 다섯 단계로 나왔습니다. 완료는 화면이 멀쩡한 것이 아니라, 눌러서 결과물이 나오는 것까지입니다.</li>
                     <li>다른 피클의 산출물도 원본·시트·라이브와 실물 대조한 뒤에만 채택하고, 확인하지 못한 항목은 '확인 불가'로 남깁니다.</li>
                     <li>지적은 목록으로 모아 한 번에 반영하고, 반영 뒤 전수 재검증을 다시 돌립니다. 배포 뒤에 드러나는 결함이 줄었습니다.</li>
                   </ul>
@@ -1680,20 +1680,20 @@ body.is-locked{overflow:hidden}
       <div class="sec-grid">
         <p class="sec-no" aria-hidden="true">05</p>
         <div>
-          <p class="sec-eyebrow">프로젝트 인덱스 · 23종</p>
+          <p class="sec-eyebrow">프로젝트 인덱스 · 24종</p>
           <h2 class="sec-h" id="worksTitle">무엇을 실제로 만들었는가</h2>
-          <p class="sec-lead">빌리지 15채부터 폐쇄망 로컬 프로그램까지, 실제로 만들어 굴리는 23종입니다. 카드마다 왼쪽에 실제로 시킨 문장, 오른쪽에 검증된 결과와 근거·주의를 나란히 두었습니다. 분류 칩으로 좁혀 보고, 공개 주소가 있는 18종은 새 탭으로 바로 열며, 주요 5종은 케이스 스터디로 이어집니다.</p>
+          <p class="sec-lead">빌리지 15채부터 폐쇄망 로컬 프로그램까지, 실제로 만들어 굴리는 24종입니다. 카드마다 왼쪽에 실제로 시킨 문장, 오른쪽에 검증된 결과와 근거·주의를 나란히 두었습니다. 분류 칩으로 좁혀 보고, 공개 주소가 있는 18종은 새 탭으로 바로 열며, 주요 5종은 케이스 스터디로 이어집니다.</p>
 
           <div class="sec-body">
-            <div class="filterbar" role="group" aria-label="만든 것 23종 분류 필터">
-              <button class="chip" type="button" data-filter="all" aria-pressed="true">전체 <span class="n">23</span></button>
+            <div class="filterbar" role="group" aria-label="만든 것 24종 분류 필터">
+              <button class="chip" type="button" data-filter="all" aria-pressed="true">전체 <span class="n">24</span></button>
               <button class="chip" type="button" data-filter="travel" aria-pressed="false">여행 지구 <span class="n">5</span></button>
               <button class="chip" type="button" data-filter="create" aria-pressed="false">창작 골목 <span class="n">5</span></button>
               <button class="chip" type="button" data-filter="work" aria-pressed="false">업무 광장·놀이터 <span class="n">5</span></button>
               <button class="chip" type="button" data-filter="collab" aria-pressed="false">협업·포털 <span class="n">3</span></button>
-              <button class="chip" type="button" data-filter="offline" aria-pressed="false">폐쇄망·로컬 <span class="n">3</span></button>
+              <button class="chip" type="button" data-filter="offline" aria-pressed="false">폐쇄망·로컬 <span class="n">4</span></button>
               <button class="chip" type="button" data-filter="standard" aria-pressed="false">표준·루틴 <span class="n">2</span></button>
-              <span class="filter-count" id="filterCount">23개 표시 / 전체 23개</span>
+              <span class="filter-count" id="filterCount">24개 표시 / 전체 24개</span>
             </div>
 
             <div class="works-grid" id="worksGrid">
@@ -2437,9 +2437,43 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
 
-      <article class="sym rv" data-id="slides" data-cat="standard" id="w-slides">
+      <article class="sym rv" data-id="markbridge" data-cat="offline" id="w-markbridge">
         <div class="sym-head">
           <span class="sym-no" aria-hidden="true">22</span>
+          <div class="sym-titles">
+            <div class="sym-top"><span class="cat">폐쇄망·로컬</span><span class="ver">v1.2.0</span></div>
+            <h3 class="sym-h">MarkBridge</h3>
+            <p class="sym-sub">100% 오프라인 양방향 문서↔마크다운 변환</p>
+          </div>
+          <span class="sym-lock">🔒 폐쇄망 · 오프라인 로컬</span>
+        </div>
+              <div class="relay">
+                <span class="relay-l">협업 릴레이</span>
+                <span class="who"><span class="dot m1" style="--pd:0.00s"></span>주담당 김실장</span>
+                <span class="relay-verif">✓ 검증 · 650건 통과</span>
+              </div>
+        <div class="cap-body">
+          <div class="cap-col">
+            <p class="col-label">이렇게 시킵니다 · 활용 예시</p>
+            <p class="prompt">보고서와 서식을 마크다운으로 뽑아 AI에 넣고 싶어. PDF·한글·엑셀·PPT에서 이미지까지 살려 마크다운으로 변환하고, 반대로 마크다운을 다시 Word·PDF·한글 서식으로 돌릴 수 있어야 해. 파일은 컴퓨터 밖으로 나가면 안 돼.</p>
+            <div class="copy-row"><button class="btn-copy" type="button" data-copy=".prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5.8A1.8 1.8 0 0 1 6.8 4H15"/></svg>복사하기</button></div>
+          </div>
+          <div class="cap-col">
+            <p class="col-label">실제로 만든 결과 · 특징</p>
+            <ul class="res-list">
+                  <li>PDF·DOCX·PPTX·XLSX·HWPX·HTML을 마크다운으로 뽑고, 내장 이미지를 images/로 분리해 .md + 이미지 .zip으로 받습니다.</li>
+                  <li>마크다운·이미지 ZIP을 Word·PDF(가로/세로)·PPTX·단일 HTML·한글(HWPX)로 되돌립니다 — 서식 표·병합 셀·이미지까지 복원합니다.</li>
+                  <li>내 PC(127.0.0.1:8795) 안에서만 변환해 외부 요청 0건 — v1.2.0은 이미지 ZIP 입력과 PDF 자동 가로 전환을 더했습니다.</li>
+            </ul>
+            <p class="evidence"><b>검증 근거</b>배포본 v1.2.0 · 단위 330 + API E2E 147 + UI 173 = 650건 통과 · Drive zip 135,018 B (2026-12-20 확인)</p>
+            <p class="caution"><b>주의 / 환경</b>구형 .hwp(한글 5.0)와 스캔 PDF는 텍스트가 나오지 않으며, Windows 실기 실행은 확인 전입니다 — 설치.bat → 실행.bat 순서로 여세요.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="sym rv" data-id="slides" data-cat="standard" id="w-slides">
+        <div class="sym-head">
+          <span class="sym-no" aria-hidden="true">23</span>
           <div class="sym-titles">
             <div class="sym-top"><span class="cat">표준·루틴</span><span class="ver">내부 표준</span></div>
             <h3 class="sym-h">SLIDEDESIGN</h3>
@@ -2475,7 +2509,7 @@ body.is-locked{overflow:hidden}
 
       <article class="sym rv" data-id="routine" data-cat="standard" id="w-routine">
         <div class="sym-head">
-          <span class="sym-no" aria-hidden="true">23</span>
+          <span class="sym-no" aria-hidden="true">24</span>
           <div class="sym-titles">
             <div class="sym-top"><span class="cat">표준·루틴</span><span class="ver">무인 자동</span></div>
             <h3 class="sym-h">매일 무인 자동 루틴</h3>
@@ -2509,7 +2543,7 @@ body.is-locked{overflow:hidden}
         </div>
       </article>
             </div>
-            <p class="works-note">23종 모두 배포본·저장소 파일·실사용 기록에서 확인한 값이며, 기준일 2026.12와 대상 범위를 함께 적습니다. 폐쇄망 3종은 웹 주소 대신 로컬 실행 환경을 적었습니다.</p>
+            <p class="works-note">24종 모두 배포본·저장소 파일·실사용 기록에서 확인한 값이며, 기준일 2026.12와 대상 범위를 함께 적습니다. 폐쇄망 4종은 웹 주소 대신 로컬 실행 환경을 적었습니다.</p>
           </div>
         </div>
       </div>
@@ -2542,7 +2576,7 @@ body.is-locked{overflow:hidden}
       </div>
     </div>
     <div class="foot-bottom">
-      <p>© 2026 Co-Lab Space · 소개 v4.5 · 기준일 2026.12.17 · 제작 김실장(공동) · 수치는 배포본 실측값입니다.</p>
+      <p>© 2026 Co-Lab Space · 소개 v4.6 · 기준일 2026.12.20 · 제작 김실장(공동) · 수치는 배포본 실측값입니다.</p>
       <button class="top-btn" type="button" id="toTop">맨 위로 ↑</button>
     </div>
   </div>

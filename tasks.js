@@ -10,7 +10,7 @@
   if (window.KusariTasks) return;
 
   var KEY_STORAGE = 'ai_team_room_key';
-  var ASSIGNEES = ['곰곰이', '껄렁이', '댕댕이', '제민이', '폴리코드팀 전체'];
+  var ASSIGNEES = ['곰곰이 팀장', '껄렁이', '댕댕이', '제민이', '폴리코드팀 전체'];
   var STATUSES = ['pending', 'in_progress', 'done'];
   var STATUS_LABELS = { pending: '대기', in_progress: '진행 중', done: '완료' };
 
@@ -87,7 +87,7 @@
         '<section class="tk-panel" role="dialog" aria-modal="true" aria-labelledby="tkHeading">' +
           '<div class="tk-head">' +
             '<div><h2 id="tkHeading">📋 업무지시</h2>' +
-            '<p>폴리코드팀 전용(김실장 직할) · 곰곰이 · 껄렁이 · 댕댕이 · 제민이</p></div>' +
+            '<p>폴리코드팀 전용 · 곰곰이 팀장 · 껄렁이 · 댕댕이 · 제민이</p></div>' +
             '<button type="button" class="tk-x" data-tk-close aria-label="업무지시 닫기">×</button>' +
           '</div>' +
           '<div class="tk-body">' +

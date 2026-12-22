@@ -186,7 +186,7 @@ poly = groups[1] if len(groups) > 1 else {}
 check([m["id"] for m in sec.get("members", [])] == ["kim", "kkobung", "ttoksoon"], "비서실 3인 id kim·kkobung·ttoksoon")
 check([m["name"] for m in sec.get("members", [])] == ["김실장", "꼬붕이", "똑순이"], "비서실 3인 이름 김실장·꼬붕이·똑순이")
 check([m["id"] for m in poly.get("members", [])] == ["gomgomi", "kkulreong", "daengdaengi", "jaemin"], "폴리코드팀 4인 id", [m["id"] for m in poly.get("members", [])])
-check([m["name"] for m in poly.get("members", [])] == ["곰곰이", "껄렁이", "댕댕이", "제민이"], "폴리코드팀 4인 이름", [m["name"] for m in poly.get("members", [])])
+check([m["name"] for m in poly.get("members", [])] == ["곰곰이 팀장", "껄렁이", "댕댕이", "제민이"], "폴리코드팀 4인 이름", [m["name"] for m in poly.get("members", [])])
 check(sec.get("editable") is True and poly.get("editable") is False, "비서실 editable=true · 폴리코드팀 editable=false")
 check("04:00" in (sec.get("note") or "") and "일일 리셋" in (sec.get("note") or ""), "비서실 안내: 04:00 KST 일일 리셋 기준", sec.get("note"))
 check(poly.get("note") == "매일 09:00 · 17:00 팀원 보고 기준", "폴리코드팀 안내: 매일 09:00 · 17:00 팀원 보고 기준", poly.get("note"))
@@ -204,7 +204,6 @@ ms = members_of(d)
 check(ms.get("kim", {}).get("usage_pct") is None and ms.get("kim", {}).get("status") == "normal" and ms.get("kim", {}).get("level") == "none",
       "초기 비서실 줄: usage_pct null · status normal · level none", ms.get("kim"))
 check(h.conn.execute("select count(*) from token_usage").fetchone()[0] == 7, "token_usage 기본 줄 7개 자동 생성")
-check(h.conn.execute("select name from token_usage where member='gomgomi'").fetchone()[0] == "곰곰이", "token_usage gomgomi name = 곰곰이(팀장 해임 반영)")
 
 # ── 3. 폴리코드팀 POST ──────────────────────────────────────────────────
 r = h.call("/api/token-usage", "POST", JSONH, json.dumps({

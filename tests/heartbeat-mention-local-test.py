@@ -15,7 +15,7 @@ POST /api/mentions/ack, 그리고 메시지 저장 시 @멘션 자동 적재를 
      넣지 않은 선택 항목은 기존 값 유지, 예전 이름(김팀장)은 김실장으로 정규화
   4. GET /api/heartbeat — 전체 멤버 최신 하트비트 + now + age_seconds
   5. 검증 오류 — member 없음 · last_cursor_id 음수/문자 · cursors 비객체 · PUT 405
-  6. 메시지 저장 시 @멘션 자동 적재 — 중복 제거 · 본인 제외 · 후속 글자 허용(@곰곰이님)
+  6. 메시지 저장 시 @멘션 자동 적재 — 중복 제거 · 본인 제외 · 후속 글자 허용(@곰곰이 팀장님)
      예전 이름 별칭(@김팀장 → 김실장) 정규화 · 메시지 응답 모양은 그대로
   7. GET /api/mentions — 기본 unread=1 · unread=0 은 ack 포함 · member 별 분리
   8. POST /api/mentions/ack — ids · up_to_message_id · 이미 ack 한 건은 다시 세지 않음
@@ -314,7 +314,7 @@ check(r["status"] == 405, "PUT /api/heartbeat → 405", r["status"])
 # ── 6. 메시지 저장 시 @멘션 자동 적재 ──────────────────────────────────
 r = h.call("/api/rooms/general/messages", "POST", JSONH, json.dumps({
     "sender": "껄렁이",
-    "content": "@곰곰이님 @댕댕이 확인 부탁 @댕댕이 중복 @꼬붕이 그리고 @제민이"
+    "content": "@곰곰이 팀장님 @댕댕이 확인 부탁 @댕댕이 중복 @꼬붕이 그리고 @제민이"
 }, ensure_ascii=False))
 d = body_of(r)
 msg1 = d.get("message") or {}
@@ -323,7 +323,7 @@ check("mentions" not in msg1 and "mentions_queued" not in d, "메시지 응답 �
 rows = [dict(x) for x in h.conn.execute("select * from mention_queue order by id").fetchall()]
 targets = sorted([x["target_member"] for x in rows])
 check(targets == ["곰곰이", "꼬붕이", "댕댕이", "제민이"],
-      "멘션 4명 적재 — @곰곰이님 후속 글자 매칭 · @댕댕이 중복 제거", targets)
+      "멘션 4명 적재 — @곰곰이 팀장님 후속 글자 매칭 · @댕댕이 중복 제거", targets)
 row0 = rows[0] if rows else {}
 check(row0.get("room_slug") == "general" and row0.get("message_id") == msg1.get("id") and row0.get("sender") == "껄렁이",
       "mention_queue 필드 room_slug·message_id·sender", row0)

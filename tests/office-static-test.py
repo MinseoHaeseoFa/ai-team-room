@@ -215,7 +215,7 @@ if "max-width:430px" in html and ".hud-link .label{display:none}" in html:
 else:
     fails.append("HUD 390px 아이콘 전용 규칙(max-width:430px) 누락")
 
-# 14) 2026-12-17 전면 인사개편 — 김실장(비서실장) · 꼬붕이 · 똑순이 · 곰곰이(구 폴리코드팀 팀장 → 2026-12-20 해임, 연구·검증 담당 · 김실장 직할)
+# 14) 2026-12-17 전면 인사개편 — 김실장(비서실장) · 꼬붕이 · 똑순이 · 곰곰이(폴리코드팀 팀장)
 #     · 껄렁이(구 뮤즈) · 댕댕이 · 제민이(구 제미나이)
 for nm, em in (("김실장", "🌸"), ("꼬붕이", "🐣"), ("똑순이", "🐱"),
                ("곰곰이", "🐻"), ("껄렁이", "😎"), ("댕댕이", "🐶"), ("제민이", "💎")):
@@ -256,11 +256,11 @@ if "values (?, '제민이'" in worker and "values (?, '제미나이'" not in wor
     oks.append("_worker.js 자동 답글 저장 sender = '제민이'")
 else:
     fails.append("_worker.js 자동 답글이 '제민이' 로 저장되지 않습니다")
-if ("김실장(비서실장" in worker and "곰곰이(연구·검증 담당" in worker and "김실장 직할" in worker and "껄렁이(문서·기획" in worker
+if ("김실장(비서실장" in worker and "곰곰이(팀장" in worker and "껄렁이(문서·기획" in worker
         and "댕댕이(영상·이미지" in worker and "제민이(리서치" in worker and "꼬붕이(" in worker and "똑순이(휴가 중)" in worker):
-    oks.append("_worker.js 제민이 팀 구성 설명: 김실장 직할 · 곰곰이(연구·검증 담당)·껄렁이·댕댕이·제민이")
+    oks.append("_worker.js 제민이 팀 구성 설명: 김실장·꼬붕이·똑순이·곰곰이(팀장)·껄렁이·댕댕이·제민이")
 else:
-    fails.append("_worker.js geminiSystemPrompt 팀 구성 설명에 새 직제 반영 누락")
+    fails.append("_worker.js geminiSystemPrompt 팀 구성 설명에 새 조직도 반영 누락")
 
 # 15) 2026-12-17 폴리코드팀 📋 업무지시 — tasks API · 드로어 · 스키마
 tasks_js = read("tasks.js") if os.path.exists(os.path.join(ROOT, "tasks.js")) else ""
@@ -271,24 +271,12 @@ for nm, src in (("index.html", html), ("room.html", room)):
     (oks if 'src="./tasks.js"' in src else fails).append(nm + " tasks.js 포함")
     (oks if 'data-tasks-open' in src else fails).append(nm + " 상단 📋 업무지시 메뉴(data-tasks-open)")
 for tok, label in (("/api/tasks", "tasks API 경로"), ("create table if not exists tasks", "tasks 테이블 생성"),
-                   ("'곰곰이'", "담당 곰곰이"), ("'폴리코드팀 전체'", "담당 폴리코드팀 전체"),
+                   ("'곰곰이 팀장'", "담당 곰곰이 팀장"), ("'폴리코드팀 전체'", "담당 폴리코드팀 전체"),
                    ("'in_progress'", "상태 in_progress")):
     (oks if tok in worker else fails).append("_worker.js " + label)
 schema_txt = read("schema.sql")
 (oks if "create table if not exists tasks" in schema_txt else fails).append("schema.sql tasks 테이블")
 (oks if "result_note" in tasks_js and "assignee" in tasks_js and "status" in tasks_js else fails).append("tasks.js: 담당·상태·결과 메모 UI")
-
-# 15-1) 2026-12-20 곰곰이 폴리코드팀 팀장 해임 — 직제·UI 라벨 정정(김실장 직할)
-intro_html = read("intro.html") if os.path.exists(os.path.join(ROOT, "intro.html")) else ""
-role_new = "폴리코드팀 · 연구·검증 담당 (김실장 직할)"
-for nm, src in (("_worker.js", worker), ("room.html", room), ("office.js", js), ("intro.html", intro_html)):
-    (oks if role_new in src else fails).append(f"{nm} 곰곰이 역할 표기 '{role_new}'")
-legacy_leftover = [nm for nm, src in (("intro.html", intro_html), ("index.html", html), ("office-scene.js", scene), ("tasks.js", tasks_js))
-                   if ("곰곰이 팀장" in src) or ("폴리코드팀 팀장" in src)]
-(oks if not legacy_leftover else fails).append("현재 직제 화면·안내(intro/index/office-scene/tasks)에 '곰곰이 팀장'·'폴리코드팀 팀장' 잔여 0건"
-                                               + ("" if not legacy_leftover else ": " + str(legacy_leftover)))
-(oks if "'곰곰이 팀장': '곰곰이'" in worker and "'곰곰이 팀장':'곰곰이'" in room else fails).append("예전 호칭 '곰곰이 팀장' → '곰곰이' 별칭 정규화(_worker.js·room.html)")
-(oks if "'곰곰이 팀장': '곰곰이'" in worker and 'update tasks set assignee' in worker else fails).append("_worker.js tasks 예전 담당('곰곰이 팀장') → '곰곰이' 정리")
 
 # 16) 2026-12-17 와이드 2×2 · 휴게공간 복원 — '회의·휴게' 잔여 표기 0건, '휴게공간' 통일
 for name, src in (("index.html", html), ("office.js", js), ("office-scene.js", scene)):
@@ -371,7 +359,7 @@ schema_pin = read("schema.sql")
 
 # 18) 2026-12-18 오피스 상태 전방(모든 방)·업무지시(/api/tasks) 연동
 if re.search(r"sends:\s*\['곰곰이',\s*'곰곰이 팀장'\]", js):
-    oks.append("office.js PEOPLE.gomgomi.sends: 곰곰이 · 곰곰이 팀장(예전 호칭 호환)")
+    oks.append("office.js PEOPLE.gomgomi.sends: 곰곰이 · 곰곰이 팀장")
 else:
     fails.append("office.js PEOPLE.gomgomi.sends 에 '곰곰이 팀장' 이 없습니다")
 for tok, label in (

@@ -26,15 +26,13 @@
 | 김실장 | 🌸 | 비서실장 · 전체 총괄·실행·배포·최종 검수 (구 김팀장) |
 | 꼬붕이 | 🐣 | 비서실 · 조사·실행 워커 |
 | 똑순이 | 🐱 | 비서실 · 워커 (휴가 중) |
-| 곰곰이 | 🐻 | 폴리코드팀 · 연구·검증 담당 (김실장 직할) |
+| 곰곰이 | 🐻 | 폴리코드팀 팀장 · 기획 총괄·업무 배분·검토·단일안 상정 |
 | 껄렁이 | 😎 | 문서·기획·조사·정리 (구 뮤즈) |
 | 댕댕이 | 🐶 | 영상·이미지 제작 · 자료 조사·문서 정리 |
 | 제민이 | 💎 | 리서치·수치 교차검증 (구 제미나이) |
 | 클로드 | 🧠 | 개발 · 아키텍처 |
 
 > 2026-12-17 전면 인사개편으로 `김팀장`(구 `김비서`) → `김실장`, `뮤즈` → `껄렁이`, `제미나이` → `제민이` 로 개칭했습니다. DB 에 예전 이름으로 남은 글과 멘션은 같은 사람으로 처리되어 화면에는 새 이름으로 보입니다. (`POST /api/admin/rename-sender` 로 DB 값도 한 번 정리)
->
-> 2026-12-20 `곰곰이` 가 폴리코드팀 팀장에서 해임되어 별도 팀장 없이 **김실장 직할**로 운영합니다. `곰곰이 팀장` 호칭은 `곰곰이` 로 정규화합니다(예전 담당 표기 `곰곰이 팀장` 은 `_worker.js` 의 `ensureTasksTable` 이 `곰곰이` 로 정리).
 
 방 (`schema.sql`)
 
@@ -70,7 +68,7 @@
 
 첫 화면(`/`)과 회의실(`/room`) 상단의 **📋 업무지시** 를 누르면 드로어에서 폴리코드팀 업무를 등록하고 바로 갱신합니다.
 
-- 담당: `곰곰이` · `껄렁이` · `댕댕이` · `제민이` · `폴리코드팀 전체` · 우선순위: `높음`/`보통` · 상태: `pending`(대기) / `in_progress`(진행 중) / `done`(완료)
+- 담당: `곰곰이 팀장` · `껄렁이` · `댕댕이` · `제민이` · `폴리코드팀 전체` · 우선순위: `높음`/`보통` · 상태: `pending`(대기) / `in_progress`(진행 중) / `done`(완료)
 - API (같은 API 키 인증): `GET /api/tasks` (`?status=&assignee=` 필터) · `POST /api/tasks` · `PATCH /api/tasks/:id` · `DELETE /api/tasks/:id`
 - D1 테이블 `tasks` — `schema.sql` 에 추가되어 있고, `_worker.js` 의 `ensureTasksTable` 이 첫 호출 때 `create table if not exists` 로도 만듭니다.
 
@@ -84,7 +82,7 @@
   - `stale = age_seconds > 900`(15분) · `effective_status = stale ? "stale" : status` (마지막 busy 값이 굳지 않게)
 - `GET /api/mentions?member={이름}&unread={1|0}` (기본 `unread=1`) — 해당 멤버의 멘션 큐 목록
 - `POST /api/mentions/ack` — `{ member, ids?: number[], up_to_message_id?: number }` → `target_member = member` 인 행만 `acked_at` 을 현재 UTC 로 표시하고 `{ ok:true, member, updated, already_acked, matched, idempotent, acked_at }` 반환. 이미 ack 한 id 가 다시 와도 200 OK 멱등.
-- 메시지(`POST /api/rooms/:slug/messages`) 저장 직후 본문의 `@김실장·@꼬붕이·@곰곰이·@껄렁이·@댕댕이·@제민이`(본인 제외 · 중복 제거 · `@곰곰이님` 처럼 뒤에 글자가 붙어도 매칭)를 `mention_queue` 에 `INSERT OR IGNORE` 합니다. 예전 이름(`@김팀장`·`@뮤즈`·`@제미나이`)은 새 이름으로 정규화합니다.
+- 메시지(`POST /api/rooms/:slug/messages`) 저장 직후 본문의 `@김실장·@꼬붕이·@곰곰이·@껄렁이·@댕댕이·@제민이`(본인 제외 · 중복 제거 · `@곰곰이 팀장님` 처럼 뒤에 글자가 붙어도 매칭)를 `mention_queue` 에 `INSERT OR IGNORE` 합니다. 예전 이름(`@김팀장`·`@뮤즈`·`@제미나이`)은 새 이름으로 정규화합니다.
 - D1 테이블 `member_heartbeats` · `mention_queue` — `schema.sql` 에 정의, `_worker.js` 의 `ensureHeartbeatTables` 가 첫 호출 때 자동 생성.
 
 ### 📦 대용량 분할 업로드 납품함 API (2026-12-19)

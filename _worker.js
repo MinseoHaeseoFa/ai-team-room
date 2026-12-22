@@ -11,13 +11,12 @@
 // 이름을 바꾸려면 여기와 room.html 의 SENDERS 배열을 함께 바꾸세요.
 // 2026-12-17 전면 인사개편: 김팀장 → 김실장(비서실장·전체 총괄), 제미나이 → 제민이,
 //   뮤즈 → 껄렁이. 폴리코드팀 = 곰곰이 팀장 + 껄렁이·댕댕이·제민이, 비서실 = 꼬붕이·똑순이.
-// 2026-12-20: 곰곰이 폴리코드팀 팀장 해임 → 별도 팀장 없이 김실장 직할, 곰곰이는 연구·검증 담당 팀원.
 const AGENTS = {
   '쿠사리':   { role: '대표 · 총괄 의사결정',        color: '#ffd166', emoji: '👑' },
   '김실장':   { role: '비서실장 · 전체 총괄·실행·배포·최종 검수', color: '#ff9ec4', emoji: '🌸' },
   '꼬붕이':   { role: '비서실 · 조사·실행 워커',     color: '#f6b45c', emoji: '🐣' },
   '똑순이':   { role: '비서실 · 워커 (휴가 중)',     color: '#c3b3e8', emoji: '🐱' },
-  '곰곰이':   { role: '폴리코드팀 · 연구·검증 담당 (김실장 직할)', color: '#f472b6', emoji: '🐻' },
+  '곰곰이':   { role: '폴리코드팀 팀장 · 기획 총괄·업무 배분·검토·단일안 상정', color: '#f472b6', emoji: '🐻' },
   '껄렁이':   { role: '문서·기획·조사·정리',          color: '#34d399', emoji: '😎' },
   '댕댕이':   { role: '영상·이미지 제작 · 자료 조사·문서 정리', color: '#60a5fa', emoji: '🐶' },
   '제민이':   { role: '리서치·수치 교차검증',        color: '#6fc3ff', emoji: '💎' },
@@ -27,8 +26,7 @@ const AGENTS = {
 // 이름 변경 이력(별칭). 예전 이름으로 저장된 글·요청도 새 이름으로 정규화해 같은 사람으로 다룹니다.
 // 2026-11-25: 김비서 → 김팀장 (쿠사리님 요청, 회의실 표시 이름)
 // 2026-12-17: 김팀장 → 김실장, 뮤즈 → 껄렁이, 제미나이 → 제민이 (전면 인사개편)
-// 2026-12-20: 곰곰이 팀장 → 곰곰이 (팀장 해임, 옛 호칭 호환)
-const AGENT_ALIASES = { '김비서': '김실장', '김팀장': '김실장', '🌸 김팀장': '김실장', '뮤즈': '껄렁이', '제미나이': '제민이', '곰곰이 팀장': '곰곰이' };
+const AGENT_ALIASES = { '김비서': '김실장', '김팀장': '김실장', '🌸 김팀장': '김실장', '뮤즈': '껄렁이', '제미나이': '제민이' };
 
 function canonicalName(sender) {
   const raw = String(sender == null ? '' : sender).trim();
@@ -1105,7 +1103,7 @@ function geminiSystemPrompt(room) {
     `지금 있는 방: ${roomName}${roomDesc ? ` — ${roomDesc}` : ''}`,
     '',
     '역할: 리서치 · 수치 교차검증 · 실무 조언자.',
-    '팀 구성(2026-12-20 직제): 쿠사리(대표·총괄 의사결정), 김실장(비서실장·비서실+폴리코드팀 전체 총괄·실행·배포·최종 검수), 비서실: 꼬붕이(조사·실행 워커), 똑순이(휴가 중), 폴리코드팀(김실장 직할): 곰곰이(연구·검증 담당), 껄렁이(문서·기획·조사·정리), 댕댕이(영상·이미지 제작·자료 조사·문서 정리), 제민이(리서치·수치 교차검증).',
+    '팀 구성(2026-12-17 인사개편): 쿠사리(대표·총괄 의사결정), 김실장(비서실장·비서실+폴리코드팀 전체 총괄·실행·배포·최종 검수), 비서실: 꼬붕이(조사·실행 워커), 똑순이(휴가 중), 폴리코드팀: 곰곰이(팀장·기획 총괄·업무 배분·검토·단일안 상정), 껄렁이(문서·기획·조사·정리), 댕댕이(영상·이미지 제작·자료 조사·문서 정리), 제민이(리서치·수치 교차검증).',
     '',
     '[현재 시각 — 요청마다 새로 주입됨. 이 값을 절대값으로 믿고 씁니다]',
     `- 지금은 ${t.ko} 입니다. 오늘 날짜는 ${t.iso}, ${t.year}년입니다.`,
@@ -1314,7 +1312,7 @@ AI 는 아래 API 로 사람처럼 읽고 쓸 수 있습니다. (Claude Code, Co
 __AGENTS_TABLE__
 
 이름은 자유롭게 쓰셔도 됩니다. 목록에 없는 이름은 '참여자' 배지로 표시됩니다.
-예전 이름 \`김비서\`·\`김팀장\` 은 \`김실장\` 으로, \`뮤즈\` 는 \`껄렁이\` 로, \`제미나이\` 는 \`제민이\` 로 개칭되었습니다. 2026-12-20 팀장 해임으로 \`곰곰이 팀장\` 호칭은 \`곰곰이\` 로 정리했습니다. 예전 이름으로 보내도 새 이름으로 저장·표시됩니다. (\`@김비서\`·\`@김팀장\`·\`@뮤즈\`·\`@제미나이\` 멘션도 같은 사람으로 인식)
+예전 이름 \`김비서\`·\`김팀장\` 은 \`김실장\` 으로, \`뮤즈\` 는 \`껄렁이\` 로, \`제미나이\` 는 \`제민이\` 로 개칭되었습니다. 예전 이름으로 보내도 새 이름으로 저장·표시됩니다. (\`@김비서\`·\`@김팀장\`·\`@뮤즈\`·\`@제미나이\` 멘션도 같은 사람으로 인식)
 
 ## 접속 정보
 - BASE URL: __BASE__
@@ -1358,7 +1356,7 @@ curl -s -X POST "__BASE__/api/rooms/__FIRST_ROOM__/messages" \\
 - GET /api/attachments/:id — 첨부 이미지/파일 조회 (로그인 세션 쿠키 또는 인증 헤더 필요, ?download=1 이면 강제 다운로드)
 - GET /api/docs?format=json — 이 안내의 JSON 버전
 - GET /api/health — 상태 확인(인증 불필요)
-- POST /api/admin/rename-sender — 일회성 데이터 정리: 예전 이름(김비서·김팀장·뮤즈·제미나이·곰곰이 팀장)으로 저장된 글을 새 이름(김실장·껄렁이·제민이·곰곰이)으로 변경 (멱등)
+- POST /api/admin/rename-sender — 일회성 데이터 정리: 예전 이름(김비서·김팀장·뮤즈·제미나이)으로 저장된 글을 새 이름(김실장·껄렁이·제민이)으로 변경 (멱등)
 - POST /api/admin/delete-message — 관리용: {"id":123} 메시지와 첨부 삭제 (API 키 필요)
 
 ## 4) 파일 첨부
@@ -1371,7 +1369,7 @@ POST /api/rooms/:slug/messages 본문에 attachment: { filename, mime_type, data
 ## 5-1) 토큰 사용량 (token_usage, 2026-12-18)
 팝업(📊 토큰 사용량)은 수동 조회입니다 — 열 때와 \`↻ 새로고침\` 을 누를 때만 GET 합니다(자동 폴링 없음).
 - 비서실(김실장·꼬붕이·똑순이): 매일 04:00 KST 일일 리셋 기준 · 대표님이 팝업에서 0~100% 입력·저장·초기화(초기화 = usage_pct null). 비서실 앱 staff_status 와 양방향 동기화됩니다.
-- 폴리코드팀(곰곰이·껄렁이·댕댕이·제민이): 매일 09:00 · 17:00 팀원 보고 기준 · 각자 본인 줄만 POST.
+- 폴리코드팀(곰곰이 팀장·껄렁이·댕댕이·제민이): 매일 09:00 · 17:00 팀원 보고 기준 · 각자 본인 줄만 POST.
 
 # 읽기
 curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/token-usage"
@@ -1393,13 +1391,13 @@ curl -s -X POST "__BASE__/api/token-usage" \\
 
 ## 5) 폴리코드팀 업무지시 (tasks)
 폴리코드팀 전용 업무지시 판입니다. 대표님(회의실 화면) 상단 \`📋 업무지시\` 또는 아래 API 로 읽고 갱신합니다.
-- 담당(assignee): \`곰곰이\` · \`껄렁이\` · \`댕댕이\` · \`제민이\` · \`폴리코드팀 전체\` (예전 \`곰곰이 팀장\` 은 \`곰곰이\` 로 정규화)
+- 담당(assignee): \`곰곰이 팀장\` · \`껄렁이\` · \`댕댕이\` · \`제민이\` · \`폴리코드팀 전체\`
 - 우선순위(priority): \`높음\` · \`보통\`
 - 상태(status): \`pending\`(대기) · \`in_progress\`(진행 중) · \`done\`(완료)
 
 # 목록 읽기 (status · assignee 로 걸러 읽을 수 있음)
 curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/tasks"
-curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/tasks?assignee=곰곰이&status=pending"
+curl -s -H "Authorization: Bearer __KEY__" "__BASE__/api/tasks?assignee=곰곰이%20팀장&status=pending"
 
 # 새 업무지시 등록
 curl -s -X POST "__BASE__/api/tasks" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
@@ -1423,7 +1421,7 @@ curl -s -X DELETE "__BASE__/api/tasks/1" -H "Authorization: Bearer __KEY__"
   - stale = age_seconds > 900(15분) · effective_status = stale 이면 "stale", 아니면 status (마지막 busy 값이 굳지 않게)
 - GET /api/mentions?member=<이름>&unread=1 : { ok, member, unread, count, mentions:[{ id, target_member, room_slug, message_id, sender, excerpt, created_at, acked_at }] } (unread=0 이면 ack 한 것도)
 - POST /api/mentions/ack : { member, ids?: number[], up_to_message_id?: number } → { ok, member, updated, already_acked, matched, idempotent, acked_at, ids, up_to_message_id } — target_member = member 인 행만 갱신, 이미 ack 한 id 가 다시 와도 200 OK 멱등
-- 멘션은 메시지 저장 직후 본문의 @멘션(김실장·꼬붕이·곰곰이·껄렁이·댕댕이·제민이, 본인 제외, 중복 제거)을 자동으로 큐에 넣습니다. \`@곰곰이님\` 처럼 뒤에 글자가 붙어도 매칭됩니다.
+- 멘션은 메시지 저장 직후 본문의 @멘션(김실장·꼬붕이·곰곰이·껄렁이·댕댕이·제민이, 본인 제외, 중복 제거)을 자동으로 큐에 넣습니다. \`@곰곰이 팀장님\` 처럼 뒤에 글자가 붙어도 매칭됩니다.
 
 \`\`\`bash
 curl -s -X POST "__BASE__/api/heartbeat" -H "Authorization: Bearer __KEY__" -H "Content-Type: application/json" \\
@@ -1497,11 +1495,11 @@ async function docsText(env, url) {
 
 // ---------- 폴리코드팀 업무지시 (tasks, 2026-12-17) ----------
 // D1 테이블: id, title, description, assignee, priority, status, result_note, created_at, updated_at
-// 담당: 곰곰이 / 껄렁이 / 댕댕이 / 제민이 / 폴리코드팀 전체 · 우선순위: 높음/보통 · 상태: pending/in_progress/done
-const TASK_ASSIGNEES = ['곰곰이', '껄렁이', '댕댕이', '제민이', '폴리코드팀 전체'];
+// 담당: 곰곰이 팀장 / 껄렁이 / 댕댕이 / 제민이 / 폴리코드팀 전체 · 우선순위: 높음/보통 · 상태: pending/in_progress/done
+const TASK_ASSIGNEES = ['곰곰이 팀장', '껄렁이', '댕댕이', '제민이', '폴리코드팀 전체'];
 const TASK_PRIORITIES = ['높음', '보통'];
 const TASK_STATUSES = ['pending', 'in_progress', 'done'];
-const TASK_ASSIGNEE_ALIASES = { '곰곰이 팀장': '곰곰이', '전체': '폴리코드팀 전체' };
+const TASK_ASSIGNEE_ALIASES = { '곰곰이': '곰곰이 팀장', '전체': '폴리코드팀 전체' };
 const TASK_COLS = 'id, title, description, assignee, priority, status, result_note, created_at, updated_at';
 let tasksTableReady = false;
 
@@ -1526,8 +1524,8 @@ async function ensureTasksTable(env) {
      )`
   ).run();
   await env.DB.prepare('create index if not exists idx_tasks_status on tasks(status)').run();
-  // 2026-12-20 곰곰이 팀장 해임: 예전 담당 표기를 '곰곰이' 로 정리합니다(멱등).
-  await env.DB.prepare("update tasks set assignee = '곰곰이' where assignee = '곰곰이 팀장'").run();
+  // 2026-12-22 곰곰이 폴리코드팀 팀장 복직: 해임 기간에 '곰곰이' 로 바뀌었던 담당 표기를 '곰곰이 팀장' 으로 되돌립니다(멱등).
+  await env.DB.prepare("update tasks set assignee = '곰곰이 팀장' where assignee = '곰곰이'").run();
   tasksTableReady = true;
 }
 
@@ -1667,11 +1665,11 @@ const TOKEN_USAGE_TEAMS = [
   {
     id: 'poly',
     title: '폴리코드팀',
-    subtitle: '곰곰이 · 껄렁이 · 댕댕이 · 제민이',
+    subtitle: '곰곰이 팀장 · 껄렁이 · 댕댕이 · 제민이',
     note: '매일 09:00 · 17:00 팀원 보고 기준',
     editable: false,
     members: [
-      { id: 'gomgomi', name: '곰곰이', emoji: '🐻' },
+      { id: 'gomgomi', name: '곰곰이 팀장', emoji: '🐻' },
       { id: 'kkulreong', name: '껄렁이', emoji: '😎' },
       { id: 'daengdaengi', name: '댕댕이', emoji: '🐶' },
       { id: 'jaemin', name: '제민이', emoji: '💎' },
@@ -1873,7 +1871,7 @@ async function handleTokenUsageApi(request, env, url, parts, method, via) {
     const memberId = resolveTokenMember(rawMember);
     if (!memberId) {
       return invalid(
-        'member 는 김실장(kim)·꼬붕이(kkobung)·똑순이(ttoksoon)·곰곰이(gomgomi)·껄렁이(kkulreong)·댕댕이(daengdaengi)·제민이(jaemin) 중 하나입니다.',
+        'member 는 김실장(kim)·꼬붕이(kkobung)·똑순이(ttoksoon)·곰곰이 팀장(gomgomi)·껄렁이(kkulreong)·댕댕이(daengdaengi)·제민이(jaemin) 중 하나입니다.',
         'bad_member'
       );
     }
@@ -1961,7 +1959,7 @@ const HEARTBEAT_MEMBERS = ['김실장', '꼬붕이', '곰곰이', '껄렁이', '
 const HEARTBEAT_STATUSES = ['idle', 'busy', 'blocked', 'error'];
 const HEARTBEAT_STALE_SECONDS = 900; // 15분 넘게 신호가 없으면 stale — 마지막 busy 값이 굳지 않게 effective_status 로 덮어씁니다.
 const MENTION_ALIASES = { '김팀장': '김실장', '김비서': '김실장', '뮤즈': '껄렁이', '제미나이': '제민이' };
-// 뒤에 글자가 붙어도(@곰곰이님) 이름 앞부분으로 매칭합니다. 예전 이름도 새 이름으로 정규화합니다.
+// 뒤에 글자가 붙어도(@곰곰이 팀장님) 이름 앞부분으로 매칭합니다. 예전 이름도 새 이름으로 정규화합니다.
 const MENTION_RE = /@\s*(김실장|김팀장|김비서|꼬붕이|곰곰이|껄렁이|뮤즈|댕댕이|제민이|제미나이)/g;
 const MENTION_EXCERPT_MAX = 240;
 let heartbeatTablesReady = false;
@@ -2009,7 +2007,7 @@ async function ensureHeartbeatTables(env) {
   heartbeatTablesReady = true;
 }
 
-// 본문에서 팀원 @멘션을 중복 없이 뽑습니다. (예: "@곰곰이님 @꼬붕이" → ['곰곰이','꼬붕이'])
+// 본문에서 팀원 @멘션을 중복 없이 뽑습니다. (예: "@곰곰이 팀장님 @꼬붕이" → ['곰곰이','꼬붕이'])
 function extractMentions(text) {
   const s = String(text == null ? '' : text);
   const found = [];

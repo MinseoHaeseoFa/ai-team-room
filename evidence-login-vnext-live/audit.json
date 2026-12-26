@@ -51,6 +51,11 @@
    "detail": ""
   },
   {
+   "name": "라이브 입장 HTML — PIN 박스 0~4자리 4칸 고정(4자리에서 5칸 없음)",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "GET /api/auth-status configured=true",
    "ok": true,
    "detail": ""
@@ -72,6 +77,31 @@
   },
   {
    "name": "390x844 기본 라이트",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 라이브 4자리 → 점 4 · 박스 정확히 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 라이브 4자리 → 5번째 빈 칸 없음(캐럿 0)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 라이브 4자리 → 링 꽉 참",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 라이브 5번째 입력 → 박스 5칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 라이브 지우기 5번 → 0자리 · 4칸",
    "ok": true,
    "detail": ""
   },
@@ -126,6 +156,31 @@
    "detail": ""
   },
   {
+   "name": "1280x800 라이브 4자리 → 점 4 · 박스 정확히 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 라이브 4자리 → 5번째 빈 칸 없음(캐럿 0)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 라이브 4자리 → 링 꽉 참",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 라이브 5번째 입력 → 박스 5칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 라이브 지우기 5번 → 0자리 · 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "1280x800 다크 전환",
    "ok": true,
    "detail": ""
@@ -156,6 +211,6 @@
    "detail": ""
   }
  ],
- "pass": 31,
+ "pass": 42,
  "fail": 0
 }

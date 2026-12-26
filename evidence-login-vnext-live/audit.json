@@ -1,0 +1,161 @@
+{
+ "checks": [
+  {
+   "name": "GET / (세션 없이) → 401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 id=\"pin\" 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 ring-wrap 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 pin-boxes 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 themeSw 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 id=\"pad\" 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 pathLength 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "라이브 입장 HTML 에 theme-sw 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Desert Sand 램프 HEX 4종 포함",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "외부 의존성 없음(외부 스크립트·스타일시트·http 링크 0)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "GET /api/auth-status configured=true",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 PIN 입력칸·키패드·박스 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 ?lock=1 잠금 안내",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 가로 넘침 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 기본 라이트",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 다크 전환",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 2자리 → 점 2 · 링 0.5",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 실패(모의 401) → err 상태·문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 실패 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 실패 흔들림",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 콘솔·페이지 오류 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 PIN 입력칸·키패드·박스 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 ?lock=1 잠금 안내",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 가로 넘침 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 기본 라이트",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 다크 전환",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 2자리 → 점 2 · 링 0.5",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 실패(모의 401) → err 상태·문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 실패 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 실패 흔들림",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 콘솔·페이지 오류 0",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "pass": 31,
+ "fail": 0
+}

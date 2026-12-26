@@ -7,7 +7,7 @@
 무대 파일이 지켜야 할 규칙만 검사합니다.
   · 금지어 '존' 0건 (UI·메뉴·간판 어디에도)
   · 클로드 표기 0건 (장면·현황판·명부)
-  · 똑순이(ttoksuni)가 PEOPLE · SEC_WORKERS 에 '휴가 중'으로 들어 있을 것
+  · 똑순이(ttoksuni)가 PEOPLE · SEC_WORKERS 에 실제 복귀 상태(fixedStatus 없음·영상·문서·리서치)로 들어 있을 것
   · 시점 프리셋 5개(전체·김팀장 중앙석·비서실·폴리코드팀·회의·휴게공간)
   · Three.js 의존 없음 (importmap / three 모듈)
   · 무대 그림(webp) 존재
@@ -56,15 +56,30 @@ claude_ui = [s for s in ui_strings if "클로드" in s]
 if "클로드" in scene:
     fails.append("office-scene.js 에 클로드 표기가 남아 있습니다")
 
-# 3) 똑순이
-if "'ttoksuni'" in js and "fixedStatus" in js and "휴가 중" in js:
-    oks.append("똑순이: PEOPLE + fixedStatus(휴가 중)")
+# 3) 똑순이 — 2026-12-26 복귀: '휴가 중' 고정 상태(fixedStatus) 없이 실제 방 글·업무 기준으로 계산
+_ttok = re.search(r"ttoksuni:\s*\{[\s\S]*?\n  \},", js)
+ttok_block = _ttok.group(0) if _ttok else ""
+if ttok_block and "fixedStatus" not in ttok_block and "휴가" not in ttok_block:
+    oks.append("똑순이: PEOPLE · 일반 상태 계산(fixedStatus 없음)")
 else:
-    fails.append("똑순이(ttoksuni) PEOPLE/fixedStatus 누락")
+    fails.append("똑순이(ttoksuni) PEOPLE 항목에 휴가/fixedStatus 가 남아 있거나 누락")
+if "비서실 · 영상·문서·리서치 워커" in ttok_block:
+    oks.append("똑순이: PEOPLE 역할 = 비서실 · 영상·문서·리서치 워커")
+else:
+    fails.append("똑순이(ttoksuni) PEOPLE 역할 표기 누락")
 if re.search(r"SEC_WORKERS[\s\S]{0,400}ttoksuni", js):
     oks.append("똑순이: SEC_WORKERS 포함")
 else:
     fails.append("똑순이(ttoksuni) SEC_WORKERS 누락")
+if "{ key: 'ttoksuni', name: '똑순이', role: '영상·문서·리서치 워커' }" in js:
+    oks.append("똑순이: SEC_WORKERS 역할 = 영상·문서·리서치 워커")
+else:
+    fails.append("똑순이(ttoksuni) SEC_WORKERS 역할 표기 누락")
+# 3-b) 화면·서버 문안에 휴가 표기 0건 (index.html·office-scene.js 의 범용 vacation 상태 코드는 제외)
+intro = read("intro.html")
+for name, src in (("_worker.js", worker), ("room.html", room), ("intro.html", intro)):
+    n = src.count("휴가") + src.count("vacation")
+    (oks if n == 0 else fails).append(f"똑순이 복귀 문안: {name} 휴가 표기 0건(실제 {n}건)")
 
 # 4) 프리셋 5개
 views = re.findall(r'data-view="([^"]+)"', html)
@@ -257,7 +272,7 @@ if "values (?, '제민이'" in worker and "values (?, '제미나이'" not in wor
 else:
     fails.append("_worker.js 자동 답글이 '제민이' 로 저장되지 않습니다")
 if ("김실장(비서실장" in worker and "곰곰이(팀장" in worker and "껄렁이(문서·기획" in worker
-        and "댕댕이(영상·이미지" in worker and "제민이(리서치" in worker and "꼬붕이(" in worker and "똑순이(휴가 중)" in worker):
+        and "댕댕이(영상·이미지" in worker and "제민이(리서치" in worker and "꼬붕이(" in worker and "똑순이(영상·문서·리서치 워커)" in worker):
     oks.append("_worker.js 제민이 팀 구성 설명: 김실장·꼬붕이·똑순이·곰곰이(팀장)·껄렁이·댕댕이·제민이")
 else:
     fails.append("_worker.js geminiSystemPrompt 팀 구성 설명에 새 조직도 반영 누락")

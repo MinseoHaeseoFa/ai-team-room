@@ -46,10 +46,9 @@ var PEOPLE = {
   },
   ttoksuni: {
     name: '똑순이', emoji: '🐱', color: '#c3b3e8',
-    role: '비서실 워커 (휴가 중)',
+    role: '비서실 · 영상·문서·리서치 워커',
     seat: '비서실 · 연보라 가디건 자리',
-    fixedStatus: { code: 'vacation', label: '휴가 중' },
-    about: '비서실에서 함께 일하는 워커입니다. 지금은 휴가 중이라 회의실 활동이 잠시 멈춰 있습니다.',
+    about: '비서실에서 함께 일하는 워커입니다. 웹 리서치와 문서(.hwp/.hwpx), 이미지·영상 제작 등 실무를 맡습니다.',
     sends: ['똑순이'],
   },
   gomgomi: {
@@ -88,7 +87,7 @@ var PEOPLE = {
 var SEC_WORKERS = [
   { key: 'kim', name: '김실장', role: '비서실장 · 전체 총괄' },
   { key: 'kkobung', name: '꼬붕이', role: '조사·실행 워커' },
-  { key: 'ttoksuni', name: '똑순이', role: '비서실 워커 (휴가 중)' },
+  { key: 'ttoksuni', name: '똑순이', role: '영상·문서·리서치 워커' },
 ];
 
 /* ---------- 작은 도우미 ---------- */

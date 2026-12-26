@@ -12,7 +12,7 @@ work/ai-team-room 정적 파일을 로컬 HTTP 서버로 서빙하고,
      · 김실장  #general 10분 전 글 → 작업 중
      · 꼬붕이  #general 2시간 전(id 9000) + #secretariat 10분 전(id 5)
                → created_at 기준 최신(#secretariat)을 골라 작업 중, 방 이름 '비서실 회의실'
-     · 똑순이  fixedStatus '휴가 중' 유지
+     · 똑순이  fixedStatus 없음(2026-12-26 복귀) · #general 15분 전 글 → 작업 중
      · 곰곰이  #poly 40분 전 글 + 담당 in_progress('곰곰이 팀장') → 작업 중, 방 '폴리코드팀 회의실'
      · 껄렁이  #poly 2시간 전(오늘·6시간 이내) + in_progress 존재 → 작업 중
      · 댕댕이  #poly 7시간 전 → 최근 3시간 내 글 없음(idle)
@@ -50,7 +50,7 @@ NOW_MS = int(NOW.timestamp() * 1000)
 AG = {
     "김실장": ("비서실장 · 전체 총괄", "#ff9ec4", "🌸"),
     "꼬붕이": ("비서실 · 조사·실행 워커", "#f6b45c", "🐣"),
-    "똑순이": ("비서실 워커 (휴가 중)", "#c3b3e8", "🐱"),
+    "똑순이": ("비서실 · 영상·문서·리서치 워커", "#c3b3e8", "🐱"),
     "곰곰이": ("폴리코드팀 팀장", "#f472b6", "🐻"),
     "곰곰이 팀장": ("폴리코드팀 팀장", "#f472b6", "🐻"),
     "껄렁이": ("문서·기획·조사·정리", "#34d399", "😎"),
@@ -82,11 +82,13 @@ def mkmsg(mid, room, sender, minutes_ago, content):
 
 
 MESSAGES = {
-    # 전체 회의실 — 김실장 공지(10분 전), 꼬붕이 옛 글(2시간 전, id 9000), 곰곰이 팀장 별칭 글(3시간 30분 전)
+    # 전체 회의실 — 김실장 공지(10분 전), 꼬붕이 옛 글(2시간 전, id 9000), 곰곰이 팀장 별칭 글(3시간 30분 전),
+    #              똑순이 복귀 인사(15분 전 — 예전 고정 '휴가 중' 대신 실제 글 기준으로 상태 계산)
     "general": [
         mkmsg(40, "general", "김실장", 60 * 5, "지난주 전체 공지"),
         mkmsg(50, "general", "곰곰이 팀장", 210, "곰곰이 팀장 이름으로 남긴 전체 회의실 글"),
         mkmsg(9000, "general", "꼬붕이", 120, "꼬붕이 전체 회의실 오래된 글"),
+        mkmsg(105, "general", "똑순이", 15, "똑순이 전체 회의실 복귀 인사"),
         mkmsg(100, "general", "김실장", 10, "[공지] 전체 회의실 공지 테스트 — 오피스 상태 연동 점검"),
     ],
     # 비서실 회의실 — 꼬붕이 최신 글(10분 전, id 5)
@@ -275,7 +277,7 @@ def main():
         console_errors.clear()
         load()
         check_codes("A", {
-            "kim": "active", "kkobung": "active", "ttoksuni": "vacation",
+            "kim": "active", "kkobung": "active", "ttoksuni": "active",
             "gomgomi": "active", "kkulreong": "active", "daengdaengi": "idle", "jaemin": "active",
         })
         note(not page_errors, "A: page errors 0", page_errors)
@@ -309,9 +311,13 @@ def main():
         note("최근 3시간 내 글 없음" in dae["text"], "A: 댕댕이 상세 라벨 '최근 3시간 내 글 없음'", dae["text"][:250])
         note("폴리코드팀 회의실" in dae["text"], "A: 댕댕이 최근 발언 방 '폴리코드팀 회의실'", dae["text"][:400])
 
-        # 상세 패널 — 똑순이 (휴가 중 유지)
+        # 상세 패널 — 똑순이 (2026-12-26 복귀: 고정 '휴가 중' 없이 #general 15분 전 글 → 작업 중)
         ttok = open_person("ttoksuni")
-        note("휴가 중" in ttok["text"], "A: 똑순이 고정 상태 '휴가 중'", ttok["text"][:200])
+        note("작업 중" in ttok["text"], "A: 똑순이 실제 글 기준 '작업 중'", ttok["text"][:200])
+        note("휴가" not in ttok["text"], "A: 똑순이 상세에 휴가 표기 없음", ttok["text"][:200])
+        note("전체 회의실" in ttok["text"] and "10:15" in ttok["text"], "A: 똑순이 최근 발언 방·시각(전체 회의실 · 10:15)", ttok["text"][:400])
+        note("똑순이 전체 회의실 복귀 인사" in ttok["text"], "A: 똑순이 최근 발언 원문", ttok["text"][:400])
+        note(ttok["link"] == "/room?room=general", "A: 똑순이 패널 회의실 링크 = #general", ttok["link"])
 
         # 폴리코드팀 현황판 — 팀원 상태·방 이름 + 최근 공지는 #general
         pol = open_board("poly")
@@ -328,7 +334,8 @@ def main():
         note(any("김실장" in r and "작업 중" in r for r in sec["rows"]), "A: 비서실 현황판 김실장 작업 중", sec["rows"])
         note(any("꼬붕이" in r and "작업 중" in r and "비서실 회의실" in r for r in sec["rows"]),
              "A: 비서실 현황판 꼬붕이 작업 중 + 방 이름", sec["rows"])
-        note(any("똑순이" in r and "휴가 중" in r for r in sec["rows"]), "A: 비서실 현황판 똑순이 휴가 중", sec["rows"])
+        note(any("똑순이" in r and "작업 중" in r and "영상·문서·리서치" in r for r in sec["rows"]),
+             "A: 비서실 현황판 똑순이 작업 중 + 역할 표기", sec["rows"])
         note("전체 회의실 공지 테스트" in sec["text"], "A: 비서실 현황판 최근 지시 = #general 맥락", sec["text"][-400:])
         close_panel()
 
@@ -339,7 +346,7 @@ def main():
         console_errors.clear()
         load()
         check_codes("B", {
-            "kim": "active", "kkobung": "active", "ttoksuni": "vacation",
+            "kim": "active", "kkobung": "active", "ttoksuni": "active",
             "gomgomi": "recent", "kkulreong": "recent", "daengdaengi": "idle", "jaemin": "idle",
         })
         note(not page_errors, "B: page errors 0", page_errors)
@@ -356,7 +363,7 @@ def main():
         page_errors.clear()
         load()
         check_codes("C", {
-            "kim": "active", "kkobung": "recent", "ttoksuni": "vacation",
+            "kim": "active", "kkobung": "recent", "ttoksuni": "active",
             "gomgomi": "recent", "kkulreong": "recent", "daengdaengi": "idle", "jaemin": "idle",
         })
         note(not page_errors, "C: page errors 0", page_errors)
@@ -373,7 +380,7 @@ def main():
         page_errors.clear()
         load()
         check_codes("D", {
-            "kim": "active", "kkobung": "active", "ttoksuni": "vacation",
+            "kim": "active", "kkobung": "active", "ttoksuni": "active",
             "gomgomi": "active", "kkulreong": "idle", "daengdaengi": "idle", "jaemin": "active",
         })
         note(not page_errors, "D: page errors 0", page_errors)

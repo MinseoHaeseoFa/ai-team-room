@@ -1,0 +1,311 @@
+{
+ "checks": [
+  {
+   "name": "390x844 가로 넘침 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 첫 화면 자리 박스 4칸 + PIN 안내",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 입력 전 링 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 테마 스위치 터치 44px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 PIN 마스킹(text-security)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 기본 라이트",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 3자리 → 점 3 · 박스 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 링 0.75",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 토글 중 .iris 보임",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 다크 전환",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 와이프 뒤 .iris 정리",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 다크 선택 새로고침 유지",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 다크 가로 넘침 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 라이트 복귀",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 실패 → is-err · 입력 비움 · 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 실패 → 흔들림 애니메이션",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 실패 → 링 꽉 참",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 1.1초 뒤 idle 복귀",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 성공 → 체크 마크 표시",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 성공 → 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 성공 → colab_unlocked=1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 콘솔·페이지 오류 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 429 → 잠금 카운트다운 링",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 잠금 중 mm:ss · 패드 비활성",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 잠금 링 진행 값",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 카운트다운 링 감소",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 카운트다운 끝 → 잠금 해제·입력 복구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 해제 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844 잠금 흐름 콘솔 오류 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 가로 넘침 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 첫 화면 자리 박스 4칸 + PIN 안내",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 입력 전 링 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 테마 스위치 터치 44px",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 PIN 마스킹(text-security)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 기본 라이트",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 3자리 → 점 3 · 박스 4칸",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 링 0.75",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 토글 중 .iris 보임",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 다크 전환",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 와이프 뒤 .iris 정리",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 다크 선택 새로고침 유지",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 다크 가로 넘침 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 라이트 복귀",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 실패 → is-err · 입력 비움 · 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 실패 → 흔들림 애니메이션",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 실패 → 링 꽉 참",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 1.1초 뒤 idle 복귀",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 성공 → 체크 마크 표시",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 성공 → 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 성공 → colab_unlocked=1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 콘솔·페이지 오류 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 429 → 잠금 카운트다운 링",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 잠금 중 mm:ss · 패드 비활성",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 잠금 링 진행 값",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 카운트다운 링 감소",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 카운트다운 끝 → 잠금 해제·입력 복구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 해제 안내 문구",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1280x800 잠금 흐름 콘솔 오류 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reduced-motion: 와이프 없이 즉시 다크",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "reduced-motion: shake 꺼짐",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "?lock=1 → '창을 닫으면 다시 잠깁니다' 안내",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "pass": 61,
+ "fail": 0
+}

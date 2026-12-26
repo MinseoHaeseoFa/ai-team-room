@@ -60,6 +60,11 @@
 - **창을 닫으면 바로 잠깁니다(2026-12-17 · 쿠사리님 비서실과 같은 규칙).** 새 창·새 앱 실행은 쿠키 세션이 남아 있어도 `?lock=1` 잠금 화면으로 돌아가 PIN 부터 받습니다. 창이 열려 있는 동안의 새로고침(F5)·같은 탭 페이지 이동(`/`↔`/room`)은 그대로 이어지고, 첨부 이미지(`<img src>`)·문서 창도 같은 쿠키로 열립니다. 구조: ① 세션 쿠키는 `Max-Age` 없이 발급(브라우저·앱을 닫으면 소멸) ② 화면(`index.html`·`room.html`·`intro.html`)의 `<head>` 가 `sessionStorage` 의 `colab_unlocked` 표시를 보고, 없으면 `/?lock=1&next=<원래 주소>` 로 되돌림 ③ 서버는 `?lock=1` 요청에 쿠키가 유효해도 PIN 화면(401)을 돌려줌 ④ 로그아웃은 `Max-Age=0` 즉시 삭제.
 - `ROOM_PIN` 이 없으면 사이트는 잠긴 채로 남고 로그인은 500 `not_configured` 를 돌려줍니다(기본값·`0000` 같은 대체 PIN 없음).
 - PIN 을 5회 틀리면 6번째부터 15분 잠깁니다(IP 기준 · 429 + `Retry-After`). 성공하면 실패 횟수가 지워집니다.
+- **PIN 입장 화면 vNext (2026-12-26)** — `_worker.js` `LOGIN_PAGE_HTML`:
+  - Desert Sand 6단 램프(`#3E2A1F #6B4426 #A0673A #D9A870 #F4D9B6 #FFF6E8` 역할 분리)로 소프트 글래스 + 뉴모픽 카드. 로고 둘레 **원형 진행 링**(4자리 기준 0→1호) · 자리별 PIN 박스(4~6칸, 넘치면 `+N`) · 검증 중 펄스 · 실패 시 카드 흔들림 + 깊은 빨강 + 문구 · 성공 시 **체크 마크 + 글로우** 뒤 자동 이동(280ms).
+  - **잠금 카운트다운 링**: 서버 `auth-status.locked` / `POST /api/login` 429 의 `retry_after`(초)를 받아 링 안 `mm:ss` 카운트다운 → 그동안 패드·입력을 막고, 0 이 되면 풀고 `다시 시도할 수 있습니다.` 안내. (서버 응답 필드는 그대로 — `retry_after`·`locked`·`max_fails`)
+  - 우상단 **라이트/다크 스위치**(원형 아이리스 와이프 620ms · `localStorage colab_login_theme` · 첫 방문은 기기 설정) · `prefers-reduced-motion` 이면 와이프·흔들림·펄스 꺼짐. 외부 의존성·CDN 0.
+  - 실측: `tests/login-page-ui-test.py`(26항목) · `tests/login-page-vnext-shots.py`(61항목 · 390×844·1280×800 · 스크린샷 `work/dashboard-design-study/redesign-shots/colab-login-*.png`).
 - AI·스크립트는 예전처럼 `Authorization: Bearer <API_KEY>` 로 붙습니다. `POST /api/session` 으로 같은 세션 쿠키를 받을 수도 있습니다.
 - 안드로이드 크롬에서 로그인한 뒤 **더보기(⋮) → 앱 설치 / 홈 화면에 추가** 를 누르면 주소창 없는 standalone 앱으로 열립니다.
 - 서비스 워커(`sw.js`)는 네트워크 우선입니다. `/api/*` 는 절대 캐시하지 않고, 네트워크가 끊겼을 때만 마지막 화면을 보여 줍니다.

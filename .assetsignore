@@ -18,6 +18,10 @@ LICENSE
 examples
 tests
 
+# 검증 증적(실측 스크린샷·기록) — 배포 결과물에 올리지 않음
+evidence-login-vnext
+evidence-login-vnext-live
+
 # GitHub Pages 용 소개 페이지 (docs/index.html, og.png)
 # → 앱을 Cloudflare Pages 로 배포할 때는 이 폴더를 올리지 않습니다.
 #   소개 페이지를 Cloudflare 에서도 쓰려면 이 줄을 지우세요.

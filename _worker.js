@@ -254,7 +254,7 @@ const LOGIN_PAGE_HTML = `<!doctype html>
   /* 코랩스페이스 PIN 입장 vNext (2026-12-26)
      Desert Sand 6단 램프 — #3E2A1F #6B4426 #A0673A #D9A870 #F4D9B6 #FFF6E8
        900 잉크·다크 바탕 / 700 강조 깊이 / 500 강조(링·활성 박스·입장) / 300 하이라이트·다크 강조 / 100 틴트 / 50 카드
-     · 소프트 글래스 + 뉴모픽 카드 · 자리별 PIN 박스(4~6칸) + 원형 진행 링
+     · 소프트 글래스 + 뉴모픽 카드 · 자리별 PIN 박스(0~4자리 4칸 · 5자리부터 넣은 만큼 6칸까지) + 원형 진행 링
      · 검증 중 펄스 · 실패 흔들림 · 성공 체크 글로우 · 잠금 카운트다운 링 · 라이트/다크 아이리스 와이프
      · prefers-reduced-motion 존중 · 외부 의존성·CDN 0 */
   :root{
@@ -550,8 +550,9 @@ const LOGIN_PAGE_HTML = `<!doctype html>
   function paintBoxes() {
     var v = input.value || '';
     var n = v.length;
-    var slots = Math.max(BOX_MIN, n + 1);
-    if (slots > BOX_MAX) slots = BOX_MAX;
+    /* 0~4자리는 정확히 4칸 — 4자리를 다 넣어도 5번째 빈 칸이 튀어나오지 않습니다.
+       5자리부터는 실제로 넣은 자리 수만큼만(최대 6칸), 7자리부터는 아래 +N 배지. */
+    var slots = Math.min(BOX_MAX, Math.max(BOX_MIN, n));
     var html = '';
     for (var i = 0; i < slots; i++) {
       if (i < n) html += '<span class="pin-box on"><span class="pin-dot"></span></span>';

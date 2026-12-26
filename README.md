@@ -61,7 +61,7 @@
 - `ROOM_PIN` 이 없으면 사이트는 잠긴 채로 남고 로그인은 500 `not_configured` 를 돌려줍니다(기본값·`0000` 같은 대체 PIN 없음).
 - PIN 을 5회 틀리면 6번째부터 15분 잠깁니다(IP 기준 · 429 + `Retry-After`). 성공하면 실패 횟수가 지워집니다.
 - **PIN 입장 화면 vNext (2026-12-26)** — `_worker.js` `LOGIN_PAGE_HTML`:
-  - Desert Sand 6단 램프(`#3E2A1F #6B4426 #A0673A #D9A870 #F4D9B6 #FFF6E8` 역할 분리)로 소프트 글래스 + 뉴모픽 카드. 로고 둘레 **원형 진행 링**(4자리 기준 0→1호) · 자리별 PIN 박스(4~6칸, 넘치면 `+N`) · 검증 중 펄스 · 실패 시 카드 흔들림 + 깊은 빨강 + 문구 · 성공 시 **체크 마크 + 글로우** 뒤 자동 이동(280ms).
+  - Desert Sand 6단 램프(`#3E2A1F #6B4426 #A0673A #D9A870 #F4D9B6 #FFF6E8` 역할 분리)로 소프트 글래스 + 뉴모픽 카드. 로고 둘레 **원형 진행 링**(4자리 기준 0→1호) · 자리별 PIN 박스(0~4자리는 정확히 4칸, 5자리부터 넣은 만큼 6칸까지, 넘치면 `+N`) · 검증 중 펄스 · 실패 시 카드 흔들림 + 깊은 빨강 + 문구 · 성공 시 **체크 마크 + 글로우** 뒤 자동 이동(280ms).
   - **잠금 카운트다운 링**: 서버 `auth-status.locked` / `POST /api/login` 429 의 `retry_after`(초)를 받아 링 안 `mm:ss` 카운트다운 → 그동안 패드·입력을 막고, 0 이 되면 풀고 `다시 시도할 수 있습니다.` 안내. (서버 응답 필드는 그대로 — `retry_after`·`locked`·`max_fails`)
   - 우상단 **라이트/다크 스위치**(원형 아이리스 와이프 620ms · `localStorage colab_login_theme` · 첫 방문은 기기 설정) · `prefers-reduced-motion` 이면 와이프·흔들림·펄스 꺼짐. 외부 의존성·CDN 0.
   - 실측: `tests/login-page-ui-test.py`(26항목) · `tests/login-page-vnext-shots.py`(61항목 · 390×844·1280×800 · 스크린샷 `work/dashboard-design-study/redesign-shots/colab-login-*.png`).

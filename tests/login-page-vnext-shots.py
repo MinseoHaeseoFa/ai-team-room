@@ -8,7 +8,7 @@
     python3 tests/login-page-vnext-shots.py
 
 워커(_worker.js)의 LOGIN_PAGE_HTML 을 그대로 띄우고 /api/* 만 흉내 내어 확인합니다.
-  · 라이트/다크(아이리스 와이프 · localStorage 유지) · 자리별 박스(4~6칸) · 원형 진행 링
+  · 라이트/다크(아이리스 와이프 · localStorage 유지) · 자리별 박스(0~4자리 4칸 고정 · 5자리부터 6칸까지) · 원형 진행 링
   · 실패 shake · 성공 체크 글로우 · 429/잠금 카운트다운 링(감소 → 해제) · prefers-reduced-motion
   · 390×844 · 1280×800 가로 넘침 0 · 콘솔 오류 0
   · 스크린샷 → work/dashboard-design-study/redesign-shots/colab-login-*.png
@@ -100,6 +100,8 @@ MEASURE = r"""() => {
     p: getComputedStyle(ring).getPropertyValue('--p').trim(),
     dots: document.querySelectorAll('#boxes .pin-dot').length,
     boxes: boxes.length,
+    caret: document.querySelectorAll('#boxes .pin-box.caret').length,
+    more: (document.querySelector('#boxes .pin-more') || {}).textContent || '',
     ph: (document.querySelector('#boxes .pin-ph') || {}).textContent || '',
     err: (document.getElementById('msg') || {}).textContent || '',
     errCls: (document.getElementById('msg') || {}).className || '',
@@ -166,6 +168,34 @@ def main():
             check(m1["dots"] == 3 and m1["boxes"] == 4, "%s 3자리 → 점 3 · 박스 4칸" % tag, (m1["dots"], m1["boxes"]))
             check(abs(float(m1["p"]) - 0.75) < 0.01, "%s 링 0.75" % tag, m1["p"])
             pg.screenshot(path=os.path.join(OUT, "colab-login-typing-%s.png" % tag))
+
+            # 4자리 완료 — 정확히 4칸 · 5번째 빈 칸·캐럿 없음 · 링 꽉 참 (vNext 수정)
+            pg.click('#pad button[data-k="3"]')
+            pg.wait_for_timeout(320)
+            m4d = pg.evaluate(MEASURE)
+            check(m4d["dots"] == 4 and m4d["boxes"] == 4, "%s 4자리 → 점 4 · 박스 정확히 4칸" % tag, (m4d["dots"], m4d["boxes"]))
+            check(m4d["caret"] == 0 and m4d["more"] == "", "%s 4자리 → 5번째 빈 칸 없음(캐럿 0)" % tag, (m4d["caret"], m4d["more"]))
+            check(abs(float(m4d["p"]) - 1) < 0.01, "%s 4자리 → 링 꽉 참" % tag, m4d["p"])
+            if w == 390:
+                pg.screenshot(path=os.path.join(OUT, "fix_colab_4digits_390.png"))
+            # 5번째부터는 실제 입력한 만큼만 확장 · 7자리부터 +N
+            pg.click('#pad button[data-k="5"]')
+            pg.wait_for_timeout(120)
+            m5d = pg.evaluate(MEASURE)
+            check(m5d["dots"] == 5 and m5d["boxes"] == 5, "%s 5번째 입력 → 박스 5칸" % tag, (m5d["dots"], m5d["boxes"]))
+            pg.click('#pad button[data-k="7"]')
+            pg.wait_for_timeout(120)
+            m6d = pg.evaluate(MEASURE)
+            check(m6d["dots"] == 6 and m6d["boxes"] == 6, "%s 6번째 입력 → 박스 6칸" % tag, (m6d["dots"], m6d["boxes"]))
+            pg.click('#pad button[data-k="9"]')
+            pg.wait_for_timeout(120)
+            m7d = pg.evaluate(MEASURE)
+            check(m7d["boxes"] == 6 and m7d["more"] == "+1", "%s 7번째 입력 → 6칸 + +1 배지" % tag, (m7d["boxes"], m7d["more"]))
+            for _ in range(4):
+                pg.click('#pad button[data-k="del"]')
+            pg.wait_for_timeout(160)
+            mbd = pg.evaluate(MEASURE)
+            check(mbd["dots"] == 3 and mbd["boxes"] == 4, "%s 지우기 4번 → 다시 3자리 · 4칸" % tag, (mbd["dots"], mbd["boxes"]))
 
             # 다크 — 아이리스 와이프
             pg.click("#themeSw")

@@ -58,6 +58,8 @@ MEASURE = r"""() => {
     p: getComputedStyle(ring).getPropertyValue('--p').trim(),
     boxes: document.querySelectorAll('#boxes .pin-box').length,
     dots: document.querySelectorAll('#boxes .pin-dot').length,
+    caret: document.querySelectorAll('#boxes .pin-box.caret').length,
+    more: (document.querySelector('#boxes .pin-more') || {}).textContent || '',
     err: (document.getElementById('msg') || {}).textContent || '',
     iris: !!document.querySelector('.iris'),
     lockLine: (document.getElementById('lockLine') || {}).textContent || '',
@@ -75,6 +77,8 @@ def main():
         check(tok in body, "라이브 입장 HTML 에 %s 포함" % tok)
     check("#A0673A" in body and "#F4D9B6" in body and "#FFF6E8" in body and "#3E2A1F" in body, "Desert Sand 램프 HEX 4종 포함")
     check(("<script src=" not in body) and ("stylesheet" not in body) and ("http://" not in body) and ("https://" not in body), "외부 의존성 없음(외부 스크립트·스타일시트·http 링크 0)")
+    check("var slots = Math.min(BOX_MAX, Math.max(BOX_MIN, n));" in body and "Math.max(BOX_MIN, n + 1)" not in body,
+          "라이브 입장 HTML — PIN 박스 0~4자리 4칸 고정(4자리에서 5칸 없음)")
     st2, body2 = get("/api/auth-status")
     try:
         auth = json.loads(body2)
@@ -101,6 +105,26 @@ def main():
             check(m0["overflowX"] <= 0, "%s 가로 넘침 0" % tag, m0["overflowX"])
             check(m0["theme"] == "light", "%s 기본 라이트" % tag, m0["theme"])
             pg.screenshot(path=os.path.join(OUT, "colab-live-light-%s.png" % tag))
+
+            # 4자리 완료 — 정확히 4칸 · 5번째 빈 칸·캐럿 없음 · 링 꽉 참 (라이브 수정 확인)
+            for k in ("7", "3", "1", "9"):
+                pg.click('#pad button[data-k="%s"]' % k)
+            pg.wait_for_timeout(320)
+            m4d = pg.evaluate(MEASURE)
+            check(m4d["dots"] == 4 and m4d["boxes"] == 4, "%s 라이브 4자리 → 점 4 · 박스 정확히 4칸" % tag, (m4d["dots"], m4d["boxes"]))
+            check(m4d["caret"] == 0 and m4d["more"] == "", "%s 라이브 4자리 → 5번째 빈 칸 없음(캐럿 0)" % tag, (m4d["caret"], m4d["more"]))
+            check(abs(float(m4d["p"]) - 1) < 0.01, "%s 라이브 4자리 → 링 꽉 참" % tag, m4d["p"])
+            if w == 390:
+                pg.screenshot(path=os.path.join(OUT, "fix_colab_4digits_390_live.png"))
+            pg.click('#pad button[data-k="5"]')
+            pg.wait_for_timeout(140)
+            m5d = pg.evaluate(MEASURE)
+            check(m5d["dots"] == 5 and m5d["boxes"] == 5, "%s 라이브 5번째 입력 → 박스 5칸" % tag, (m5d["dots"], m5d["boxes"]))
+            for _ in range(5):
+                pg.click('#pad button[data-k="del"]')
+            pg.wait_for_timeout(160)
+            mbd = pg.evaluate(MEASURE)
+            check(mbd["dots"] == 0 and mbd["boxes"] == 4, "%s 라이브 지우기 5번 → 0자리 · 4칸" % tag, (mbd["dots"], mbd["boxes"]))
 
             pg.click("#themeSw")
             pg.wait_for_timeout(950)
